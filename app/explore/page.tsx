@@ -56,7 +56,11 @@ import {
   useDebounced,
   useLoadMoreSentinel,
   usePagedFeed,
+  useSpaces,
+  spaceName,
+  type SpaceInfo,
 } from "@/lib/feed";
+import SpacesStrip from "@/components/explore/SpacesStrip";
 
 interface CardItem {
   id: number;
@@ -427,6 +431,17 @@ export default function ExplorePage() {
       })) as CardItem[],
     [feed.items]
   );
+  // The spaces behind these cards, and what each is about.
+  const spacesFeed = useSpaces(feedFilters, !!user, feed.items as any[]);
+  const spaceByLayer = useMemo(
+    () => new Map(spacesFeed.spaces.map((s) => [s.layerId, s])),
+    [spacesFeed.spaces]
+  );
+  const openSpace = (s: Pick<SpaceInfo, "layerId" | "openCardId">) => {
+    localStorage.setItem("lastVisitedCardLayerid", String(s.layerId));
+    router.push(`/event/${s.openCardId}`);
+  };
+
   const sentinelRef = useLoadMoreSentinel(
     feed.loadMore,
     feed.hasMore && !feed.loading,
@@ -776,6 +791,14 @@ export default function ExplorePage() {
               />
             )}
 
+            <SpacesStrip
+              key={selectedCategoryData.id}
+              spaces={spacesFeed.spaces}
+              loading={spacesFeed.loading || isLoading}
+              categoryName={selectedCategoryData.id === "all" ? "" : selectedCategoryData.name}
+              onOpen={openSpace}
+            />
+
             {/* Controls Bar */}
             <div className="mb-6">
               <div className="flex flex-wrap items-center gap-3 border-b border-[var(--mk-ink)] pb-3 text-[14px] tracking-tight">
@@ -1087,6 +1110,16 @@ export default function ExplorePage() {
                       }
                       cardData={item}
                       feed="explore"
+                      space={(() => {
+                        const sp = spaceByLayer.get(item.layer?.id);
+                        const name = sp ? spaceName(sp) : item.layer?.topic;
+                        // A one-card space named after this card adds nothing.
+                        if (!name || name === item.title) return undefined;
+                        return {
+                          name,
+                          onOpen: () => openSpace({ layerId: item.layer.id, openCardId: item.id }),
+                        };
+                      })()}
                     />
                   ))}
                 </MasonryGrid>

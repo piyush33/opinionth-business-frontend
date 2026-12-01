@@ -4,7 +4,7 @@
 // card stays reachable however large the org gets; pages load as the user
 // scrolls.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readAuth } from "@/lib/ai/client";
 
 export type FeedFilters = {
@@ -194,4 +194,102 @@ export function useDebounced<T>(value: T, ms = 300) {
     return () => clearTimeout(t);
   }, [value, ms]);
   return v;
+}
+
+/** A space behind the cards in the feed (GET /homefeed/feed/spaces). */
+export type SpaceInfo = {
+  layerId: number;
+  /** What the space is about (from its AI summary); null until it has one. */
+  topic: string | null;
+  tagline: string | null;
+  /** Title of its first visible card, the fallback name. */
+  firstTitle: string | null;
+  cardCount: number;
+  /** A card to open the space with. */
+  openCardId: number;
+  lastActivity: string;
+  /** Visible cards per phase id. */
+  phases: Record<string, number>;
+  people: string[];
+};
+
+export const spaceName = (s: Pick<SpaceInfo, "topic" | "firstTitle">) =>
+  s.topic || s.firstTitle || "Untitled space";
+
+type FeedCardLike = {
+  id: number;
+  title?: string;
+  username?: string;
+  phase?: string | null;
+  createdAt?: string;
+  layer?: { id?: number; topic?: string | null; tagline?: string | null } | null;
+};
+
+/** Spaces worked out from loaded cards, for when the server can't list them. */
+function spacesFromCards(cards: FeedCardLike[]): SpaceInfo[] {
+  const by = new Map<number, SpaceInfo & { firstId: number }>();
+  for (const c of cards) {
+    const id = c.layer?.id;
+    if (id == null) continue;
+    let s = by.get(id);
+    if (!s) {
+      s = {
+        layerId: id,
+        topic: c.layer?.topic ?? null,
+        tagline: c.layer?.tagline ?? null,
+        firstTitle: c.title ?? null,
+        firstId: c.id,
+        cardCount: 0,
+        openCardId: c.id,
+        lastActivity: c.createdAt ?? "",
+        phases: {},
+        people: [],
+      };
+      by.set(id, s);
+    }
+    s.cardCount++;
+    if (c.id < s.firstId) {
+      s.firstId = c.id;
+      s.firstTitle = c.title ?? s.firstTitle;
+    }
+    if (c.id > s.openCardId) s.openCardId = c.id;
+    if ((c.createdAt ?? "") > s.lastActivity) s.lastActivity = c.createdAt ?? "";
+    if (c.phase) s.phases[c.phase] = (s.phases[c.phase] ?? 0) + 1;
+    if (c.username && !s.people.includes(c.username) && s.people.length < 5) s.people.push(c.username);
+  }
+  return [...by.values()]
+    .map(({ firstId: _f, ...s }) => s)
+    .sort((a, b) => (a.lastActivity < b.lastActivity ? 1 : -1));
+}
+
+/**
+ * The spaces behind the feed under the same filters. Until the server has
+ * the spaces endpoint, falls back to grouping the cards already loaded.
+ */
+export function useSpaces(filters: FeedFilters, enabled: boolean, loadedCards: FeedCardLike[]) {
+  const [server, setServer] = useState<SpaceInfo[] | null>(null);
+  const [unsupported, setUnsupported] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const key = JSON.stringify(filters);
+
+  useEffect(() => {
+    if (!enabled || unsupported) return;
+    const ac = new AbortController();
+    const f: FeedFilters = JSON.parse(key);
+    const url = feedUrl(readAuth().orgId, f).replace("/homefeed/feed?", "/homefeed/feed/spaces?").replace(/limit=\d+/, "limit=24");
+    setLoading(true);
+    getJson<{ spaces: SpaceInfo[] }>(url, ac.signal)
+      .then((r) => setServer(r.spaces))
+      .catch((e) => {
+        if (e?.name === "AbortError") return;
+        // An older backend answers 404 for /spaces (it reads it as a card id).
+        setUnsupported(true);
+        setServer(null);
+      })
+      .finally(() => !ac.signal.aborted && setLoading(false));
+    return () => ac.abort();
+  }, [key, enabled, unsupported]);
+
+  const fallback = useMemo(() => (unsupported ? spacesFromCards(loadedCards) : []), [unsupported, loadedCards]);
+  return { spaces: unsupported ? fallback : server ?? [], loading: loading && !server, partial: unsupported };
 }
