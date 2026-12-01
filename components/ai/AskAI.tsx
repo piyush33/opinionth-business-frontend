@@ -58,7 +58,7 @@ const MENTIONS_SPACE = new RegExp(
     "\\b(did|have|had) we\\b",
     "\\bwe(?:'ve| have)?\\s+(discuss(?:ed)?|sa(?:id|y)|talk(?:ed)?|decide(?:d)?|cover(?:ed)?|miss(?:ed)?)\\b",
     "\\b(seed|brainstorm|retro)\\b",
-    "\\b(discovery|hypothesis|options|specs|solutioning|decision|execution|documentation)\\s+(phase|stage|cards?)\\b",
+    "\\b(discovery|hypothesis|options|specs|solutioning|decision|artifacts?|execution)\\s+(phase|stage|cards?)\\b",
     "\\bin here\\b",
   ].join("|"),
   "i",

@@ -30,7 +30,6 @@ export const ROADMAP_BUCKETS: Record<
       "specs-solutioning",
       "decision",
       "task-execution",
-      "documentation-narrative",
     ],
     primary: "decision",
   },
@@ -41,7 +40,8 @@ export const ROADMAP_BUCKETS: Record<
   },
   artifacts: {
     label: "Artifacts",
-    backendIds: ["artifact"],
+    // documentation-narrative is retired; any stray card reads as an artifact.
+    backendIds: ["artifact", "documentation-narrative"],
     primary: "artifact",
   },
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   LinkIcon,
@@ -40,6 +40,7 @@ import {
 } from "@/utils/customCategories";
 import LayerLockModal from "@/components/modals/LayerLockModal";
 import BlockEditor from "@/components/blocks/BlockEditor";
+import ComposeAI, { type ComposeDoc, type ComposeFields, type ComposeResult } from "@/components/blocks/ComposeAI";
 import { cleanBlocks, firstImage, newBlock, plainText, type Block } from "@/lib/blocks";
 import {
   ROADMAP_BUCKET_OPTIONS,
@@ -196,15 +197,15 @@ const PHASES: Phase[] = [
     roadmapBucket: "In Progress",
   },
   {
+    id: "artifact",
+    name: "Artifact",
+    description: "Documents made from the space: text, images, charts and interactive blocks, to export or share",
+    roadmapBucket: "Artifacts",
+  },
+  {
     id: "task-execution",
     name: "Task / Execution",
     description: "Executing tasks and implementation",
-    roadmapBucket: "In Progress",
-  },
-  {
-    id: "documentation-narrative",
-    name: "Documentation / Narrative",
-    description: "Documenting outcomes and narratives",
     roadmapBucket: "In Progress",
   },
 
@@ -213,12 +214,6 @@ const PHASES: Phase[] = [
     name: "Retro / Learning",
     description: "Reflecting and learning from outcomes",
     roadmapBucket: "Completed",
-  },
-  {
-    id: "artifact",
-    name: "Artifact",
-    description: "Documents made from the space: text, images, charts and interactive blocks, to export or share",
-    roadmapBucket: "Artifacts",
   },
 ];
 
@@ -363,6 +358,81 @@ export default function CreatePage() {
   }, [isArtifactPhase]);
 
   const bodyBlocks = hybrid ? cleanBlocks(blocks) : [];
+
+  // ---- Write with AI ----
+  // The card before the AI's last change, for Undo.
+  const beforeAi = useRef<null | {
+    title: string;
+    description: string;
+    hybrid: boolean;
+    blocks: Block[];
+    phase: Phase | null;
+    roles: RoleType[];
+  }>(null);
+  const composeDoc = (): ComposeDoc => {
+    const seed: Block[] = [];
+    if (!hybrid) {
+      if (modalText.trim()) seed.push({ ...newBlock("text"), md: modalText } as Block);
+      if (imageUrl) seed.push({ ...newBlock("image"), url: imageUrl } as Block);
+    }
+    return {
+      title,
+      description,
+      phase: !selectedPhase
+        ? ""
+        : isRoadmap
+          ? mapBucketToBackendPrimary(selectedPhase.id as RoadmapBucketId) ?? ""
+          : selectedPhase.id,
+      roleTypes: selectedRoleTypes.map((r) => r.id),
+      blocks: hybrid ? cleanBlocks(blocks) : seed,
+    };
+  };
+  const phaseFor = (backendId: string): Phase | null => {
+    if (isRoadmap) {
+      const bucketId = backendToBucket(backendId);
+      const opt = ROADMAP_BUCKET_OPTIONS.find((b) => b.id === bucketId);
+      return opt ? { id: opt.id, name: opt.name, description: "" } : null;
+    }
+    return PHASES.find((p) => p.id === backendId) ?? null;
+  };
+  const describeFields = (f: ComposeFields) =>
+    [
+      f.title && "title",
+      f.description && "description",
+      f.phase && `phase ${phaseFor(f.phase)?.name ?? f.phase}`,
+      f.roleTypes?.length &&
+        `roles ${f.roleTypes.map((id) => ROLE_TYPES.find((r) => r.id === id)?.name ?? id).join(", ")}`,
+    ].filter(Boolean) as string[];
+  const applyCompose = (r: ComposeResult) => {
+    const f = r.fields ?? {};
+    const phase = f.phase ? phaseFor(f.phase) : null;
+    const roles = f.roleTypes?.length ? ROLE_TYPES.filter((rt) => f.roleTypes!.includes(rt.id)) : null;
+    if (!r.blocks && !f.title && !f.description && !phase && !roles) return false;
+    beforeAi.current = { title, description, hybrid, blocks, phase: selectedPhase, roles: selectedRoleTypes };
+    if (r.blocks) {
+      setBlocks(r.blocks);
+      setHybrid(true);
+    }
+    if (f.title) setTitle(f.title);
+    if (f.description) setDescription(f.description);
+    if (phase) {
+      setSelectedPhase(phase);
+      setShowPhaseError(false);
+    }
+    if (roles) setSelectedRoleTypes(roles);
+    return true;
+  };
+  const undoCompose = () => {
+    const b = beforeAi.current;
+    if (!b) return;
+    beforeAi.current = null;
+    setTitle(b.title);
+    setDescription(b.description);
+    setHybrid(b.hybrid);
+    setBlocks(b.blocks);
+    setSelectedPhase(b.phase);
+    setSelectedRoleTypes(b.roles);
+  };
   const bodyText = hybrid ? plainText(bodyBlocks) : modalText;
   const bodyImage = (hybrid ? firstImage(bodyBlocks) : imageUrl) || imageUrl || linkData.image;
 
@@ -1147,7 +1217,17 @@ export default function CreatePage() {
           </Window>
 
           {/* Preview */}
-          <aside className="lg:sticky lg:top-24 lg:self-start">
+          <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+            <ComposeAI
+              getDoc={composeDoc}
+              layerId={selectedCard?.layer?.id ?? null}
+              category={selectedCategory?.id}
+              topic={spaceName || undefined}
+              describeFields={describeFields}
+              onResult={applyCompose}
+              onUndo={undoCompose}
+            />
+            <div>
             <PixelLabel color="var(--mk-cyan-deep)">PREVIEW</PixelLabel>
             <div className="mt-3">
               {hasContent ? (
@@ -1169,6 +1249,7 @@ export default function CreatePage() {
                   Your card appears here as you add a title, text, image or link.
                 </div>
               )}
+            </div>
             </div>
           </aside>
         </div>

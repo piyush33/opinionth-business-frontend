@@ -69,7 +69,7 @@ const PRIMITIVES = [
   {
     k: "Phases",
     t: "A visible arc from question to decision",
-    d: "Seed, discovery, hypothesis, specs, decision, execution, documentation and retro. You can always see where an idea stands and how it got there.",
+    d: "Seed, discovery, hypothesis, specs, decision, artifacts, execution and retro. You can always see where an idea stands and how it got there.",
   },
   {
     k: "Links",

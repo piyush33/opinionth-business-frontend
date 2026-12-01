@@ -257,14 +257,9 @@ export default function EventPage() {
     { id: "hypothesis-options", name: "Hypothesis / Options", order: 3 },
     { id: "specs-solutioning", name: "Specs / Solutioning", order: 4 },
     { id: "decision", name: "Decision", order: 5 },
-    { id: "task-execution", name: "Task / Execution", order: 6 },
-    {
-      id: "documentation-narrative",
-      name: "Documentation / Narrative",
-      order: 7,
-    },
+    { id: "artifact", name: "Artifact", order: 6 },
+    { id: "task-execution", name: "Task / Execution", order: 7 },
     { id: "retro-learning", name: "Retro / Learning", order: 8 },
-    { id: "artifact", name: "Artifact", order: 9 },
   ];
 
   // Keep your PHASE_OPTIONS as-is (for non-roadmap)
@@ -313,15 +308,10 @@ export default function EventPage() {
       roadmapPhase: "In Progress",
     },
     { id: "decision", name: "Decision", order: 5, roadmapPhase: "In Progress" },
+    { id: "artifact", name: "Artifact", order: 6, roadmapPhase: "Artifacts" },
     {
       id: "task-execution",
       name: "Task / Execution",
-      order: 6,
-      roadmapPhase: "In Progress",
-    },
-    {
-      id: "documentation-narrative",
-      name: "Documentation / Narrative",
       order: 7,
       roadmapPhase: "In Progress",
     },
@@ -331,7 +321,6 @@ export default function EventPage() {
       order: 8,
       roadmapPhase: "Completed",
     },
-    { id: "artifact", name: "Artifact", order: 9, roadmapPhase: "Artifacts" },
   ];
 
   // helpers
