@@ -33,24 +33,19 @@ export const PHASES: Phase[] = [
     description: "Making key decisions",
   },
   {
+    id: "artifact",
+    name: "Artifact",
+    description: "Documents made from the space: text, images, charts and interactive blocks, to export or share",
+  },
+  {
     id: "task-execution",
     name: "Task / Execution",
     description: "Executing tasks and implementation",
   },
   {
-    id: "documentation-narrative",
-    name: "Documentation / Narrative",
-    description: "Documenting outcomes and narratives",
-  },
-  {
     id: "retro-learning",
     name: "Retro / Learning",
     description: "Reflecting and learning from outcomes",
-  },
-  {
-    id: "artifact",
-    name: "Artifact",
-    description: "Documents made from the space: text, images, charts and interactive blocks, to export or share",
   },
 ];
 
