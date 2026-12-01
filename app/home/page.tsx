@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { useDebounced, useLoadMoreSentinel, usePagedFeed } from "@/lib/feed";
+import { spaceLabel, useDebounced, useLoadMoreSentinel, usePagedFeed } from "@/lib/feed";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import Card from "@/components/card";
@@ -201,6 +201,7 @@ export default function HomePage() {
                     onClick={() => handleCardClick(item)}
                     onUserTagClick={handleUserTagClick}
                     onCardTagClick={handleCardTagClick}
+                    space={spaceLabel(item.layer?.topic, item.title, () => handleCardClick(item))}
                   />
                 ))}
               </MasonryGrid>

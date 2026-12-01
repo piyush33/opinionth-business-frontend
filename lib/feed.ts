@@ -213,6 +213,13 @@ export type SpaceInfo = {
   people: string[];
 };
 
+/** The Card `space` prop: hidden when there's no topic or it just repeats the title. */
+export const spaceLabel = (
+  topic: string | null | undefined,
+  title: string | undefined,
+  onOpen: () => void,
+) => (topic && topic !== title ? { name: topic, onOpen } : undefined);
+
 export const spaceName = (s: Pick<SpaceInfo, "topic" | "firstTitle">) =>
   s.topic || s.firstTitle || "Untitled space";
 
