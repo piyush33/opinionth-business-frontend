@@ -9,6 +9,7 @@ import {
   Bookmark,
   Share,
   ExternalLink,
+  Layers,
 } from "lucide-react";
 import { getPhaseById, getRoleTypeById } from "@/lib/phases";
 
@@ -40,6 +41,8 @@ interface CardProps {
   roleTypeId?: string[];
   phaseLabelOverride?: string;
   feed?: string;
+  /** The space the card belongs to, shown on Explore. */
+  space?: { name: string; onOpen: () => void };
 }
 
 // Hover stack: the card rises out of a pile toward the viewer. The deepest
@@ -80,6 +83,7 @@ export default function Card({
   phaseId,
   roleTypeId,
   phaseLabelOverride,
+  space,
   feed,
 }: CardProps) {
   const [isHovered, setIsHovered] = useState(false);
@@ -298,6 +302,23 @@ export default function Card({
                 className="object-cover"
               />
             </div>
+          )}
+
+          {space && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                space.onOpen();
+              }}
+              title={`Open the space: ${space.name}`}
+              className="mt-3 flex max-w-full items-start gap-1.5 text-left text-[12px] leading-snug tracking-tight text-[var(--mk-ink-2)] hover:text-[var(--mk-indigo)]"
+            >
+              <Layers className="mt-[2px] h-3 w-3 shrink-0" />
+              <span className="line-clamp-2">
+                in <span className="font-semibold">{space.name}</span>
+              </span>
+            </button>
           )}
 
           {/* Footer: who, and the card's number */}

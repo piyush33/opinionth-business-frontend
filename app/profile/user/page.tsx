@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { lookupFeedCard } from "@/lib/feed";
+import { lookupFeedCard, spaceLabel } from "@/lib/feed";
 import { toast } from "sonner";
 import {
   MessageCircle,
@@ -31,6 +31,7 @@ import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
 
 interface CardItem {
+  space?: { layerId: number; topic: string | null; tagline: string | null } | null;
   id: number;
   title: string;
   description: string;
@@ -691,6 +692,7 @@ export default function ProfileUserPage() {
                   onClick={() => handleCardClick(item)}
                   onUserTagClick={handleUserTagClick}
                   onCardTagClick={handleCardTagClick}
+                  space={spaceLabel(item.space?.topic, item.title, () => handleCardClick(item))}
                 />
               ))}
             </MasonryGrid>
