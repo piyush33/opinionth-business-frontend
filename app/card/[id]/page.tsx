@@ -26,6 +26,9 @@ import axios from "axios";
 import ZoomPanImage from "@/components/ZoomPanImage";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
+import BlockView from "@/components/blocks/BlockView";
+import { ExportMenu, ShareControl } from "@/components/artifacts/ArtifactActions";
+import { isHybrid, type Block } from "@/lib/blocks";
 
 // Types
 interface CardData {
@@ -40,6 +43,9 @@ interface CardData {
   createdAt?: string;
   weblink?: string;
   reposted: boolean;
+  phase?: string;
+  blocks?: Block[] | null;
+  shareToken?: string | null;
 }
 
 interface Comment {
@@ -832,6 +838,33 @@ export default function CardExpansionPage() {
   const iconBtn =
     "grid h-9 w-9 shrink-0 place-items-center rounded-[4px] border border-[var(--mk-ink)] bg-white text-[var(--mk-ink)] transition-colors hover:bg-[var(--mk-indigo-soft)]";
 
+  const hybrid = isHybrid(card);
+  const isArtifact = card.phase === "artifact";
+  const artifactDoc = { title: card.title, description: card.description, username: card.username, createdAt: card.createdAt, blocks: card.blocks ?? [] };
+  const artifactBar =
+    hybrid || isArtifact ? (
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {hybrid && <ExportMenu doc={artifactDoc} size="sm" align="left" />}
+        {isArtifact && (
+          <ShareControl
+            cardId={card.id}
+            shareToken={card.shareToken}
+            canShare={card.username === userProfile?.username}
+            size="sm"
+            onChange={(t) => {
+              const next = { ...card, shareToken: t };
+              setCard(next);
+              try {
+                localStorage.setItem("expandedCard", JSON.stringify(next));
+              } catch {
+                /* storage full or blocked */
+              }
+            }}
+          />
+        )}
+      </div>
+    ) : null;
+
   const authorRow = (size: number) => (
     <button
       type="button"
@@ -924,8 +957,18 @@ export default function CardExpansionPage() {
           </div>
 
           <Window title={`card://${card.id}`} className="mb-12">
-            <div className="flex h-[600px]">
-              {card.image ? (
+            <div className={`flex ${hybrid ? "h-[calc(100vh-13rem)] min-h-[600px]" : "h-[600px]"}`}>
+              {hybrid ? (
+                /* Hybrid layout: text, images, charts and interactive blocks in one plane */
+                <div className="mk-grid flex w-[58%] flex-col border-r border-[var(--mk-ink)] bg-[var(--mk-paper)]">
+                  <div className="flex-1 overflow-y-auto px-8 py-7">
+                    <PixelLabel>{isArtifact ? "ARTIFACT" : "CONTENT"}</PixelLabel>
+                    <div className="mt-4 rounded-[5px] border border-[var(--mk-rule)] bg-white px-7 py-6 text-[16.5px] leading-relaxed tracking-[-0.01em]">
+                      <BlockView blocks={card.blocks!} />
+                    </div>
+                  </div>
+                </div>
+              ) : card.image ? (
                 /* Image Layout */
                 <div className="relative w-1/2 border-r border-[var(--mk-ink)] bg-[var(--mk-paper)]">
                   <div className="absolute inset-0">
@@ -954,7 +997,7 @@ export default function CardExpansionPage() {
                 </div>
               )}
 
-              <div className="flex w-1/2 flex-col">
+              <div className={`flex ${hybrid ? "w-[42%]" : "w-1/2"} flex-col`}>
                 <div className="flex-shrink-0 border-b border-[var(--mk-ink)] p-6">
                   <div className="mb-4 flex items-start justify-between">
                     <div className="flex-1">
@@ -972,7 +1015,7 @@ export default function CardExpansionPage() {
                       >
                         {card.description}
                       </p>
-                      {card.image && card.text && (
+                      {!hybrid && card.image && card.text && (
                         <p className="text-[14px] tracking-[-0.01em]">
                           {card.text}
                         </p>
@@ -987,6 +1030,7 @@ export default function CardExpansionPage() {
                     </button>
                   </div>
                   {authorRow(40)}
+                  {artifactBar}
                 </div>
                 <div className="flex-1 overflow-y-auto p-6">{comments_}</div>
               </div>
@@ -1025,7 +1069,7 @@ export default function CardExpansionPage() {
           </div>
 
           <Window title={`card://${card.id}`}>
-            {card.image && (
+            {!hybrid && card.image && (
               /* Image-based mobile layout */
               <div className="relative h-[60vh] w-full border-b border-[var(--mk-ink)] bg-[var(--mk-paper)]">
                 <Image
@@ -1052,7 +1096,12 @@ export default function CardExpansionPage() {
                 </p>
               </div>
 
-              {card.text &&
+              {artifactBar}
+              {hybrid ? (
+                <div className="rounded-[5px] border border-[var(--mk-rule)] bg-white p-4 text-[15px] leading-relaxed">
+                  <BlockView blocks={card.blocks!} />
+                </div>
+              ) : card.text &&
                 (card.image ? (
                   <p className="text-[14px] leading-relaxed tracking-[-0.01em]">
                     {card.text}

@@ -1,0 +1,292 @@
+"use client";
+
+// Writing a hybrid card: an ordered list of blocks (text, image, chart,
+// interactive HTML) that read as one plane. Each block edits in place, can
+// move up or down, and the whole card can be previewed exactly as it posts.
+import { useEffect, useRef, useState } from "react";
+import axios from "axios";
+import { ArrowDown, ArrowUp, BarChart3, Code2, Eye, ImagePlus, PenLine, Trash2, Type } from "lucide-react";
+import BlockView from "@/components/blocks/BlockView";
+import { btn, field, tag } from "@/components/app/ui";
+import {
+  chartSvg,
+  chartToCsv,
+  csvToChart,
+  newBlock,
+  type Block,
+  type BlockType,
+  type ChartBlock,
+  type ChartKind,
+  type HtmlBlock,
+  type ImageBlock,
+} from "@/lib/blocks";
+
+export async function uploadImage(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await axios.post("https://d3kv9nj5wp3sq6.cloudfront.net/uploads/feed-item", form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data.imageUrl as string;
+}
+
+const ADDERS: { type: BlockType; label: string; Icon: typeof Type }[] = [
+  { type: "text", label: "Text", Icon: Type },
+  { type: "image", label: "Image", Icon: ImagePlus },
+  { type: "chart", label: "Chart", Icon: BarChart3 },
+  { type: "html", label: "Interactive", Icon: Code2 },
+];
+
+const small = "px-2.5 py-1 text-[12.5px]";
+const iconBtn =
+  "grid h-7 w-7 place-items-center rounded-[4px] text-[var(--mk-ink-2)] hover:bg-[var(--mk-indigo-soft)] hover:text-[var(--mk-ink)] disabled:opacity-30";
+
+export default function BlockEditor({ value, onChange }: { value: Block[]; onChange: (b: Block[]) => void }) {
+  const [preview, setPreview] = useState(false);
+  const set = (i: number, b: Block) => onChange(value.map((x, k) => (k === i ? b : x)));
+  const move = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= value.length) return;
+    const next = value.slice();
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+  const remove = (i: number) => onChange(value.filter((_, k) => k !== i));
+  const add = (type: BlockType, at = value.length) => {
+    const next = value.slice();
+    next.splice(at, 0, newBlock(type));
+    onChange(next);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className={tag}>One plane: text, images, charts and interactive blocks</p>
+        <button type="button" onClick={() => setPreview((p) => !p)} className={`${btn.plain} ${small}`}>
+          {preview ? <PenLine className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          {preview ? "Edit" : "Preview"}
+        </button>
+      </div>
+
+      {preview ? (
+        <div className="rounded-[5px] border border-[var(--mk-ink)] bg-white p-5 text-[15.5px] leading-relaxed">
+          {value.length ? <BlockView blocks={value} /> : <p className="text-[var(--mk-ink-2)]">Nothing to preview yet.</p>}
+        </div>
+      ) : (
+        <>
+          {value.map((b, i) => (
+            <div key={b.id} className="rounded-[5px] border border-[var(--mk-ink)] bg-white">
+              <div className="flex items-center gap-1 border-b border-[var(--mk-rule)] px-2 py-1">
+                <span className={`${tag} flex-1 pl-1`}>{ADDERS.find((a) => a.type === b.type)?.label}</span>
+                <button type="button" className={iconBtn} onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">
+                  <ArrowUp className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" className={iconBtn} onClick={() => move(i, 1)} disabled={i === value.length - 1} aria-label="Move down">
+                  <ArrowDown className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" className={iconBtn} onClick={() => remove(i)} aria-label="Remove block">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="p-3">
+                {b.type === "text" && <TextEdit md={b.md} onChange={(md) => set(i, { ...b, md })} />}
+                {b.type === "image" && <ImageEdit block={b} onChange={(nb) => set(i, nb)} />}
+                {b.type === "chart" && <ChartEdit block={b} onChange={(nb) => set(i, nb)} />}
+                {b.type === "html" && <HtmlEdit block={b} onChange={(nb) => set(i, nb)} />}
+              </div>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-2 rounded-[5px] border border-dashed border-[#b6b8c2] p-2.5">
+            <span className={`${tag} pr-1`}>Add</span>
+            {ADDERS.map(({ type, label, Icon }) => (
+              <button key={type} type="button" onClick={() => add(type)} className={`${btn.plain} ${small}`}>
+                <Icon className="h-3.5 w-3.5" /> {label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function TextEdit({ md, onChange }: { md: string; onChange: (s: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.max(96, el.scrollHeight)}px`;
+  }, [md]);
+  return (
+    <>
+      <textarea
+        ref={ref}
+        value={md}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={"## A heading\nWrite in plain text or markdown: **bold**, *italic*, - lists, [links](https://…), and @123 to cite a card."}
+        className={`${field} resize-none font-[inherit] text-[14.5px] leading-relaxed`}
+      />
+      <p className="mt-1 text-[11.5px] text-[#8a8ea0]">Markdown: ## heading, **bold**, *italic*, - list, 1. list, &gt; quote, `code`, @card</p>
+    </>
+  );
+}
+
+function ImageEdit({ block, onChange }: { block: ImageBlock; onChange: (b: ImageBlock) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const pick = async (file?: File | null) => {
+    if (!file) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      onChange({ ...block, url: await uploadImage(file) });
+    } catch {
+      setErr("Upload failed. Try again, or paste an image link.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-2">
+      {block.url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={block.url} alt={block.caption || ""} className="max-h-72 rounded-[4px] border border-[var(--mk-rule)]" />
+      ) : (
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[4px] border border-dashed border-[#b6b8c2] bg-[var(--mk-paper)] px-4 py-6 text-[13px] text-[var(--mk-ink-2)] hover:border-[var(--mk-indigo)]">
+          <ImagePlus className="h-5 w-5" />
+          {busy ? "Uploading…" : "Choose an image"}
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+        </label>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <input
+          value={block.url}
+          onChange={(e) => onChange({ ...block, url: e.target.value.trim() })}
+          placeholder="or paste an image link (https://…)"
+          className={`${field} min-w-[12rem] flex-1 py-1.5 text-[13px]`}
+        />
+        {block.url && (
+          <label className={`${btn.plain} cursor-pointer px-2.5 py-1.5 text-[12.5px]`}>
+            Replace
+            <input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+          </label>
+        )}
+      </div>
+      <input
+        value={block.caption ?? ""}
+        onChange={(e) => onChange({ ...block, caption: e.target.value })}
+        placeholder="Caption (optional)"
+        className={`${field} py-1.5 text-[13px]`}
+      />
+      {err && <p className="text-[12px] text-[var(--mk-amber)]">{err}</p>}
+    </div>
+  );
+}
+
+function ChartEdit({ block, onChange }: { block: ChartBlock; onChange: (b: ChartBlock) => void }) {
+  // The table is edited as text, and only applied when it parses.
+  const [csv, setCsv] = useState(() => chartToCsv(block));
+  const [bad, setBad] = useState(false);
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      <div className="space-y-2">
+        <div className="flex gap-1">
+          {(["bar", "line", "pie"] as ChartKind[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => onChange({ ...block, kind: k })}
+              className={`${block.kind === k ? btn.quiet : btn.plain} px-2.5 py-1 text-[12.5px] capitalize`}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+        <input
+          value={block.title ?? ""}
+          onChange={(e) => onChange({ ...block, title: e.target.value })}
+          placeholder="Chart title"
+          className={`${field} py-1.5 text-[13px]`}
+        />
+        <textarea
+          value={csv}
+          onChange={(e) => {
+            setCsv(e.target.value);
+            const parsed = csvToChart(e.target.value);
+            setBad(!parsed);
+            if (parsed) onChange({ ...block, ...parsed });
+          }}
+          rows={6}
+          spellCheck={false}
+          className={`${field} font-mono text-[12.5px] leading-relaxed`}
+        />
+        <p className="text-[11.5px] text-[#8a8ea0]">
+          {bad ? "Needs a header row and at least one data row." : "First row: series names. Then one row per label: Label, value, value. Paste from a sheet works too."}
+          {block.kind === "pie" && " A pie uses the first series."}
+        </p>
+        <input
+          value={block.caption ?? ""}
+          onChange={(e) => onChange({ ...block, caption: e.target.value })}
+          placeholder="Caption: where the numbers come from (optional)"
+          className={`${field} py-1.5 text-[13px]`}
+        />
+      </div>
+      <div className="min-w-0 rounded-[4px] border border-[var(--mk-rule)] bg-white p-2">
+        {block.title && <p className="mb-1 text-[13px] font-bold">{block.title}</p>}
+        <div dangerouslySetInnerHTML={{ __html: chartSvg(block) }} />
+      </div>
+    </div>
+  );
+}
+
+function HtmlEdit({ block, onChange }: { block: HtmlBlock; onChange: (b: HtmlBlock) => void }) {
+  const [show, setShow] = useState(true);
+  return (
+    <div className="space-y-2">
+      <textarea
+        value={block.html}
+        onChange={(e) => onChange({ ...block, html: e.target.value })}
+        rows={8}
+        spellCheck={false}
+        placeholder="<!-- HTML, CSS and JavaScript. It runs in a sandbox with no access to Collabrr or your account. -->"
+        className={`${field} font-mono text-[12.5px] leading-relaxed`}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 text-[12.5px] text-[var(--mk-ink-2)]">
+          Height
+          <input
+            type="number"
+            min={120}
+            max={1600}
+            step={20}
+            value={block.height ?? 420}
+            onChange={(e) => onChange({ ...block, height: Number(e.target.value) || 420 })}
+            className={`${field} w-24 py-1 text-[13px]`}
+          />
+          px
+        </label>
+        <input
+          value={block.caption ?? ""}
+          onChange={(e) => onChange({ ...block, caption: e.target.value })}
+          placeholder="Caption (optional)"
+          className={`${field} min-w-[10rem] flex-1 py-1 text-[13px]`}
+        />
+        <button type="button" onClick={() => setShow((s) => !s)} className={`${btn.plain} px-2.5 py-1 text-[12.5px]`}>
+          {show ? "Hide preview" : "Show preview"}
+        </button>
+      </div>
+      {show && block.html.trim() && (
+        <iframe
+          className="w-full rounded-[4px] border border-[var(--mk-rule)] bg-white"
+          sandbox="allow-scripts"
+          referrerPolicy="no-referrer"
+          srcDoc={block.html}
+          style={{ height: block.height ?? 420 }}
+          title="Interactive block preview"
+        />
+      )}
+      <p className="text-[11.5px] text-[#8a8ea0]">Runs sandboxed: scripts work, but it can't read the page, your login or other cards.</p>
+    </div>
+  );
+}

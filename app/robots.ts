@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/home", "/explore", "/event/", "/card/", "/create", "/profile", "/select-org"],
+      disallow: ["/home", "/explore", "/event/", "/card/", "/create", "/profile", "/select-org", "/a/"],
     },
     sitemap: "https://collabrr.io/sitemap.xml",
     host: "https://collabrr.io",

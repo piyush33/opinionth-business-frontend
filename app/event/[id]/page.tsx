@@ -8,7 +8,7 @@ import { LogoBitmap, PixelIcon } from "@/components/marketing/Bitmap";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo } from "react";
-import { FolderOpen } from "lucide-react";
+import { FileText, FolderOpen } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 import {
@@ -49,6 +49,8 @@ import ConvergePanel from "@/components/ai/ConvergePanel";
 import ConvergeButton from "@/components/ai/ConvergeButton";
 import { useConvergence, ACROSS } from "@/lib/ai/useConvergence";
 import ConvergeTimerDock from "@/components/ai/ConvergeTimerDock";
+import ArtifactsModal, { type ArtifactDraft } from "@/components/artifacts/ArtifactsModal";
+import { plainText, type Block } from "@/lib/blocks";
 import CardSuggestionHover, {
   type CardSuggestion,
 } from "@/components/ai/CardSuggestionHover";
@@ -80,6 +82,8 @@ export interface CardItem {
   createdAt?: string;
   phase?: string;
   roleTypes?: string[];
+  blocks?: Block[] | null;
+  shareToken?: string | null;
 }
 
 // Define InteractionState interface to fix the undeclared variable error
@@ -208,6 +212,7 @@ export default function EventPage() {
   const [showSummary, setShowSummary] = useState(false);
   // Converge panel: closed (false), the whole space (null) or one phase (its label).
   const [convergeScope, setConvergeScope] = useState<string | null | false>(false);
+  const [showArtifacts, setShowArtifacts] = useState(false);
   const [orgId, setOrgId] = useState<number | null>(null);
   const [layerId, setLayerId] = useState<number>(0);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -259,11 +264,12 @@ export default function EventPage() {
       order: 7,
     },
     { id: "retro-learning", name: "Retro / Learning", order: 8 },
+    { id: "artifact", name: "Artifact", order: 9 },
   ];
 
   // Keep your PHASE_OPTIONS as-is (for non-roadmap)
 
-  type RoadmapBucket = "Backlog" | "Planned" | "In Progress" | "Completed";
+  type RoadmapBucket = "Backlog" | "Planned" | "In Progress" | "Completed" | "Artifacts";
   type PhaseMap = {
     id: string; // backend id (unchanged)
     name: string; // your normal label
@@ -325,6 +331,7 @@ export default function EventPage() {
       order: 8,
       roadmapPhase: "Completed",
     },
+    { id: "artifact", name: "Artifact", order: 9, roadmapPhase: "Artifacts" },
   ];
 
   // helpers
@@ -338,6 +345,7 @@ export default function EventPage() {
     Planned: 1,
     "In Progress": 2,
     Completed: 3,
+    Artifacts: 4,
   };
   const ROADMAP_PHASE_OPTIONS = (
     Object.keys(ROADMAP_PHASE_ORDER) as RoadmapBucket[]
@@ -1011,6 +1019,24 @@ export default function EventPage() {
     router.push("/create");
   };
 
+  // Artifacts: open the create page in the Artifact phase, optionally with
+  // an AI draft (title, description and blocks) for a person to edit.
+  const writeArtifact = (draft?: ArtifactDraft) => {
+    const anchor = (selectedCard && homeFeed.find((c) => c.id === selectedCard.id)) || homeFeed[0];
+    if (!anchor) return;
+    if (anchor.lock && anchor.username !== user?.username) {
+      toast.error("This space is locked. Only certain users can add cards.");
+      return;
+    }
+    localStorage.setItem("selectedCard", JSON.stringify({ ...anchor, phase: "artifact", roleTypes: [] }));
+    if (draft)
+      localStorage.setItem(
+        "aiDraftCard",
+        JSON.stringify({ title: draft.title, description: draft.description, blocks: draft.blocks, text: plainText(draft.blocks), at: Date.now() }),
+      );
+    router.push("/create");
+  };
+
   const handleUserClick = (e: React.MouseEvent, item: CardItem) => {
     e.stopPropagation();
     if (item.username === user?.username) {
@@ -1253,6 +1279,19 @@ export default function EventPage() {
   });
   const headerLoading = summaryHeaderOn && !spaceSummary.data && !spaceSummary.error;
 
+  // Artifacts in this space (newest first), and card images the AI may place in a draft.
+  const artifactCards = useMemo(
+    () =>
+      homeFeed
+        .filter((c) => c.phase === "artifact" && (c.privacy !== true || c.username === user?.username))
+        .sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))),
+    [homeFeed, user?.username],
+  );
+  const artifactImages = useMemo(
+    () => homeFeed.filter((c) => c.image && /^https:\/\//.test(c.image)).map((c) => ({ id: c.id, url: c.image!, title: c.title })),
+    [homeFeed],
+  );
+
   const phaseAnchorId = (title: string) => `phase-${slugify(title)}`;
 
   const jumpToPhaseSection = (phase: string) => {
@@ -1469,6 +1508,14 @@ export default function EventPage() {
                         className="px-3.5 py-1.5 text-[14px]"
                       />
                     )}
+                    <button
+                      onClick={() => setShowArtifacts(true)}
+                      className={`${btn.plain} px-3.5 py-1.5 text-[14px]`}
+                      title="Documents made from this space, to export or share"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-[var(--mk-indigo)]" /> Artifacts
+                      {artifactCards.length > 0 && <span className="tabular-nums text-[var(--mk-indigo)]">{artifactCards.length}</span>}
+                    </button>
                     <button onClick={() => setShowInvite(true)} className={`${btn.primary} px-3.5 py-1.5 text-[14px]`}>
                       Invite
                     </button>
@@ -1971,6 +2018,25 @@ export default function EventPage() {
         topic={headerSummary?.topic}
         onJumpToCard={jumpToCardFromSummary}
         onDraft={(anchorId, card, phase) => draftFromSuggestion(anchorId, card, phase)}
+      />
+
+      <ArtifactsModal
+        open={showArtifacts}
+        onClose={() => setShowArtifacts(false)}
+        artifacts={artifactCards}
+        cards={summaryInput.cards}
+        images={artifactImages}
+        layerId={layerId}
+        category={collectionCategory.name}
+        topic={headerSummary?.topic}
+        username={user?.username}
+        onOpen={(id) => {
+          const item = homeFeed.find((c) => c.id === id);
+          if (item) handleCardClick(item);
+        }}
+        onWrite={writeArtifact}
+        onJumpToCard={jumpToCardFromSummary}
+        onShareChange={(id, token) => setHomeFeed((prev) => prev.map((c) => (c.id === id ? { ...c, shareToken: token } : c)))}
       />
 
       {showInvite && (
