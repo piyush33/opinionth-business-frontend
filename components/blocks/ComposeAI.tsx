@@ -59,7 +59,11 @@ export default function ComposeAI({
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
-  useEffect(() => end.current?.scrollIntoView({ block: "nearest" }), [turns, busy]);
+  // Braces matter: newer browsers return a promise from scrollIntoView, and
+  // React would try to call whatever an effect returns as its cleanup.
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [turns, busy]);
 
   const ctx = () => ({ layerId: layerId ?? undefined, category, topic, cards: [] });
 
