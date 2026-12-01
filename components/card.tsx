@@ -268,23 +268,6 @@ export default function Card({
             </div>
           )}
 
-          {space && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                space.onOpen();
-              }}
-              title={`Open the space: ${space.name}`}
-              className="mb-2 flex max-w-full items-start gap-1.5 text-left text-[12px] leading-snug tracking-tight text-[var(--mk-ink-2)] hover:text-[var(--mk-indigo)]"
-            >
-              <Layers className="mt-[2px] h-3 w-3 shrink-0" />
-              <span className="line-clamp-2">
-                in <span className="font-semibold">{space.name}</span>
-              </span>
-            </button>
-          )}
-
           <h3
             className={`text-[1.05rem] font-bold leading-[1.22] tracking-[-0.03em] transition-colors sm:text-[1.14rem] ${
               isHovered || selected ? "text-[var(--mk-indigo)]" : "text-[var(--mk-ink)]"
@@ -319,6 +302,23 @@ export default function Card({
                 className="object-cover"
               />
             </div>
+          )}
+
+          {space && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                space.onOpen();
+              }}
+              title={`Open the space: ${space.name}`}
+              className="mt-3 flex max-w-full items-start gap-1.5 text-left text-[12px] leading-snug tracking-tight text-[var(--mk-ink-2)] hover:text-[var(--mk-indigo)]"
+            >
+              <Layers className="mt-[2px] h-3 w-3 shrink-0" />
+              <span className="line-clamp-2">
+                in <span className="font-semibold">{space.name}</span>
+              </span>
+            </button>
           )}
 
           {/* Footer: who, and the card's number */}
