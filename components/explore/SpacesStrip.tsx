@@ -55,19 +55,20 @@ function SpaceTile({ s, onOpen }: { s: SpaceInfo; onOpen: (s: SpaceInfo) => void
     <button
       type="button"
       onClick={() => onOpen(s)}
-      className="group flex h-full flex-col rounded-[5px] border border-[var(--mk-ink)] bg-white p-4 text-left shadow-[2px_2px_0_var(--mk-ink)] transition-[transform,box-shadow] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none"
+      className="group flex h-[212px] w-full flex-col overflow-hidden rounded-[5px] border border-[var(--mk-ink)] bg-white p-4 text-left shadow-[2px_2px_0_var(--mk-ink)] transition-[transform,box-shadow] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none"
     >
       <span className={`${tag} flex items-center gap-1.5`}>
         <Layers className="h-3 w-3 text-[var(--mk-indigo)]" />
         Space · {s.cardCount} card{s.cardCount === 1 ? "" : "s"}
         <ArrowUpRight className="ml-auto h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
       </span>
-      <span className="mt-2 line-clamp-2 text-[16px] font-bold leading-[1.25] tracking-[-0.02em] group-hover:text-[var(--mk-indigo)]">
+      {/* Fixed slots (two lines each) so every tile is the same size. */}
+      <span title={spaceName(s)} className="mt-2 line-clamp-2 h-[40px] shrink-0 text-[16px] font-bold leading-[20px] tracking-[-0.02em] group-hover:text-[var(--mk-indigo)]">
         {spaceName(s)}
       </span>
-      {s.tagline && (
-        <span className="mt-1 line-clamp-2 text-[13px] leading-snug tracking-tight text-[var(--mk-ink-2)]">{s.tagline}</span>
-      )}
+      <span title={s.tagline ?? undefined} className="mt-1 line-clamp-2 h-[36px] shrink-0 text-[13px] leading-[18px] tracking-tight text-[var(--mk-ink-2)]">
+        {s.tagline ?? ""}
+      </span>
       <span className="mt-auto block">
         <PhaseTrack phases={s.phases} />
         <span className="mt-2 flex items-center gap-1.5 border-t border-[var(--mk-rule)] pt-2 text-[12px] tracking-tight text-[var(--mk-ink-2)]">
@@ -128,7 +129,7 @@ export default function SpacesStrip({
           {/* Phones: one swipeable row of every space. Wider: a grid. */}
           <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
             {spaces.map((s, i) => (
-              <div key={s.layerId} className={`w-[80%] shrink-0 snap-start sm:w-auto ${i >= shown.length ? "sm:hidden" : ""}`}>
+              <div key={s.layerId} className={`flex w-[80%] shrink-0 snap-start sm:w-auto ${i >= shown.length ? "sm:hidden" : ""}`}>
                 <SpaceTile s={s} onOpen={onOpen} />
               </div>
             ))}
