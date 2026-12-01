@@ -959,8 +959,8 @@ export default function CardExpansionPage() {
           <Window title={`card://${card.id}`} className="mb-12">
             <div className={`flex ${hybrid ? "h-[calc(100vh-13rem)] min-h-[600px]" : "h-[600px]"}`}>
               {hybrid ? (
-                /* Hybrid layout: text, images, charts and interactive blocks in one plane */
-                <div className="mk-grid flex w-[58%] flex-col border-r border-[var(--mk-ink)] bg-[var(--mk-paper)]">
+                /* Hybrid layout: the doc takes the width, discussion a fixed side column (as in Create) */
+                <div className="mk-grid flex min-w-0 flex-1 flex-col border-r border-[var(--mk-ink)] bg-[var(--mk-paper)]">
                   <div className="flex-1 overflow-y-auto px-8 py-7">
                     <PixelLabel>{isArtifact ? "ARTIFACT" : "CONTENT"}</PixelLabel>
                     <div className="mt-4 rounded-[5px] border border-[var(--mk-rule)] bg-white px-7 py-6 text-[16.5px] leading-relaxed tracking-[-0.01em]">
@@ -997,7 +997,7 @@ export default function CardExpansionPage() {
                 </div>
               )}
 
-              <div className={`flex ${hybrid ? "w-[42%]" : "w-1/2"} flex-col`}>
+              <div className={`flex flex-col ${hybrid ? "w-[320px] shrink-0 lg:w-[380px]" : "w-1/2"}`}>
                 <div className="flex-shrink-0 border-b border-[var(--mk-ink)] p-6">
                   <div className="mb-4 flex items-start justify-between">
                     <div className="flex-1">
