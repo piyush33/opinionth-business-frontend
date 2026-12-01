@@ -58,7 +58,7 @@ type Category = {
   isCustom?: boolean;
 };
 
-type RoadmapBucket = "Backlog" | "Planned" | "In Progress" | "Completed";
+type RoadmapBucket = "Backlog" | "Planned" | "In Progress" | "Completed" | "Artifacts";
 
 type Phase = {
   id: string; // backend id (unchanged)
@@ -213,6 +213,12 @@ const PHASES: Phase[] = [
     name: "Retro / Learning",
     description: "Reflecting and learning from outcomes",
     roadmapBucket: "Completed",
+  },
+  {
+    id: "artifact",
+    name: "Artifact",
+    description: "Documents made from the space: text, images, charts and interactive blocks, to export or share",
+    roadmapBucket: "Artifacts",
   },
 ];
 
