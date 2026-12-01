@@ -1028,7 +1028,7 @@ export default function EventPage() {
       toast.error("This space is locked. Only certain users can add cards.");
       return;
     }
-    localStorage.setItem("selectedCard", JSON.stringify({ ...anchor, phase: "artifact", roleTypes: [] }));
+    localStorage.setItem("selectedCard", JSON.stringify({ ...anchor, phase: "artifact", roleTypes: draft?.roleTypes ?? [] }));
     if (draft)
       localStorage.setItem(
         "aiDraftCard",
@@ -1278,6 +1278,12 @@ export default function EventPage() {
     username: user?.username,
   });
   const headerLoading = summaryHeaderOn && !spaceSummary.data && !spaceSummary.error;
+
+  // The Artifact section's label, and whether to show it while empty: only
+  // when the space has cards and no phase filter hides it.
+  const artifactSectionTitle = isRoadmap ? "Artifacts" : "Artifact";
+  const showEmptyArtifacts =
+    homeFeed.length > 0 && (selectedPhases.size === 0 || selectedPhases.has(isRoadmap ? "Artifacts" : "artifact"));
 
   // Artifacts in this space (newest first), and card images the AI may place in a draft.
   const artifactCards = useMemo(
@@ -1864,9 +1870,12 @@ export default function EventPage() {
                   workflow order among the phases shown, so the earliest phase
                   (e.g. Seed) is §1 and empty phases don't leave gaps. */}
               {groupedCards
-                .filter((group) => group.items.length > 0)
+                // The Artifact section shows even when empty (unless filtered
+                // out), so people can find where artifacts go and start one.
+                .filter((group) => group.items.length > 0 || (group.title === artifactSectionTitle && showEmptyArtifacts))
                 .map((group, index, shown) => {
                   const sectionNo = shown.length - index;
+                  const isArtifactSection = group.title === artifactSectionTitle;
 
                 return (
                   <div key={group.title}>
@@ -1883,10 +1892,38 @@ export default function EventPage() {
                           className="px-2.5 py-1 text-[12.5px]"
                         />
                       )}
+                      {isArtifactSection && (
+                        <button
+                          onClick={() => setShowArtifacts(true)}
+                          className={`${btn.plain} px-2.5 py-1 text-[12.5px]`}
+                          title="Export, share or draft artifacts"
+                        >
+                          <FileText className="h-3.5 w-3.5 text-[var(--mk-indigo)]" /> Artifacts
+                        </button>
+                      )}
                       <span className="ml-auto text-[12px] font-semibold tabular-nums tracking-tight text-[var(--mk-ink-2)]">
                         {group.items.length} {group.items.length === 1 ? "card" : "cards"}
                       </span>
                     </div>
+
+                    {isArtifactSection && group.items.length === 0 && (
+                      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[6px] border border-dashed border-[#b6b8c2] bg-white/70 px-5 py-5">
+                        <div className="max-w-xl">
+                          <p className="text-[15px] font-bold tracking-[-0.02em]">No artifacts yet</p>
+                          <p className="mt-1 text-[13.5px] leading-relaxed tracking-tight text-[var(--mk-ink-2)]">
+                            Documents made from this space: text, images, charts and interactive blocks in one plane, to export or share with a public link.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <button onClick={() => setShowArtifacts(true)} className={`${btn.quiet} px-3 py-1.5 text-[13.5px]`}>
+                            <PixelIcon name="spark" color="var(--mk-indigo)" className="h-3.5 w-3.5" /> Draft with AI
+                          </button>
+                          <button onClick={() => writeArtifact()} className={`${btn.plain} px-3 py-1.5 text-[13.5px]`}>
+                            Write one
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Cards */}
                     <MasonryGrid>

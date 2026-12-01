@@ -25,7 +25,7 @@ export type ArtifactCard = {
   createdAt?: string;
 };
 
-export type ArtifactDraft = { title: string; description: string; blocks: Block[]; relatedCardIds: number[] };
+export type ArtifactDraft = { title: string; description: string; blocks: Block[]; roleTypes?: string[]; relatedCardIds: number[] };
 
 const SUGGESTED_BRIEFS = [
   "A one-page brief for leadership: the question, what we learned, what we decided, what's open",
