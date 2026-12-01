@@ -47,6 +47,11 @@ export const PHASES: Phase[] = [
     name: "Retro / Learning",
     description: "Reflecting and learning from outcomes",
   },
+  {
+    id: "artifact",
+    name: "Artifact",
+    description: "Documents made from the space: text, images, charts and interactive blocks, to export or share",
+  },
 ];
 
 export const ROLE_TYPES: RoleType[] = [

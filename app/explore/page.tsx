@@ -90,13 +90,14 @@ const PHASE_OPTIONS = [
     order: 7,
   },
   { id: "retro-learning", name: "Retro / Learning", order: 8 },
+  { id: "artifact", name: "Artifact", order: 9 },
 ];
 
 type PhaseMap = {
   id: string; // backend id (unchanged)
   name: string; // normal name (what you already show today)
   order: number;
-  roadmapPhase: "Backlog" | "Planned" | "In Progress" | "Completed";
+  roadmapPhase: "Backlog" | "Planned" | "In Progress" | "Completed" | "Artifacts";
 };
 
 const PHASE_OPTIONS_MAPPING: PhaseMap[] = [
@@ -149,6 +150,7 @@ const PHASE_OPTIONS_MAPPING: PhaseMap[] = [
     order: 8,
     roadmapPhase: "Completed",
   },
+  { id: "artifact", name: "Artifact", order: 9, roadmapPhase: "Artifacts" },
 ];
 
 // helpers
@@ -161,6 +163,7 @@ const ROADMAP_PHASE_ORDER = {
   Planned: 1,
   "In Progress": 2,
   Completed: 3,
+  Artifacts: 4,
 } as const;
 const ROADMAP_PHASE_OPTIONS = Object.keys(ROADMAP_PHASE_ORDER)
   .map((name) => ({

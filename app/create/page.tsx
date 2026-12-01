@@ -39,6 +39,8 @@ import {
   slugify,
 } from "@/utils/customCategories";
 import LayerLockModal from "@/components/modals/LayerLockModal";
+import BlockEditor from "@/components/blocks/BlockEditor";
+import { cleanBlocks, firstImage, newBlock, plainText, type Block } from "@/lib/blocks";
 import {
   ROADMAP_BUCKET_OPTIONS,
   backendToBucket,
@@ -302,6 +304,9 @@ export default function CreatePage() {
   const [webLink, setWebLink] = useState("");
   const [modalText, setModalText] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  // Hybrid body: text, images, charts and interactive blocks in one plane.
+  const [hybrid, setHybrid] = useState(false);
+  const [blocks, setBlocks] = useState<Block[]>([]);
   const [linkData, setLinkData] = useState<any>({});
   const [isLockSelected, setIsLockSelected] = useState(false);
   const [isPrivacySelected, setIsPrivacySelected] = useState(false);
@@ -341,6 +346,19 @@ export default function CreatePage() {
   useEffect(() => {
     setOrgId(getActiveOrgId());
   }, []);
+
+  // Artifacts are hybrid documents: switch the body over when that phase is picked.
+  const isArtifactPhase = selectedPhase?.id === "artifact" || selectedPhase?.id === "artifacts";
+  useEffect(() => {
+    if (!isArtifactPhase || hybrid) return;
+    setHybrid(true);
+    setBlocks((b) => (b.length ? b : modalText.trim() ? [{ ...newBlock("text"), md: modalText } as Block] : [newBlock("text")]));
+     
+  }, [isArtifactPhase]);
+
+  const bodyBlocks = hybrid ? cleanBlocks(blocks) : [];
+  const bodyText = hybrid ? plainText(bodyBlocks) : modalText;
+  const bodyImage = (hybrid ? firstImage(bodyBlocks) : imageUrl) || imageUrl || linkData.image;
 
   type ActiveOrg = { id: number; name: string; slug: string } | null;
 
@@ -420,6 +438,10 @@ export default function CreatePage() {
         if (draft.title) setTitle(String(draft.title));
         if (draft.description) setDescription(String(draft.description));
         if (draft.text) setModalText(String(draft.text));
+        if (Array.isArray(draft.blocks) && draft.blocks.length) {
+          setBlocks(draft.blocks as Block[]);
+          setHybrid(true);
+        }
 
         // Explore "Start this space": the opening card of a new space, with
         // its category, phase and role types chosen by the suggestion.
@@ -580,8 +602,9 @@ export default function CreatePage() {
       {
         title: title || linkData.title,
         description: description || linkData.description,
-        image: imageUrl || linkData.image,
-        text: modalText,
+        image: bodyImage,
+        text: bodyText,
+        blocks: hybrid ? bodyBlocks : null,
         layerKey: parentId,
         username: user.username,
         picture: user.image,
@@ -616,8 +639,9 @@ export default function CreatePage() {
       {
         title: title || linkData.title,
         description: description || linkData.description,
-        image: imageUrl || linkData.image,
-        text: modalText,
+        image: bodyImage,
+        text: bodyText,
+        blocks: hybrid ? bodyBlocks : null,
         layerKey: parentId,
         username: user.username,
         picture: user.image,
@@ -765,7 +789,7 @@ export default function CreatePage() {
   };
 
   const hasContent =
-    title || description || modalText || imageUrl || !isEmptyObject(linkData);
+    title || description || bodyText || bodyImage || !isEmptyObject(linkData);
 
   if (!user) {
     return (
@@ -962,6 +986,47 @@ export default function CreatePage() {
                 </div>
               )}
 
+              {/* Body: simple (text + one image) or hybrid (blocks in one plane) */}
+              <div className="border-t border-[var(--mk-rule)] pt-5">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className={tag}>Body</span>
+                  <div className="inline-flex overflow-hidden rounded-[4px] border border-[var(--mk-ink)]" role="radiogroup" aria-label="Card body">
+                    {([
+                      [false, "Simple"],
+                      [true, "Hybrid doc"],
+                    ] as const).map(([on, label]) => (
+                      <button
+                        key={label}
+                        type="button"
+                        role="radio"
+                        aria-checked={hybrid === on}
+                        onClick={() => {
+                          if (on && !hybrid) {
+                            // Carry over what's already written.
+                            const seed: Block[] = [];
+                            if (modalText.trim()) seed.push({ ...newBlock("text"), md: modalText } as Block);
+                            if (imageUrl) seed.push({ ...newBlock("image"), url: imageUrl } as Block);
+                            setBlocks((b) => (b.length ? b : seed.length ? seed : [newBlock("text")]));
+                          }
+                          setHybrid(on);
+                        }}
+                        className={`px-3 py-1 text-[13px] font-semibold tracking-tight ${hybrid === on ? "bg-[var(--mk-ink)] text-white" : "bg-white text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {hybrid ? (
+                  <BlockEditor value={blocks} onChange={setBlocks} />
+                ) : (
+                  <p className="text-[13px] tracking-tight text-[var(--mk-ink-2)]">
+                    Add text and an image below, or switch to a hybrid doc for text, images, charts and interactive blocks in one plane.
+                    {isArtifactPhase ? " Artifacts work best as hybrid docs." : ""}
+                  </p>
+                )}
+              </div>
+
               {/* Attachments */}
               <div className="border-t border-[var(--mk-rule)] pt-5">
                 <span className={tag}>Attachments</span>
@@ -1004,6 +1069,7 @@ export default function CreatePage() {
                   )}
 
                 <div className="mt-3 flex flex-wrap gap-2">
+                  {!hybrid && (<>
                   <button
                     onClick={() => setIsTextModalOpen(true)}
                     className={`${
@@ -1034,6 +1100,7 @@ export default function CreatePage() {
                       className="hidden"
                     />
                   </label>
+                  </>)}
                   <button
                     onClick={() => {
                       // if the card is in an existing locked layer, you could prefill initialSelected here
@@ -1083,8 +1150,8 @@ export default function CreatePage() {
                     user={user.username}
                     title={title || linkData.title || ""}
                     description={description || linkData.description || ""}
-                    text={modalText}
-                    image={imageUrl || linkData.image}
+                    text={bodyText}
+                    image={bodyImage}
                     picture={user.image}
                     onClick={() => {}}
                     onCardTagClick={handleCardTagClick}

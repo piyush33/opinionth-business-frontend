@@ -3,7 +3,8 @@ export type RoadmapBucketId =
   | "backlog"
   | "planned"
   | "in-progress"
-  | "completed";
+  | "completed"
+  | "artifacts";
 
 export const ROADMAP_BUCKETS: Record<
   RoadmapBucketId,
@@ -38,11 +39,16 @@ export const ROADMAP_BUCKETS: Record<
     backendIds: ["retro-learning"],
     primary: "retro-learning",
   },
+  artifacts: {
+    label: "Artifacts",
+    backendIds: ["artifact"],
+    primary: "artifact",
+  },
 };
 
 // For UI selects when category === "roadmap"
 export const ROADMAP_BUCKET_OPTIONS = (
-  ["backlog", "planned", "in-progress", "completed"] as const
+  ["backlog", "planned", "in-progress", "completed", "artifacts"] as const
 ).map((id) => ({ id, name: ROADMAP_BUCKETS[id].label }));
 
 // Backend ↔ UI helpers

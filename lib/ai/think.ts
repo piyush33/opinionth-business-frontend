@@ -6,7 +6,7 @@
 // token; space work needs access to the space.
 import { readAuth } from "@/lib/ai/client";
 
-export type ThinkKind = "chat-card" | "chat-space" | "chat-wide" | "to-card" | "decide" | "call-outcome" | "converge-read";
+export type ThinkKind = "chat-card" | "chat-space" | "chat-wide" | "to-card" | "decide" | "call-outcome" | "converge-read" | "artifact-draft";
 export type ChatMsg = { role: "user" | "ai"; text: string };
 
 const POLL_MS = 1200;
