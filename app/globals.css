@@ -210,8 +210,12 @@ body {
   @keyframes ai-dot { 0%,100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(-4px); opacity: 1; } }
   @keyframes ai-ripple { 0% { transform: scale(0.9); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
 
+  /* AiWorking: the current step's segment flickers through the phosphor colours. */
+  .ai-px { animation: ai-px 1.6s steps(1, end) infinite; background: var(--mk-rule); }
+  @keyframes ai-px { 0% { background: var(--mk-rule); } 30% { background: var(--mk-indigo); } 55% { background: var(--mk-cyan); } 80% { background: var(--mk-indigo-soft); } }
+
   @media (prefers-reduced-motion: reduce) {
-    .ai-blob, .ai-caustics, .ai-sheen, .ai-orb::after, .ai-shimmer, .ai-dots i { animation: none !important; }
+    .ai-blob, .ai-caustics, .ai-sheen, .ai-orb::after, .ai-shimmer, .ai-dots i, .ai-px { animation: none !important; }
     .ai-rise, .ai-panel-in, .ai-fade-in, .ai-glass-pill { animation-duration: 0.01s !important; }
   }
 }

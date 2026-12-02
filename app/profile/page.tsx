@@ -27,6 +27,7 @@ import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
 
 interface CardItem {
+  editedAt?: string | null;
   space?: { layerId: number; topic: string | null; tagline: string | null } | null;
   id: number;
   title: string;
@@ -504,6 +505,7 @@ export default function ProfilePage() {
                   onUserTagClick={handleUserTagClick}
                   onCardTagClick={handleCardTagClick}
                   space={spaceLabel(item.space?.topic, item.title, () => handleCardClick(item))}
+                  edited={!!item.editedAt}
                 />
               ))}
             </MasonryGrid>
@@ -523,6 +525,7 @@ export default function ProfilePage() {
               {activeTab === "created" && (
                 <Link
                   href="/create"
+                  onClick={() => localStorage.removeItem("selectedCard")}
                   className={`${btn.primary} px-4 py-2 text-[14px]`}
                 >
                   <span>Create Your First Post</span>

@@ -4,7 +4,7 @@
 // Desktop: a fixed 64px bar. Phones: a fixed header (logo row, then search
 // when the page has one) and a slide-in menu. Heights match the old bars, so
 // page offsets stay the same.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, ChevronDown, Home, Compass, Menu, MessageCircle, Plus, Search, User, X, LogOut } from "lucide-react";
@@ -19,6 +19,16 @@ type Props = {
   onSettings?: () => void;
   /** Extra phone-only content under the header (e.g. a category picker). */
   mobileExtra?: React.ReactNode;
+  /**
+   * Called when Create is clicked. A space page uses it to open Create inside
+   * that space; return false to stay put. Without it, Create starts a new space.
+   */
+  onCreate?: () => boolean | void;
+  /**
+   * Search everything (the /search page): a field on pages without their own
+   * search, an icon beside a page's own search, and Cmd/Ctrl+K. Off on /search.
+   */
+  globalSearch?: boolean;
 };
 
 const LINKS = [
@@ -55,9 +65,64 @@ function SearchField({ search, className = "" }: { search: NonNullable<Props["se
   );
 }
 
-export default function AppNav({ active = null, search, unreadCount = 0, onNotifications, onInbox, onSettings, mobileExtra }: Props) {
+/** A field that opens the search page with what was typed. */
+function GlobalSearchField() {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  return (
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        router.push(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : "/search");
+      }}
+      className="relative block"
+    >
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mk-ink-2)]" />
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Search everything…"
+        aria-label="Search everything"
+        className="w-full rounded-[4px] border border-[var(--mk-ink)] bg-white py-2 pl-9 pr-14 text-[14px] tracking-tight text-[var(--mk-ink)] placeholder:text-[#8a8ea0] transition-shadow focus:outline-none focus:shadow-[3px_3px_0_var(--mk-indigo)]"
+      />
+      <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[3px] border border-[var(--mk-rule)] px-1.5 text-[10.5px] text-[#8a8ea0]">⌘K</kbd>
+    </form>
+  );
+}
+
+export default function AppNav({ active = null, search, unreadCount = 0, onNotifications, onInbox, onSettings, mobileExtra, onCreate, globalSearch = true }: Props) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+
+  // Cmd/Ctrl+K opens search from anywhere.
+  useEffect(() => {
+    if (!globalSearch) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        router.push("/search");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [globalSearch, router]);
+  const searchAllHref = search?.value.trim() ? `/search?q=${encodeURIComponent(search.value.trim())}` : "/search";
+
+  // Create joins the space the person is in (onCreate), or starts a new one:
+  // drop any space left over from an earlier, abandoned create.
+  const create = (e: React.MouseEvent) => {
+    if (onCreate) {
+      if (onCreate() === false) e.preventDefault();
+      return;
+    }
+    try {
+      localStorage.removeItem("selectedCard");
+    } catch {
+      /* storage blocked: Create still opens */
+    }
+  };
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -79,6 +144,7 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
               <Link
                 key={l.key}
                 href={l.href}
+                onClick={l.key === "create" ? create : undefined}
                 aria-current={active === l.key ? "page" : undefined}
                 className={`rounded-[4px] px-3 py-1.5 text-[14px] font-semibold tracking-tight transition-colors ${
                   active === l.key ? "bg-[var(--mk-ink)] text-white" : "text-[var(--mk-ink-2)] hover:bg-[var(--mk-indigo-soft)] hover:text-[var(--mk-ink)]"
@@ -88,8 +154,15 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
               </Link>
             ))}
           </div>
-          <div className="mx-auto w-full max-w-md flex-1">{search && <SearchField search={search} />}</div>
+          <div className="mx-auto w-full max-w-md flex-1">
+            {search ? <SearchField search={search} /> : globalSearch && <GlobalSearchField />}
+          </div>
           <div className="flex items-center gap-1">
+            {search && globalSearch && (
+              <Link href={searchAllHref} className={iconBtn} aria-label="Search everything" title="Search everything (⌘K)">
+                <Search className="h-[18px] w-[18px]" />
+              </Link>
+            )}
             {onNotifications && (
               <button onClick={onNotifications} className={iconBtn} aria-label="Notifications">
                 <Bell className="h-[18px] w-[18px]" />
@@ -121,6 +194,11 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
               <Wordmark compact />
             </Link>
             <div className="flex items-center gap-1">
+              {globalSearch && (
+                <Link href={searchAllHref} className={iconBtn} aria-label="Search everything">
+                  <Search className="h-[18px] w-[18px]" />
+                </Link>
+              )}
               {onNotifications && (
                 <button onClick={onNotifications} className={iconBtn} aria-label="Notifications">
                   <Bell className="h-[18px] w-[18px]" />
@@ -152,7 +230,10 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
                 <Link
                   key={l.key}
                   href={l.href}
-                  onClick={() => setOpen(false)}
+                  onClick={(e) => {
+                    if (l.key === "create") create(e);
+                    setOpen(false);
+                  }}
                   className={`flex items-center gap-3 border-b border-[var(--mk-rule)] px-5 py-3.5 text-[15px] font-semibold tracking-tight ${
                     active === l.key ? "bg-[var(--mk-ink)] text-white" : "text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
                   }`}

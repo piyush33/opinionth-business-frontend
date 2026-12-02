@@ -1150,7 +1150,7 @@ export default function ExplorePage() {
                   <button onClick={clearAllFilters} className={`${btn.plain} px-4 py-2 text-[14px]`}>
                     Clear filters
                   </button>
-                  <Link href="/create" className={`${btn.primary} px-4 py-2 text-[14px]`}>
+                  <Link href="/create" onClick={() => localStorage.removeItem("selectedCard")} className={`${btn.primary} px-4 py-2 text-[14px]`}>
                     Create a whiteboard
                   </Link>
                 </div>

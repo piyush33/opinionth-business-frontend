@@ -43,6 +43,8 @@ interface CardProps {
   feed?: string;
   /** The space the card belongs to, shown on Explore. */
   space?: { name: string; onOpen: () => void };
+  /** The author changed it after posting (else read from cardData.editedAt). */
+  edited?: boolean;
 }
 
 // Hover stack: the card rises out of a pile toward the viewer. The deepest
@@ -85,6 +87,7 @@ export default function Card({
   phaseLabelOverride,
   space,
   feed,
+  edited,
 }: CardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [showReferences, setShowReferences] = useState(false);
@@ -350,6 +353,11 @@ export default function Card({
               </span>
             )}
             {cardData?.id != null && <span className="shrink-0 tabular-nums">· No. {cardData.id}</span>}
+            {(edited ?? !!cardData?.editedAt) && (
+              <span className="shrink-0 italic" title={cardData?.editedAt ? `Edited ${new Date(cardData.editedAt).toLocaleString()}` : "Edited"}>
+                · edited
+              </span>
+            )}
             <span
               aria-hidden
               className={`ml-auto shrink-0 transition-colors ${isHovered || selected ? "text-[var(--mk-indigo)]" : ""}`}

@@ -31,6 +31,7 @@ import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
 
 interface CardItem {
+  editedAt?: string | null;
   space?: { layerId: number; topic: string | null; tagline: string | null } | null;
   id: number;
   title: string;
@@ -693,6 +694,7 @@ export default function ProfileUserPage() {
                   onUserTagClick={handleUserTagClick}
                   onCardTagClick={handleCardTagClick}
                   space={spaceLabel(item.space?.topic, item.title, () => handleCardClick(item))}
+                  edited={!!item.editedAt}
                 />
               ))}
             </MasonryGrid>

@@ -300,3 +300,37 @@ export function useSpaces(filters: FeedFilters, enabled: boolean, loadedCards: F
   const fallback = useMemo(() => (unsupported ? spacesFromCards(loadedCards) : []), [unsupported, loadedCards]);
   return { spaces: unsupported ? fallback : server ?? [], loading: loading && !server, partial: unsupported };
 }
+
+// ---------- Search ----------
+
+export type SearchCard = {
+  id: number;
+  title: string | null;
+  description: string | null;
+  username: string;
+  phase: string | null;
+  category: string | null;
+  image: string | null;
+  createdAt: string;
+  editedAt: string | null;
+  layerId: number | null;
+  topic: string | null;
+  matched: ("number" | "title" | "description" | "body" | "space" | "author")[];
+  /** Excerpt with matches wrapped in «…». */
+  snippet: string | null;
+};
+export type SearchSpace = {
+  layerId: number;
+  topic: string;
+  tagline: string | null;
+  cardCount: number;
+  openCardId: number;
+  lastActivity: string;
+};
+export type SearchResult = { q: string; card: SearchCard | null; spaces: SearchSpace[]; cards: SearchCard[]; total: number };
+
+/** Search cards and spaces the person can see (ranked, typo-tolerant). */
+export function searchAll(q: string, signal?: AbortSignal): Promise<SearchResult> {
+  const { orgId } = authHeaders();
+  return getJson(`/nest-api/orgs/${orgId}/homefeed/search?${new URLSearchParams({ q, limit: "40" })}`, signal);
+}
