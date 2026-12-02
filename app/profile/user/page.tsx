@@ -59,6 +59,9 @@ const getActiveOrgId = (): number | null => {
   }
 };
 
+/** Cards per page on profile tabs. */
+const TAB_PAGE = 30;
+
 export default function ProfileUserPage() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null); // Current logged-in user
@@ -73,6 +76,9 @@ export default function ProfileUserPage() {
   const [likedPosts, setLikedPosts] = useState<CardItem[]>([]);
   const [savedPosts, setSavedPosts] = useState<CardItem[]>([]);
   const [repostedPosts, setRepostedPosts] = useState<CardItem[]>([]);
+  // Their cards and reposts load 30 at a time.
+  const [more, setMore] = useState({ created: false, reposted: false });
+  const [loadingMore, setLoadingMore] = useState(false);
 
   // Modal states
   const [showFollowersModal, setShowFollowersModal] = useState(false);
@@ -130,7 +136,7 @@ export default function ProfileUserPage() {
       id: "opinion",
       name: "Opinion",
       icon: Bubbles,
-      count: opinionPosts.length,
+      count: `${opinionPosts.length}${more.created || more.reposted ? "+" : ""}`,
     },
     // What someone liked or saved is private to them.
   ];
@@ -195,13 +201,13 @@ export default function ProfileUserPage() {
         const [createdRes, repostedRes] =
           await Promise.all([
             fetch(
-              `/nest-api/orgs/${orgId}/profilefeed/${profileUser.username}/created`,
+              `/nest-api/orgs/${orgId}/profilefeed/${profileUser.username}/created?limit=${TAB_PAGE}`,
               {
                 headers: { Authorization: `Bearer ${token}` },
               }
             ),
             fetch(
-              `/nest-api/orgs/${orgId}/profilefeed/${profileUser.username}/reposted`,
+              `/nest-api/orgs/${orgId}/profilefeed/${profileUser.username}/reposted?limit=${TAB_PAGE}`,
               {
                 headers: { Authorization: `Bearer ${token}` },
               }
@@ -221,6 +227,7 @@ export default function ProfileUserPage() {
 
         setCreatedPosts(publicCreated);
         setRepostedPosts(publicReposted);
+        setMore({ created: created.length === TAB_PAGE, reposted: reposted.length === TAB_PAGE });
 
         // For other users, we don't show liked/saved (privacy)
         setLikedPosts([]);
@@ -237,6 +244,28 @@ export default function ProfileUserPage() {
 
     fetchProfileData();
   }, [profileUser, user]);
+
+  const loadMoreTab = async () => {
+    if (!profileUser || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const headers = { Authorization: `Bearer ${localStorage.getItem("token")}` };
+      for (const k of (["created", "reposted"] as const).filter((k) => more[k])) {
+        const have = k === "created" ? createdPosts : repostedPosts;
+        const r = await fetch(`/nest-api/orgs/${orgId}/profilefeed/${profileUser.username}/${k}?limit=${TAB_PAGE}&offset=${have.length}`, { headers });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const page: CardItem[] = await r.json();
+        const seen = new Set(have.map((c) => c.id));
+        const add = page.filter((c) => !seen.has(c.id)).map((c) => (k === "reposted" ? { ...c, reposted: true } : c));
+        (k === "created" ? setCreatedPosts : setRepostedPosts)((prev) => [...prev, ...add]);
+        setMore((m) => ({ ...m, [k]: page.length === TAB_PAGE }));
+      }
+    } catch {
+      toast.error("Couldn't load more. Try again.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const getCurrentTabData = () => {
     const allData = {
@@ -552,7 +581,15 @@ export default function ProfileUserPage() {
                 />
               ))}
             </MasonryGrid>
-          ) : (
+          ) : null}
+          {!isLoading && activeTab === "opinion" && (more.created || more.reposted) && (
+            <div className="flex justify-center py-6">
+              <button type="button" onClick={loadMoreTab} disabled={loadingMore} className={`${btn.plain} px-4 py-2 text-[14px]`}>
+                {loadingMore ? "Loading…" : "Show more"}
+              </button>
+            </div>
+          )}
+          {isLoading || currentTabData.length > 0 ? null : (
             <div className="mk-hard-sm mx-auto max-w-md rounded-[6px] border border-[var(--mk-ink)] bg-white px-6 py-12 text-center">
               <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-[4px] border border-[var(--mk-ink)] bg-[var(--mk-indigo-soft)]">
                 <MessageSquare className="h-8 w-8 text-[var(--mk-indigo)]" />

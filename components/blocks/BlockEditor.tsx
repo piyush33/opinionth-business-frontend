@@ -3,6 +3,7 @@
 // Writing a hybrid card: an ordered list of blocks (text, image, chart,
 // interactive HTML) that read as one plane. Each block edits in place, can
 // move up or down, and the whole card can be previewed exactly as it posts.
+import { IMAGE_ACCEPT, imageProblem } from "@/lib/imageUpload";
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { ArrowDown, ArrowUp, BarChart3, Code2, Eye, ImagePlus, PenLine, Trash2, Type } from "lucide-react";
@@ -46,8 +47,8 @@ export async function uploadImage(file: File): Promise<string> {
 }
 
 async function upload(file: File): Promise<string> {
-  if (!/^image\/(jpeg|png|gif|webp)$/.test(file.type)) throw new Error("Only JPEG, PNG, GIF or WebP images can be added.");
-  if (file.size > 10 * 1024 * 1024) throw new Error("Images can be at most 10 MB.");
+  const problem = imageProblem(file);
+  if (problem) throw new Error(problem);
   const form = new FormData();
   form.append("file", file);
   const res = await axios.post(`${UPLOAD_ORIGIN}/uploads/feed-item`, form, {
@@ -296,7 +297,7 @@ function ImageEdit({ block, uploading, onChange }: { block: ImageBlock; uploadin
         <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[4px] border border-dashed border-[#b6b8c2] bg-[var(--mk-paper)] px-4 py-6 text-[13px] text-[var(--mk-ink-2)] hover:border-[var(--mk-indigo)]">
           <ImagePlus className="h-5 w-5" />
           {busy ? "Uploading…" : "Choose, paste or drop an image"}
-          <input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+          <input type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
         </label>
       )}
       <div className="flex flex-wrap gap-2">
@@ -309,7 +310,7 @@ function ImageEdit({ block, uploading, onChange }: { block: ImageBlock; uploadin
         {block.url && (
           <label className={`${btn.plain} cursor-pointer px-2.5 py-1.5 text-[12.5px]`}>
             Replace
-            <input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+            <input type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
           </label>
         )}
       </div>

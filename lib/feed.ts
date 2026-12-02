@@ -16,6 +16,7 @@ export type FeedFilters = {
   to?: string; // ISO
   content?: string;
   author?: string;
+  sort?: "recent" | "oldest" | "liked" | "discussed";
 };
 
 type FeedPage<T> = { items: T[]; nextCursor: number | null; total: number | null };
@@ -48,6 +49,7 @@ const feedUrl = (orgId: number | null, f: FeedFilters, cursor?: number | null) =
   if (f.to) p.set("to", f.to);
   if (f.content && f.content !== "all") p.set("content", f.content);
   if (f.author) p.set("author", f.author);
+  if (f.sort && f.sort !== "recent") p.set("sort", f.sort);
   return `/nest-api/orgs/${orgId}/homefeed/feed?${p}`;
 };
 
@@ -99,6 +101,7 @@ export function usePagedFeed<T extends { id: number }>(
   expiredRef.current = onSessionExpired;
 
   const key = JSON.stringify(filters);
+  const [attempt, setAttempt] = useState(0);
 
   const fail = (e: any) => {
     if (e?.name === "AbortError") return;
@@ -133,7 +136,10 @@ export function usePagedFeed<T extends { id: number }>(
         }
       });
     return () => ac.abort();
-  }, [key, enabled]);
+  }, [key, enabled, attempt]);
+
+  /** Try the first page again (after it failed). */
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   const loadMore = useCallback(() => {
     if (busyRef.current || !hasMore || cursor == null) return;
@@ -157,7 +163,7 @@ export function usePagedFeed<T extends { id: number }>(
       });
   }, [key, cursor, hasMore]);
 
-  return { items, setItems, total, hasMore, loading, loadingMore, error, loadMore };
+  return { items, setItems, total, hasMore, loading, loadingMore, error, loadMore, retry };
 }
 
 /**

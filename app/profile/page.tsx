@@ -41,6 +41,9 @@ interface CardItem {
 }
 
 
+/** Cards per page on profile tabs. */
+const TAB_PAGE = 30;
+
 export default function ProfilePage() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
@@ -53,6 +56,9 @@ export default function ProfilePage() {
   const [likedPosts, setLikedPosts] = useState<CardItem[]>([]);
   const [savedPosts, setSavedPosts] = useState<CardItem[]>([]);
   const [repostedPosts, setRepostedPosts] = useState<CardItem[]>([]);
+  // Tabs load 30 at a time; `more` says which lists have another page.
+  const [more, setMore] = useState({ created: false, liked: false, saved: false, reposted: false });
+  const [loadingMore, setLoadingMore] = useState(false);
   // Your follow counts and activity (from the profile endpoint).
   const [mine, setMine] = useState<{ followers?: number; following?: number; posts?: number; likesReceived?: number; commentsReceived?: number }>({});
 
@@ -83,10 +89,10 @@ export default function ProfilePage() {
       id: "opinion",
       name: "Opinion",
       icon: Bubbles,
-      count: opinionPosts.length,
+      count: `${opinionPosts.length}${more.created || more.reposted ? "+" : ""}`,
     },
-    { id: "liked", name: "Liked", icon: Heart, count: likedPosts.length },
-    { id: "saved", name: "Saved", icon: Bookmark, count: savedPosts.length },
+    { id: "liked", name: "Liked", icon: Heart, count: `${likedPosts.length}${more.liked ? "+" : ""}` },
+    { id: "saved", name: "Saved", icon: Bookmark, count: `${savedPosts.length}${more.saved ? "+" : ""}` },
   ];
 
   useEffect(() => {
@@ -148,17 +154,17 @@ export default function ProfilePage() {
 
         const requests = [
           fetch(
-            `/nest-api/orgs/${orgId}/profilefeed/${user.username}/created`,
+            `/nest-api/orgs/${orgId}/profilefeed/${user.username}/created?limit=${TAB_PAGE}`,
             { headers }
           ),
-          fetch(`/nest-api/orgs/${orgId}/profilefeed/${user.username}/liked`, {
+          fetch(`/nest-api/orgs/${orgId}/profilefeed/${user.username}/liked?limit=${TAB_PAGE}`, {
             headers,
           }),
-          fetch(`/nest-api/orgs/${orgId}/profilefeed/${user.username}/saved`, {
+          fetch(`/nest-api/orgs/${orgId}/profilefeed/${user.username}/saved?limit=${TAB_PAGE}`, {
             headers,
           }),
           fetch(
-            `/nest-api/orgs/${orgId}/profilefeed/${user.username}/reposted`,
+            `/nest-api/orgs/${orgId}/profilefeed/${user.username}/reposted?limit=${TAB_PAGE}`,
             { headers }
           ),
           // Your counts and real activity numbers.
@@ -189,6 +195,12 @@ export default function ProfilePage() {
           reposted.map((item: any) => ({ ...item, reposted: true }))
         );
         setMine(me);
+        setMore({
+          created: created.length === TAB_PAGE,
+          liked: liked.length === TAB_PAGE,
+          saved: saved.length === TAB_PAGE,
+          reposted: reposted.length === TAB_PAGE,
+        });
 
       } catch (error) {
         console.error("Error fetching profile data:", error);
@@ -199,6 +211,40 @@ export default function ProfilePage() {
 
     fetchProfileData();
   }, [user]);
+
+  // The next page of the open tab (Opinion = your cards and your reposts).
+  const loadMoreTab = async () => {
+    if (!user || loadingMore) return;
+    const lists = {
+      created: [createdPosts, setCreatedPosts],
+      liked: [likedPosts, setLikedPosts],
+      saved: [savedPosts, setSavedPosts],
+      reposted: [repostedPosts, setRepostedPosts],
+    } as const;
+    const kinds = (activeTab === "opinion" ? ["created", "reposted"] : [activeTab]).filter(
+      (k): k is keyof typeof lists => k in lists && more[k as keyof typeof more],
+    );
+    if (!kinds.length) return;
+    setLoadingMore(true);
+    try {
+      const orgId = getActiveOrgId();
+      const headers = { Authorization: `Bearer ${localStorage.getItem("token")}` };
+      for (const k of kinds) {
+        const [have, set] = lists[k];
+        const r = await fetch(`/nest-api/orgs/${orgId}/profilefeed/${user.username}/${k}?limit=${TAB_PAGE}&offset=${have.length}`, { headers });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const page: CardItem[] = await r.json();
+        const seen = new Set(have.map((c) => c.id));
+        set((prev: CardItem[]) => [...prev, ...page.filter((c) => !seen.has(c.id)).map((c) => (k === "reposted" ? { ...c, reposted: true } : c))]);
+        setMore((m) => ({ ...m, [k]: page.length === TAB_PAGE }));
+      }
+    } catch {
+      toast.error("Couldn't load more. Try again.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+  const tabHasMore = activeTab === "opinion" ? more.created || more.reposted : !!more[activeTab as keyof typeof more];
 
   const getCurrentTabData = () => {
     const allData = {
@@ -476,7 +522,15 @@ export default function ProfilePage() {
                 />
               ))}
             </MasonryGrid>
-          ) : (
+          ) : null}
+          {!isLoading && tabHasMore && (
+            <div className="flex justify-center py-6">
+              <button type="button" onClick={loadMoreTab} disabled={loadingMore} className={`${btn.plain} px-4 py-2 text-[14px]`}>
+                {loadingMore ? "Loading…" : "Show more"}
+              </button>
+            </div>
+          )}
+          {isLoading || currentTabData.length > 0 ? null : (
             <div className="mk-hard-sm mx-auto max-w-md rounded-[6px] border border-[var(--mk-ink)] bg-white px-6 py-12 text-center">
               <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-[4px] border border-[var(--mk-ink)] bg-[var(--mk-indigo-soft)]">
                 <Grid3X3 className="h-8 w-8 text-[var(--mk-indigo)]" />

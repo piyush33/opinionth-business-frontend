@@ -1,5 +1,6 @@
 "use client";
 
+import { IMAGE_ACCEPT, imageProblem } from "@/lib/imageUpload";
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -702,12 +703,9 @@ export default function CreatePage() {
 
   const handleImageUpload = async (file: File) => {
     if (!file) return;
-    if (!/^image\/(jpeg|png|gif|webp)$/.test(file.type)) {
-      toast.error("Choose a JPEG, PNG, GIF or WebP image.");
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("That image is over 10 MB. Choose a smaller one.");
+    const problem = imageProblem(file);
+    if (problem) {
+      toast.error(problem);
       return;
     }
 
@@ -1246,7 +1244,7 @@ export default function CreatePage() {
                       : "Image"}
                     <input
                       type="file"
-                      accept="image/*"
+                      accept={IMAGE_ACCEPT}
                       onChange={(e) =>
                         e.target.files?.[0] &&
                         handleImageUpload(e.target.files[0])

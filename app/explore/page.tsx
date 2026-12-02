@@ -225,7 +225,7 @@ export default function ExplorePage() {
   const [user, setUser] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [sortBy, setSortBy] = useState("recent");
+  const [sortBy, setSortBy] = useState<NonNullable<FeedFilters["sort"]>>("recent");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [showFilters, setShowFilters] = useState(false);
   const [isCategorySidebarOpen, setIsCategorySidebarOpen] = useState(true);
@@ -245,7 +245,6 @@ export default function ExplorePage() {
   const [customStart, setCustomStart] = useState<string>(""); // YYYY-MM-DD
   const [customEnd, setCustomEnd] = useState<string>("");
   const [contentTypeFilter, setContentTypeFilter] = useState("all");
-  const [engagementFilter, setEngagementFilter] = useState("all");
   const [selectedPhase, setSelectedPhase] = useState<string>("all");
   const [selectedRoleTypes, setSelectedRoleTypes] = useState<string[]>([]);
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
@@ -253,6 +252,9 @@ export default function ExplorePage() {
   // Inline "suggested new space" section; closes when the category changes.
   const [ideasOpen, setIdeasOpen] = useState(false);
   useEffect(() => setIdeasOpen(false), [selectedCategory]);
+  // Phase options differ by category (roadmap buckets vs work-cycle phases),
+  // so a phase picked in one category doesn't carry into another.
+  useEffect(() => setSelectedPhase("all"), [selectedCategory]);
 
   useEffect(() => {
     // Get user from localStorage
@@ -386,11 +388,16 @@ export default function ExplorePage() {
     if (dateFilter === "custom") {
       if (customStart) from = new Date(`${customStart}T00:00:00`).toISOString();
       if (customEnd) to = new Date(`${customEnd}T23:59:59.999`).toISOString();
-    } else if (dateFilter === "today" || dateFilter === "week" || dateFilter === "month") {
-      // same windows as checkDateFilter: under 1, 8 and 31 whole days old
-      const days = { today: 1, week: 8, month: 31 }[dateFilter];
-      from = new Date(Date.now() - days * day).toISOString();
+    } else if (dateFilter === "today") {
+      // since midnight, your time
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      from = d.toISOString();
+    } else if (dateFilter === "week" || dateFilter === "month") {
+      // the last 7 / 30 days
+      from = new Date(Date.now() - (dateFilter === "week" ? 7 : 30) * day).toISOString();
     }
+    if (from && to && from > to) [from, to] = [to, from];
     const phases =
       selectedPhase === "all"
         ? undefined
@@ -408,8 +415,10 @@ export default function ExplorePage() {
       from,
       to,
       content: contentTypeFilter,
+      sort: sortBy,
     };
   }, [
+    sortBy,
     selectedCategory,
     debouncedSearch,
     selectedPhase,
@@ -525,7 +534,6 @@ export default function ExplorePage() {
     setSortBy("recent");
     setDateFilter("all");
     setContentTypeFilter("all");
-    setEngagementFilter("all");
     setSelectedPhase("all");
     setSelectedRoleTypes([]);
     setCustomStart("");
@@ -802,8 +810,20 @@ export default function ExplorePage() {
             {/* Controls Bar */}
             <div className="mb-6">
               <div className="flex flex-wrap items-center gap-3 border-b border-[var(--mk-ink)] pb-3 text-[14px] tracking-tight">
-                <span className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[var(--mk-ink-2)]">Sort</span>
-                <span className="font-semibold">Most recent</span>
+                <label className="flex items-center gap-2">
+                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[var(--mk-ink-2)]">Sort</span>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                    aria-label="Sort"
+                    className="rounded-[4px] border border-[var(--mk-ink)] bg-white px-2 py-1.5 text-[13.5px] font-semibold focus:outline-none"
+                  >
+                    <option value="recent">Most recent</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="liked">Most liked</option>
+                    <option value="discussed">Most discussed</option>
+                  </select>
+                </label>
                 <button
                   onClick={() => setShowFilters(!showFilters)}
                   className={`inline-flex items-center gap-2 rounded-[4px] border border-[var(--mk-ink)] px-3 py-1.5 text-[13.5px] font-semibold transition-colors ${
@@ -941,6 +961,24 @@ export default function ExplorePage() {
                           )}
                         </div>
                       )}
+                    </div>
+
+                    {/* Content */}
+                    <div className="sm:col-span-2">
+                      <label htmlFor="content-filter" className="mb-2 block text-sm font-medium text-[var(--mk-ink)]">
+                        Content
+                      </label>
+                      <select
+                        id="content-filter"
+                        value={contentTypeFilter}
+                        onChange={(e) => setContentTypeFilter(e.target.value)}
+                        className="w-full rounded-[4px] border border-[var(--mk-ink)] bg-white px-3 py-2 text-sm text-[var(--mk-ink-2)] focus:shadow-[3px_3px_0_var(--mk-indigo)] focus:outline-none focus:ring-0 sm:w-1/2"
+                      >
+                        <option value="all">Everything</option>
+                        <option value="images">With an image</option>
+                        <option value="text">Text only</option>
+                        <option value="links">With a link</option>
+                      </select>
                     </div>
 
                     {/* Role / Type Filter (second row, spans both columns) */}
@@ -1085,6 +1123,14 @@ export default function ExplorePage() {
                     <div className="mt-6 h-3 w-1/2 bg-[#eceef3]" />
                   </div>
                 ))}
+              </div>
+            ) : feed.error && filteredFeed.length === 0 ? (
+              <div className="mx-auto max-w-lg py-16 text-center" role="alert">
+                <h2 className="mk-display text-[1.6rem]">Couldn’t load whiteboards</h2>
+                <p className="mt-3 text-[15px] tracking-tight text-[var(--mk-ink-2)]">Check your connection and try again.</p>
+                <button type="button" onClick={feed.retry} className={`${btn.primary} mt-6 px-4 py-2 text-[14px]`}>
+                  Try again
+                </button>
               </div>
             ) : filteredFeed.length > 0 ? (
               <div className="w-full overflow-visible">

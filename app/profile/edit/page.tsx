@@ -1,5 +1,6 @@
 "use client";
 
+import { IMAGE_ACCEPT, imageProblem } from "@/lib/imageUpload";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -107,12 +108,9 @@ export default function EditProfilePage() {
   const handleImageUpload = async (file: File) => {
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      toast.error("Choose an image file (JPG, PNG or GIF).");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("That image is over 5MB. Choose a smaller one.");
+    const problem = imageProblem(file);
+    if (problem) {
+      toast.error(problem);
       return;
     }
     setIsUploading(true);
@@ -131,8 +129,9 @@ export default function EditProfilePage() {
         image: response.data.imageUrl,
       }));
       toast.success("Photo uploaded. Save to keep it.");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error uploading image:", error);
+      toast.error(error?.response?.data?.message || "Couldn't upload that photo. Try again.");
       toast.error("Couldn't upload that photo. Try again.");
     } finally {
       setIsUploading(false);
@@ -342,7 +341,7 @@ export default function EditProfilePage() {
                               <input
                                 id="profile-photo-upload"
                                 type="file"
-                                accept="image/*"
+                                accept={IMAGE_ACCEPT}
                                 onChange={(e) =>
                                   e.target.files?.[0] &&
                                   handleImageUpload(e.target.files[0])
