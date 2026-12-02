@@ -4,7 +4,7 @@
 // Desktop: a fixed 64px bar. Phones: a fixed header (logo row, then search
 // when the page has one) and a slide-in menu. Heights match the old bars, so
 // page offsets stay the same.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, ChevronDown, Home, Compass, Menu, MessageCircle, Plus, Search, User, X, LogOut } from "lucide-react";
@@ -24,6 +24,11 @@ type Props = {
    * that space; return false to stay put. Without it, Create starts a new space.
    */
   onCreate?: () => boolean | void;
+  /**
+   * Search everything (the /search page): a field on pages without their own
+   * search, an icon beside a page's own search, and Cmd/Ctrl+K. Off on /search.
+   */
+  globalSearch?: boolean;
 };
 
 const LINKS = [
@@ -60,9 +65,50 @@ function SearchField({ search, className = "" }: { search: NonNullable<Props["se
   );
 }
 
-export default function AppNav({ active = null, search, unreadCount = 0, onNotifications, onInbox, onSettings, mobileExtra, onCreate }: Props) {
+/** A field that opens the search page with what was typed. */
+function GlobalSearchField() {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  return (
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        router.push(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : "/search");
+      }}
+      className="relative block"
+    >
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mk-ink-2)]" />
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Search everything…"
+        aria-label="Search everything"
+        className="w-full rounded-[4px] border border-[var(--mk-ink)] bg-white py-2 pl-9 pr-14 text-[14px] tracking-tight text-[var(--mk-ink)] placeholder:text-[#8a8ea0] transition-shadow focus:outline-none focus:shadow-[3px_3px_0_var(--mk-indigo)]"
+      />
+      <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[3px] border border-[var(--mk-rule)] px-1.5 text-[10.5px] text-[#8a8ea0]">⌘K</kbd>
+    </form>
+  );
+}
+
+export default function AppNav({ active = null, search, unreadCount = 0, onNotifications, onInbox, onSettings, mobileExtra, onCreate, globalSearch = true }: Props) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+
+  // Cmd/Ctrl+K opens search from anywhere.
+  useEffect(() => {
+    if (!globalSearch) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        router.push("/search");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [globalSearch, router]);
+  const searchAllHref = search?.value.trim() ? `/search?q=${encodeURIComponent(search.value.trim())}` : "/search";
 
   // Create joins the space the person is in (onCreate), or starts a new one:
   // drop any space left over from an earlier, abandoned create.
@@ -108,8 +154,15 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
               </Link>
             ))}
           </div>
-          <div className="mx-auto w-full max-w-md flex-1">{search && <SearchField search={search} />}</div>
+          <div className="mx-auto w-full max-w-md flex-1">
+            {search ? <SearchField search={search} /> : globalSearch && <GlobalSearchField />}
+          </div>
           <div className="flex items-center gap-1">
+            {search && globalSearch && (
+              <Link href={searchAllHref} className={iconBtn} aria-label="Search everything" title="Search everything (⌘K)">
+                <Search className="h-[18px] w-[18px]" />
+              </Link>
+            )}
             {onNotifications && (
               <button onClick={onNotifications} className={iconBtn} aria-label="Notifications">
                 <Bell className="h-[18px] w-[18px]" />
@@ -141,6 +194,11 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
               <Wordmark compact />
             </Link>
             <div className="flex items-center gap-1">
+              {globalSearch && (
+                <Link href={searchAllHref} className={iconBtn} aria-label="Search everything">
+                  <Search className="h-[18px] w-[18px]" />
+                </Link>
+              )}
               {onNotifications && (
                 <button onClick={onNotifications} className={iconBtn} aria-label="Notifications">
                   <Bell className="h-[18px] w-[18px]" />
