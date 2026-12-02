@@ -14,6 +14,7 @@ import {
   Bookmark,
   MoreHorizontal,
   ExternalLink,
+  Pencil,
 } from "lucide-react";
 import MasonryGrid from "@/components/masonry-grid";
 import { CommentSection } from "@/components/comment-section";
@@ -46,6 +47,9 @@ interface CardData {
   phase?: string;
   blocks?: Block[] | null;
   shareToken?: string | null;
+  editedAt?: string | null;
+  category?: string;
+  roleTypes?: string[];
 }
 
 interface Comment {
@@ -420,6 +424,9 @@ export default function CardExpansionPage() {
         ]);
 
         feedData.sort((a, b) => b.id - a.id);
+        // The stored copy can be stale (edited since): show the latest.
+        const fresh = feedData.find((c) => c.id === selectedCard.id);
+        if (fresh) setCard({ ...selectedCard, ...fresh });
 
         setComments(commentsData);
         setFeedCards(feedData);
@@ -841,9 +848,23 @@ export default function CardExpansionPage() {
   const hybrid = isHybrid(card);
   const isArtifact = card.phase === "artifact";
   const artifactDoc = { title: card.title, description: card.description, username: card.username, createdAt: card.createdAt, blocks: card.blocks ?? [] };
+  const isAuthor = !!userProfile && card.username === userProfile.username;
+  const editCard = () => {
+    try {
+      localStorage.setItem("editCard", JSON.stringify(card));
+    } catch {
+      /* storage blocked */
+    }
+    router.push(`/create?edit=${card.id}`);
+  };
   const artifactBar =
-    hybrid || isArtifact ? (
+    hybrid || isArtifact || isAuthor ? (
       <div className="mt-4 flex flex-wrap items-center gap-2">
+        {isAuthor && (
+          <button type="button" onClick={editCard} className={`${btn.plain} px-3 py-1.5 text-[13px]`}>
+            <Pencil className="h-3.5 w-3.5" /> Edit
+          </button>
+        )}
         {hybrid && <ExportMenu doc={artifactDoc} size="sm" align="left" />}
         {isArtifact && (
           <ShareControl
@@ -893,7 +914,14 @@ export default function CardExpansionPage() {
         <span className="block text-[14px] font-bold tracking-[-0.01em]">
           {card.username}
         </span>
-        <span className={tag}>View profile</span>
+        <span className={tag}>
+          View profile
+          {card.editedAt && (
+            <span title={new Date(card.editedAt).toLocaleString()}>
+              {" "}· Edited {new Date(card.editedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+            </span>
+          )}
+        </span>
       </span>
     </button>
   );

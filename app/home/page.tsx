@@ -202,6 +202,7 @@ export default function HomePage() {
                     onUserTagClick={handleUserTagClick}
                     onCardTagClick={handleCardTagClick}
                     space={spaceLabel(item.layer?.topic, item.title, () => handleCardClick(item))}
+                    edited={!!item.editedAt}
                   />
                 ))}
               </MasonryGrid>

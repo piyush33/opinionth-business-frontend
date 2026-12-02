@@ -335,6 +335,9 @@ export default function CreatePage() {
 
   // Loading states
   const [isCreating, setIsCreating] = useState(false);
+  // Editing an existing card (opened from its details page): what it said
+  // before, so saving sends only the content and the space stays as it is.
+  const [editing, setEditing] = useState<any>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const [customCategories, setCustomCategories] = useState<Category[]>([]);
@@ -503,6 +506,60 @@ export default function CreatePage() {
     const userData = localStorage.getItem("profileUser");
     if (userData) {
       setUser(JSON.parse(userData));
+    }
+
+    // Editing a card from its details page: fill in what it says now, and
+    // skip drafts and space hand-offs meant for a new card.
+    const editId = Number(new URLSearchParams(window.location.search).get("edit"));
+    if (editId) {
+      try {
+        const card = JSON.parse(localStorage.getItem("editCard") || "null");
+        if (card?.id === editId) {
+          setEditing(card);
+          setTitle(card.title ?? "");
+          setDescription(card.description ?? "");
+          setWebLink(card.weblink ?? "");
+          if (Array.isArray(card.blocks) && card.blocks.length) {
+            setBlocks(card.blocks as Block[]);
+            setHybrid(true);
+          } else {
+            setModalText(card.text ?? "");
+            setImageUrl(card.image ?? "");
+          }
+          const catId = card.category ? String(card.category) : "";
+          if (catId)
+            setSelectedCategory(
+              DEFAULT_CATEGORIES.find((c) => c.id === catId) ?? {
+                id: catId,
+                name: catId,
+                icon: Tag,
+                color: "text-indigo-700",
+                bgColor: "bg-indigo-100",
+                description: "Custom category",
+                isCustom: true,
+              }
+            );
+          if (card.phase) {
+            if (catId.toLowerCase() === "roadmap") {
+              const bucketId = backendToBucket(String(card.phase));
+              if (bucketId)
+                setSelectedPhase({
+                  id: bucketId,
+                  name: ROADMAP_BUCKET_OPTIONS.find((b) => b.id === bucketId)?.name || "Backlog",
+                  description: "",
+                });
+            } else {
+              const match = PHASES.find((p) => p.id === card.phase);
+              if (match) setSelectedPhase(match);
+            }
+          }
+          if (Array.isArray(card.roleTypes))
+            setSelectedRoleTypes(ROLE_TYPES.filter((rt) => card.roleTypes.includes(rt.id)));
+          return;
+        }
+      } catch {
+        /* unreadable: fall through to a new card */
+      }
     }
 
     // Prefill from an AI card suggestion (event page "Draft this card").
@@ -735,6 +792,50 @@ export default function CreatePage() {
     );
   };
 
+  // Save an edit: only what the card says changes; its space, category,
+  // visibility and author stay. Back to the details page afterwards.
+  const saveEdit = async (phaseIdForBackend: string | null | undefined) => {
+    if (!title.trim()) {
+      alert("A card needs a title.");
+      return;
+    }
+    setIsCreating(true);
+    try {
+      const body = {
+        title: title.trim(),
+        description,
+        weblink: webLink || null,
+        phase: phaseIdForBackend || null,
+        roleTypes: selectedRoleTypes.map((rt) => rt.id),
+        ...(hybrid
+          ? { blocks: bodyBlocks }
+          : { blocks: null, text: modalText, image: imageUrl || null }),
+      };
+      const res = await axios.patch(`/nest-api/orgs/${getActiveOrgId()}/homefeed/item/${editing.id}`, body, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+      });
+      const next = {
+        ...editing,
+        ...body,
+        text: hybrid ? bodyText : modalText,
+        image: hybrid ? bodyImage || null : imageUrl || null,
+        editedAt: res.data?.editedAt ?? editing.editedAt ?? null,
+      };
+      try {
+        localStorage.setItem("expandedCard", JSON.stringify(next));
+        localStorage.removeItem("editCard");
+      } catch {
+        /* storage blocked: the details page reloads the card anyway */
+      }
+      router.replace(`/card/${editing.id}`);
+    } catch (e) {
+      const msg = axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message : null;
+      alert(msg || "Couldn't save your changes. Try again.");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
   const handleCreate = async () => {
     if (!selectedPhase) {
       setShowPhaseError(true);
@@ -746,6 +847,8 @@ export default function CreatePage() {
     const phaseIdForBackend = isRoadmap
       ? mapBucketToBackendPrimary(selectedPhase.id as RoadmapBucketId)
       : selectedPhase.id;
+
+    if (editing) return saveEdit(phaseIdForBackend);
 
     setIsCreating(true);
     try {
@@ -879,12 +982,22 @@ export default function CreatePage() {
     !!selectedRoleTypes.find((rt) => rt.id === id);
 
   const spaceName: string =
-    (selectedCard?.title as string | undefined)?.trim() || "";
+    ((editing ? editing.layer?.topic : selectedCard?.title) as string | undefined)?.trim() || "";
 
   return (
     <>
       <AppNav
         active="create"
+        // While editing, Create starts a fresh card (a full load clears the edit).
+        onCreate={
+          editing
+            ? () => {
+                localStorage.removeItem("selectedCard");
+                window.location.assign("/create");
+                return false;
+              }
+            : undefined
+        }
         unreadCount={unreadCount}
         onNotifications={() => setIsNotificationsPopupOpen(true)}
         onInbox={() => setIsInboxPopupOpen(true)}
@@ -896,12 +1009,14 @@ export default function CreatePage() {
         <div className="mk-grid border-b border-[var(--mk-rule)]">
           <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-8">
             <div>
-              <PixelLabel>NEW CARD</PixelLabel>
+              <PixelLabel>{editing ? `CARD NO. ${editing.id}` : "NEW CARD"}</PixelLabel>
               <h1 className="mk-display mt-2 text-[34px] md:text-[44px]">
-                Create a card
+                {editing ? "Edit card" : "Create a card"}
               </h1>
               <p className="mt-1 text-[15px] tracking-tight text-[var(--mk-ink-2)]">
-                {spaceName
+                {editing
+                  ? "It will show as edited wherever it appears. Its space and category stay the same."
+                  : spaceName
                   ? `Adding to ${spaceName}`
                   : "Start a new space with its opening card."}
               </p>
@@ -918,7 +1033,7 @@ export default function CreatePage() {
 
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* Editor */}
-          <Window title={spaceName ? `card://new · ${spaceName}` : "card://new"}>
+          <Window title={editing ? `card://${editing.id} · edit` : spaceName ? `card://new · ${spaceName}` : "card://new"}>
             <div
               className="space-y-6 p-4 md:p-6"
               // Simple body: a pasted or dropped image becomes the card's
@@ -970,11 +1085,11 @@ export default function CreatePage() {
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
                   <span className={tag}>Category</span>
-                  {selectedCard && <span className={tag}>Auto-selected</span>}
+                  {(selectedCard || editing) && <span className={tag}>{editing ? "Fixed" : "Auto-selected"}</span>}
                 </div>
                 <button
-                  onClick={() => !selectedCard && setIsCategoryModalOpen(true)}
-                  disabled={!!selectedCard}
+                  onClick={() => !selectedCard && !editing && setIsCategoryModalOpen(true)}
+                  disabled={!!selectedCard || !!editing}
                   className="flex w-full items-center gap-3 rounded-[4px] border border-[var(--mk-ink)] bg-white px-3 py-2.5 text-left text-[15px] tracking-tight transition-colors hover:bg-[var(--mk-indigo-soft)] disabled:cursor-not-allowed disabled:bg-[var(--mk-paper)] disabled:hover:bg-[var(--mk-paper)]"
                 >
                   {selectedCategory ? (
@@ -1205,7 +1320,7 @@ export default function CreatePage() {
                       setLockModalOpen(true);
                     }}
                     aria-pressed={isLockSelected}
-                    className={`${btn.base} px-3 py-2 text-[14px] ${
+                    className={`${btn.base} ${editing ? "hidden" : ""} px-3 py-2 text-[14px] ${
                       isLockSelected
                         ? "bg-[var(--mk-ink)] text-white"
                         : "bg-white text-[var(--mk-ink)]"
@@ -1232,8 +1347,8 @@ export default function CreatePage() {
                 disabled={isCreating}
                 className={`${btn.primary} px-5 py-2.5 text-[15px]`}
               >
-                <Plus className="h-4 w-4" />
-                {isCreating ? "Creating..." : "Create"}
+                {editing ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                {editing ? (isCreating ? "Saving..." : "Save changes") : isCreating ? "Creating..." : "Create"}
               </button>
             </div>
           </Window>
