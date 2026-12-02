@@ -83,7 +83,7 @@ export default function AdminAiPage() {
               <PixelLabel>PLATFORM</PixelLabel>
               <h1 className="mk-display mt-2 text-[34px] md:text-[42px]">AI cost and billing</h1>
               <p className="mt-1 max-w-2xl text-[14.5px] tracking-tight text-[var(--mk-ink-2)]">
-                Our cost at Google&apos;s list prices, what each workspace is billed (cost × markup, for work people asked for), and each workspace&apos;s plan.
+                Our cost at Google&apos;s list prices, what each workspace is billed (cost × markup), and each workspace&apos;s plan.
               </p>
             </div>
             <MonthPicker month={month} onChange={setMonth} />
@@ -158,7 +158,7 @@ export default function AdminAiPage() {
                 )}
               </Window>
               <p className="text-[12px] text-[var(--mk-ink-2)]">
-                Billed amounts use each workspace&apos;s current markup. Background upkeep (space topics) is cost only. Free tiers (e.g. Google Search grounding) aren&apos;t deducted, so cost is an upper bound.
+                Billed amounts use each workspace&apos;s current markup and include automatic work for its spaces (space topics). Free tiers (e.g. Google Search grounding) aren&apos;t deducted, so cost is an upper bound.
               </p>
             </>
           )}

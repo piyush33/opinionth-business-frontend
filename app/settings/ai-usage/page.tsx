@@ -167,7 +167,7 @@ export default function AiUsagePage() {
                 <Table title="usage://by-member" rows={data.byMember.map((m) => ({ ...m, key: m.username ?? "" }))} name={(k) => (k ? `@${k}` : "Workspace (automatic)")} />
               </div>
               <p className="text-[12px] text-[var(--mk-ink-2)]">
-                Background upkeep, like keeping space topics fresh, isn&apos;t billed. Figures update within a minute of each use.
+                Includes automatic work for your spaces, like keeping space topics up to date. Figures update within a minute of each use.
               </p>
             </div>
           ) : null}
