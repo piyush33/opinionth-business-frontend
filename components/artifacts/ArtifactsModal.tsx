@@ -216,7 +216,6 @@ export default function ArtifactsModal({
                   { label: "Charting the numbers it found", secs: 5 },
                   { label: "Putting the draft together", secs: 0 },
                 ]}
-                note="Nothing is posted: you'll edit the draft before it goes up."
               />
             )}
 

@@ -1,57 +1,23 @@
 "use client";
 
-// What a person sees while the AI works: a phosphor pixel sweep, the step
-// it is likely on (steps advance on a clock and the last one holds until the
-// answer arrives, so nothing claims to be done before it is), a timer, a
-// ghost of the doc filling in, and a way to stop.
+// What a person sees while the AI works: a small pixel sweep, the step it is
+// likely on, a segmented track, a timer and Stop. Steps advance on a clock
+// and the last one holds until the answer arrives, so nothing claims to be
+// done before it is.
 import { useEffect, useState } from "react";
-import { Check, Square } from "lucide-react";
 
 export type AiStage = { label: string; /** Seconds before moving on. */ secs: number };
 
-const COLS = 7;
-const ROWS = 3;
+const COLS = 4;
+const ROWS = 2;
 
 function PixelSweep() {
   return (
-    <span className="grid shrink-0 gap-[2px]" style={{ gridTemplateColumns: `repeat(${COLS}, 5px)` }} aria-hidden>
-      {Array.from({ length: COLS * ROWS }, (_, i) => {
-        const x = i % COLS;
-        const y = Math.floor(i / COLS);
-        return <span key={i} className="ai-px h-[5px] w-[5px]" style={{ animationDelay: `${(x + y) * 90}ms` }} />;
-      })}
-    </span>
-  );
-}
-
-/** A doc taking shape: heading, lines, a chart, a picture, appearing in turn. */
-function GhostDoc({ step }: { step: number }) {
-  const show = (n: number) => step >= n;
-  return (
-    <div className="space-y-2.5 rounded-[5px] border border-dashed border-[#b6b8c2] bg-white p-3" aria-hidden>
-      <div className="ai-scan h-3.5 w-[55%] rounded-[2px] bg-[var(--mk-ink)]/80" />
-      {[92, 78, 85].map((w, i) => (
-        <div key={w} className="ai-scan ai-rise h-2 rounded-[2px] bg-[var(--mk-rule)]" style={{ width: `${w}%`, animationDelay: `${i * 120}ms` }} />
+    <span className="grid shrink-0 gap-[2px]" style={{ gridTemplateColumns: `repeat(${COLS}, 4px)` }} aria-hidden>
+      {Array.from({ length: COLS * ROWS }, (_, i) => (
+        <span key={i} className="ai-px h-[4px] w-[4px]" style={{ animationDelay: `${((i % COLS) + Math.floor(i / COLS)) * 110}ms` }} />
       ))}
-      {show(1) && (
-        <div className="ai-rise grid grid-cols-[1.1fr_1fr] gap-2.5">
-          <div className="flex h-16 items-end gap-1.5 rounded-[3px] border border-[var(--mk-rule)] px-2 pb-1.5 pt-2">
-            {[0.55, 0.85, 0.4, 1, 0.7].map((h, i) => (
-              <span
-                key={i}
-                className="ai-bar flex-1 bg-[var(--mk-indigo)]"
-                style={{ height: `${h * 100}%`, animationDelay: `${i * 160}ms`, opacity: 0.55 + h * 0.4 }}
-              />
-            ))}
-          </div>
-          <div className="ai-dither rounded-[3px] border border-[var(--mk-rule)] opacity-60" />
-        </div>
-      )}
-      {show(2) &&
-        [70, 88].map((w, i) => (
-          <div key={w} className="ai-scan ai-rise h-2 rounded-[2px] bg-[var(--mk-rule)]" style={{ width: `${w}%`, animationDelay: `${i * 120}ms` }} />
-        ))}
-    </div>
+    </span>
   );
 }
 
@@ -59,14 +25,11 @@ export default function AiWorking({
   stages,
   onStop,
   ghost = false,
-  note,
 }: {
   stages: AiStage[];
   onStop?: () => void;
-  /** Show a ghost doc taking shape under the steps. */
+  /** A few faint lines under it, for work that writes a doc. */
   ghost?: boolean;
-  /** A line under it, e.g. "Images take a little longer". */
-  note?: string;
 }) {
   const [secs, setSecs] = useState(0);
   useEffect(() => {
@@ -83,50 +46,34 @@ export default function AiWorking({
   }
 
   return (
-    <div className="ai-fade-in space-y-3 rounded-[5px] border border-[var(--mk-ink)] bg-[var(--mk-paper)] p-3 shadow-[2px_2px_0_var(--mk-ink)]" role="status" aria-live="polite">
-      <div className="flex items-center gap-3">
+    <div className="ai-fade-in py-1" role="status" aria-live="polite">
+      <div className="flex items-center gap-2.5">
         <PixelSweep />
-        <span key={at} className="ai-caret ai-fade-in min-w-0 flex-1 truncate text-[13.5px] font-semibold tracking-tight">
+        <span key={at} className="ai-fade-in min-w-0 flex-1 truncate text-[13px] font-medium tracking-tight">
           {stages[at]?.label}
         </span>
-        <span className="mk-pixel shrink-0 tabular-nums text-[11px] text-[var(--mk-ink-2)]">{secs}s</span>
+        <span className="shrink-0 tabular-nums text-[12px] text-[#8a8ea0]">{secs}s</span>
         {onStop && (
-          <button
-            type="button"
-            onClick={onStop}
-            className="inline-flex shrink-0 items-center gap-1 rounded-[3px] border border-[var(--mk-ink)] bg-white px-2 py-0.5 text-[11.5px] font-semibold hover:bg-[var(--mk-indigo-soft)]"
-          >
-            <Square className="h-2.5 w-2.5 fill-current" /> Stop
+          <button type="button" onClick={onStop} className="shrink-0 text-[12px] font-semibold text-[var(--mk-ink-2)] hover:text-[var(--mk-ink)] hover:underline">
+            Stop
           </button>
         )}
       </div>
-
-      <ol className="space-y-1">
+      <div className="mt-2 flex gap-[3px]" aria-hidden>
         {stages.map((s, i) => (
-          <li
+          <span
             key={s.label}
-            className={`flex items-center gap-2 text-[12.5px] tracking-tight transition-colors ${
-              i < at ? "text-[var(--mk-ink-2)]" : i === at ? "font-semibold text-[var(--mk-ink)]" : "text-[#9a9db0]"
-            }`}
-          >
-            <span
-              className={`grid h-3.5 w-3.5 shrink-0 place-items-center border ${
-                i < at
-                  ? "border-[var(--mk-green)] bg-[var(--mk-green)] text-white"
-                  : i === at
-                    ? "ai-px border-[var(--mk-indigo)]"
-                    : "border-[var(--mk-rule)] bg-white"
-              }`}
-            >
-              {i < at && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
-            </span>
-            {s.label}
-          </li>
+            className={`h-[3px] flex-1 transition-colors duration-500 ${i < at ? "bg-[var(--mk-indigo)]" : i === at ? "ai-px" : "bg-[var(--mk-rule)]"}`}
+          />
         ))}
-      </ol>
-
-      {ghost && <GhostDoc step={Math.min(at, 2)} />}
-      {note && <p className="text-[11.5px] text-[var(--mk-ink-2)]">{note}</p>}
+      </div>
+      {ghost && (
+        <div className="mt-3 space-y-2" aria-hidden>
+          {[88, 72, 80].map((w, i) => (
+            <div key={w} className="ai-scan h-2 rounded-[2px] bg-[var(--mk-rule)]/70" style={{ width: `${w}%`, animationDelay: `${i * 150}ms` }} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
