@@ -46,6 +46,8 @@ export async function uploadImage(file: File): Promise<string> {
 }
 
 async function upload(file: File): Promise<string> {
+  if (!/^image\/(jpeg|png|gif|webp)$/.test(file.type)) throw new Error("Only JPEG, PNG, GIF or WebP images can be added.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("Images can be at most 10 MB.");
   const form = new FormData();
   form.append("file", file);
   const res = await axios.post(`${UPLOAD_ORIGIN}/uploads/feed-item`, form, {

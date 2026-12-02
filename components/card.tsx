@@ -11,6 +11,7 @@ import {
   ExternalLink,
   Layers,
   Hash,
+  MessageCircle,
 } from "lucide-react";
 import { getPhaseById, getRoleTypeById } from "@/lib/phases";
 
@@ -50,6 +51,9 @@ interface CardProps {
   snippet?: string | null;
   /** A strip across the top, e.g. "#36 · card number" for an exact match. */
   badge?: string;
+  /** Real counts shown beside the actions. */
+  likeCount?: number;
+  commentCount?: number;
 }
 
 // Hover stack: the card rises out of a pile toward the viewer. The deepest
@@ -95,6 +99,8 @@ export default function Card({
   edited,
   snippet,
   badge,
+  likeCount,
+  commentCount,
 }: CardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [showReferences, setShowReferences] = useState(false);
@@ -401,6 +407,7 @@ export default function Card({
               <button onClick={(e) => { e.stopPropagation(); if (onLike && cardData) onLike(e, cardData); }} className={actionBtn(isLiked)} aria-label="Like" aria-pressed={isLiked}>
                 <Heart className={`h-4 w-4 ${isLiked ? "fill-current" : ""}`} />
               </button>
+              {likeCount ? <span className="-ml-1 text-[12px] tabular-nums text-[var(--mk-ink-2)]">{likeCount}</span> : null}
               <button onClick={(e) => { e.stopPropagation(); if (onRepost && cardData) onRepost(e, cardData); }} className={actionBtn(isReposted)} aria-label="Repost" aria-pressed={isReposted}>
                 <Repeat2 className="h-4 w-4" />
               </button>
@@ -410,6 +417,11 @@ export default function Card({
               <button onClick={(e) => { e.stopPropagation(); if (onShare && cardData) onShare(e, cardData); }} className={actionBtn(false)} aria-label="Share">
                 <Share className="h-4 w-4" />
               </button>
+              {commentCount ? (
+                <span className="inline-flex items-center gap-1 text-[12px] tabular-nums text-[var(--mk-ink-2)]" title={`${commentCount} comment${commentCount === 1 ? "" : "s"}`}>
+                  <MessageCircle className="h-3.5 w-3.5" /> {commentCount}
+                </span>
+              ) : null}
               {cardData?.id != null && (
                 <span
                   className="ml-auto rounded-[3px] border border-[var(--mk-ink)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--mk-ink)]"
