@@ -44,7 +44,7 @@ import InboxPopup from "@/components/popups/inbox-popup";
 import SettingsPopup from "@/components/popups/settings-popup";
 import NotificationsPopup from "@/components/popups/notifications-popup";
 import MasonryGrid from "@/components/masonry-grid";
-import LayerInviteModal from "@/components/modals/LayerInviteModal";
+import SpaceMembersModal from "@/components/spaces/SpaceMembersModal";
 import ConvergePanel from "@/components/ai/ConvergePanel";
 import ConvergeButton from "@/components/ai/ConvergeButton";
 import { useConvergence, ACROSS } from "@/lib/ai/useConvergence";
@@ -203,6 +203,7 @@ export default function EventPage() {
     useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
+  const [spaceLocked, setSpaceLocked] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   // Converge panel: closed (false), the whole space (null) or one phase (its label).
   const [convergeScope, setConvergeScope] = useState<string | null | false>(false);
@@ -518,6 +519,7 @@ export default function EventPage() {
 
         const data = await response.json();
         setHomeFeed(data);
+        setSpaceLocked(!!data?.[0]?.layer?.isLocked);
       } catch (err: any) {
         if (err?.name !== "AbortError") {
           console.error("Error fetching home feed:", err);
@@ -1267,8 +1269,8 @@ export default function EventPage() {
                       <FileText className="h-3.5 w-3.5 text-[var(--mk-indigo)]" /> Artifacts
                       {artifactCards.length > 0 && <span className="tabular-nums text-[var(--mk-indigo)]">{artifactCards.length}</span>}
                     </button>
-                    <button onClick={() => setShowInvite(true)} className={`${btn.primary} px-3.5 py-1.5 text-[14px]`}>
-                      Invite
+                    <button onClick={() => setShowInvite(true)} className={`${btn.primary} px-3.5 py-1.5 text-[14px]`} title="Who's in this space, invite people, lock it">
+                      {spaceLocked ? <Lock className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />} Members
                     </button>
                     <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--mk-ink)] px-2 py-1 text-[13px] font-semibold tracking-tight">
                       <CategoryIcon className="h-3.5 w-3.5 text-[var(--mk-indigo)]" />
@@ -1823,11 +1825,14 @@ export default function EventPage() {
         onShareChange={(id, token) => setHomeFeed((prev) => prev.map((c) => (c.id === id ? { ...c, shareToken: token } : c)))}
       />
 
-      {showInvite && (
-        <LayerInviteModal
-          layerId={layerId ?? 0}
-          orgId={orgId!}
+      {showInvite && layerId > 0 && orgId && (
+        <SpaceMembersModal
+          orgId={orgId}
+          layerId={layerId}
+          spaceName={headerSummary?.topic || homeFeed[0]?.layer?.topic || undefined}
           onClose={() => setShowInvite(false)}
+          onChanged={(a) => setSpaceLocked(a.isLocked)}
+          onLeft={() => router.push("/explore")}
         />
       )}
     </div>
