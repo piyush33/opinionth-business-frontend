@@ -44,7 +44,7 @@ import InboxPopup from "@/components/popups/inbox-popup";
 import SettingsPopup from "@/components/popups/settings-popup";
 import NotificationsPopup from "@/components/popups/notifications-popup";
 import MasonryGrid from "@/components/masonry-grid";
-import LayerInviteModal from "@/components/modals/LayerInviteModal";
+import SpaceMembersModal from "@/components/spaces/SpaceMembersModal";
 import ConvergePanel from "@/components/ai/ConvergePanel";
 import ConvergeButton from "@/components/ai/ConvergeButton";
 import { useConvergence, ACROSS } from "@/lib/ai/useConvergence";
@@ -64,6 +64,7 @@ import {
   checkDateFilter,
   checkContentType,
 } from "@/utils/filters";
+import { loadStats, optimistic, setInteraction, type CardStats, type Kind } from "@/lib/interactions";
 
 export interface CardItem {
   id: number;
@@ -87,12 +88,6 @@ export interface CardItem {
 }
 
 // Define InteractionState interface to fix the undeclared variable error
-interface InteractionState {
-  id: number;
-  hasLiked?: boolean;
-  hasReposted?: boolean;
-  hasSaved?: boolean;
-}
 
 // Small alias map to normalize common variations
 const CATEGORY_ALIASES: Record<string, string> = {
@@ -196,9 +191,8 @@ export default function EventPage() {
   const [homeFeed, setHomeFeed] = useState<CardItem[]>([]);
   const [displayCards, setDisplayCards] = useState<CardItem[]>([]);
   const [selectedCard, setSelectedCard] = useState<CardItem | null>(null);
-  const [likedCards, setLikedCards] = useState<InteractionState[]>([]);
-  const [repostedCards, setRepostedCards] = useState<InteractionState[]>([]);
-  const [savedCards, setSavedCards] = useState<InteractionState[]>([]);
+  // Real counts and your like/save/repost state per card (one request).
+  const [cardStats, setCardStats] = useState<Record<number, CardStats>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -209,6 +203,7 @@ export default function EventPage() {
     useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
+  const [spaceLocked, setSpaceLocked] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   // Converge panel: closed (false), the whole space (null) or one phase (its label).
   const [convergeScope, setConvergeScope] = useState<string | null | false>(false);
@@ -219,7 +214,6 @@ export default function EventPage() {
   const debounceTimersRef = useRef<
     Record<string, ReturnType<typeof setTimeout>>
   >({});
-  const lastCommittedRef = useRef<Record<string, boolean>>({});
   const hasAutoScrolledRef = useRef(false);
 
   // Filters state
@@ -377,159 +371,25 @@ export default function EventPage() {
     el.scrollIntoView({ behavior, block: "center", inline: "nearest" });
   };
 
-  // Build a stable action key per card/action
-  const keyOf = (action: "like" | "repost" | "save", cardId: number) =>
-    `${action}:${cardId}`;
-
-  // Schedule a trailing commit after 3s; coalesce updates within the window
-  function scheduleCommit(
-    action: "like" | "repost" | "save",
-    card: CardItem,
-    desired: boolean,
-  ) {
-    const k = keyOf(action, card.id);
-
-    // Clear any existing timer & set the latest desired state into ref
-    if (debounceTimersRef.current[k])
-      clearTimeout(debounceTimersRef.current[k]);
-    // Stash latest desired state so the timer closure can read it
-    (scheduleCommit as any)[k] = desired;
-
+  // Toggles show at once; the server call follows ~0.6s after the last click
+  // on that card and action (repeat clicks settle on the final state). The
+  // server is idempotent, so the final state always wins.
+  const pendingRef = useRef<Record<string, boolean>>({});
+  function scheduleCommit(kind: Kind, card: CardItem, desired: boolean) {
+    const k = `${kind}:${card.id}`;
+    pendingRef.current[k] = desired;
+    if (debounceTimersRef.current[k]) clearTimeout(debounceTimersRef.current[k]);
     debounceTimersRef.current[k] = setTimeout(async () => {
-      const finalDesired: boolean = (scheduleCommit as any)[k];
-
-      // Avoid redundant calls if server already matches
-      const last = lastCommittedRef.current[k];
-      if (last === finalDesired) return;
-
+      const finalDesired = pendingRef.current[k];
       try {
-        if (action === "like") {
-          await commitLike(card, finalDesired);
-        } else if (action === "repost") {
-          await commitRepost(card, finalDesired);
-        } else {
-          await commitSave(card, finalDesired);
-        }
-        lastCommittedRef.current[k] = finalDesired; // mark as synced
+        const fresh = await setInteraction(kind, card.id, finalDesired);
+        if (fresh) setCardStats((prev) => ({ ...prev, [card.id]: fresh }));
       } catch (e) {
-        console.error(`Commit failed for ${k}`, e);
-        // Roll back optimistic UI to lastCommitted
-        if (action === "like") {
-          setLikedCards((prev) =>
-            prev.map((c) => (c.id === card.id ? { ...c, hasLiked: last } : c)),
-          );
-        } else if (action === "repost") {
-          setRepostedCards((prev) =>
-            prev.map((c) =>
-              c.id === card.id ? { ...c, hasReposted: last } : c,
-            ),
-          );
-        } else {
-          setSavedCards((prev) =>
-            prev.map((c) => (c.id === card.id ? { ...c, hasSaved: last } : c)),
-          );
-        }
+        toast.error(e instanceof Error ? e.message : "Couldn't update. Try again.");
+        // Back to what the server has.
+        loadStats([card.id]).then((m) => setCardStats((prev) => ({ ...prev, ...m })));
       }
-    }, 3000);
-  }
-
-  async function commitLike(item: CardItem, shouldLike: boolean) {
-    const token = localStorage.getItem("token");
-    const orgId = getActiveOrgId();
-    if (!token || !orgId || !user) return;
-
-    if (shouldLike) {
-      await axios.post(
-        `/nest-api/orgs/${orgId}/profilefeed/${user.username}/liked`,
-        { feedItemId: item.profileFeedItemId },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      await axios.post(
-        `/nest-api/likes/homefeed/${user.username}/${item.id}`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-    } else {
-      await axios.delete(
-        `/nest-api/likes/homefeed/${user.username}/${item.id}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-
-      await axios.delete(
-        `/nest-api/orgs/${orgId}/profilefeed/${user.username}/liked/${item.profileFeedItemId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-    }
-  }
-
-  async function commitRepost(item: CardItem, shouldRepost: boolean) {
-    const token = localStorage.getItem("token");
-    const orgId = getActiveOrgId();
-    if (!token || !orgId || !user) return;
-
-    if (shouldRepost) {
-      await axios.post(
-        `/nest-api/orgs/${orgId}/profilefeed/${user.username}/reposted`,
-        { feedItemId: item.profileFeedItemId },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      await axios.post(
-        `/nest-api/reposts/homefeed/${user.username}/${item.id}`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-    } else {
-      await axios.delete(
-        `/nest-api/reposts/homefeed/${user.username}/${item.id}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-
-      await axios.delete(
-        `/nest-api/orgs/${orgId}/profilefeed/${user.username}/reposted/${item.profileFeedItemId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-    }
-  }
-
-  async function commitSave(item: CardItem, shouldSave: boolean) {
-    const token = localStorage.getItem("token");
-    const orgId = getActiveOrgId();
-    if (!token || !orgId || !user) return;
-
-    if (shouldSave) {
-      await axios.post(
-        `/nest-api/orgs/${orgId}/profilefeed/${user.username}/saved`,
-        { feedItemId: item.profileFeedItemId },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      await axios.post(
-        `/nest-api/saves/homefeed/${user.username}/${item.id}`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-    } else {
-      await axios.delete(
-        `/nest-api/saves/homefeed/${user.username}/${item.id}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-
-      await axios.delete(
-        `/nest-api/orgs/${orgId}/profilefeed/${user.username}/saved/${item.profileFeedItemId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-    }
+    }, 600);
   }
 
   type ActiveOrg = { id: number; name: string; slug: string } | null;
@@ -659,6 +519,7 @@ export default function EventPage() {
 
         const data = await response.json();
         setHomeFeed(data);
+        setSpaceLocked(!!data?.[0]?.layer?.isLocked);
       } catch (err: any) {
         if (err?.name !== "AbortError") {
           console.error("Error fetching home feed:", err);
@@ -833,138 +694,29 @@ export default function EventPage() {
     engagementFilter,
   ]);
 
-  // Fetch interaction states
+  // Counts and your own state for the cards on screen.
   useEffect(() => {
-    const fetchInteractionStates = async () => {
-      if (!user || displayCards.length === 0) return;
-
-      try {
-        const token = localStorage.getItem("token");
-
-        // Fetch liked status
-        const likedPromises = displayCards.map(async (item) => {
-          try {
-            const response = await axios.get(
-              `/nest-api/likes/homefeed/${user.username}/${item.id}`,
-              {
-                headers: { Authorization: `Bearer ${token}` },
-              },
-            );
-            return { id: item.id, hasLiked: response.data.hasLiked };
-          } catch (error) {
-            return { id: item.id, hasLiked: false };
-          }
-        });
-
-        // Fetch reposted status
-        const repostedPromises = displayCards.map(async (item) => {
-          try {
-            const response = await axios.get(
-              `/nest-api/reposts/homefeed/${user.username}/${item.id}`,
-              {
-                headers: { Authorization: `Bearer ${token}` },
-              },
-            );
-            return { id: item.id, hasReposted: response.data.hasReposted };
-          } catch (error) {
-            return { id: item.id, hasReposted: false };
-          }
-        });
-
-        // Fetch saved status
-        const savedPromises = displayCards.map(async (item) => {
-          try {
-            const response = await axios.get(
-              `/nest-api/saves/homefeed/${user.username}/${item.id}`,
-              {
-                headers: { Authorization: `Bearer ${token}` },
-              },
-            );
-            return { id: item.id, hasSaved: response.data.hasSaved };
-          } catch (error) {
-            return { id: item.id, hasSaved: false };
-          }
-        });
-
-        const [likedResults, repostedResults, savedResults] = await Promise.all(
-          [
-            Promise.all(likedPromises),
-            Promise.all(repostedPromises),
-            Promise.all(savedPromises),
-          ],
-        );
-
-        setLikedCards(likedResults);
-        setRepostedCards(repostedResults);
-        setSavedCards(savedResults);
-
-        const m: Record<string, boolean> = {};
-        likedResults.forEach((c) => (m[keyOf("like", c.id)] = !!c.hasLiked));
-        repostedResults.forEach(
-          (c) => (m[keyOf("repost", c.id)] = !!c.hasReposted),
-        );
-        savedResults.forEach((c) => (m[keyOf("save", c.id)] = !!c.hasSaved));
-        lastCommittedRef.current = { ...lastCommittedRef.current, ...m };
-      } catch (error) {
-        console.error("Error fetching interaction states:", error);
-      }
+    if (!user || displayCards.length === 0) return;
+    let live = true;
+    loadStats(displayCards.map((c) => c.id))
+      .then((m) => live && setCardStats((prev) => ({ ...prev, ...m })))
+      .catch(() => undefined);
+    return () => {
+      live = false;
     };
-
-    fetchInteractionStates();
   }, [user, displayCards]);
 
-  // Interaction handlers
-  const handleLike = (e: React.MouseEvent, item: CardItem) => {
+  const toggle = (kind: Kind) => (e: React.MouseEvent, item: CardItem) => {
     e.stopPropagation();
     if (!user) return;
-
-    const current = isLiked(item.id);
-    const desired = !current;
-
-    // optimistic UI
-    setLikedCards((prev) =>
-      prev.some((c) => c.id === item.id)
-        ? prev.map((c) => (c.id === item.id ? { ...c, hasLiked: desired } : c))
-        : [...prev, { id: item.id, hasLiked: desired }],
-    );
-
-    // debounce the server commit
-    scheduleCommit("like", item, desired);
+    const cur = cardStats[item.id];
+    const on = !(kind === "like" ? cur?.liked : kind === "save" ? cur?.saved : cur?.reposted);
+    setCardStats((prev) => ({ ...prev, [item.id]: optimistic(prev[item.id], kind, on, item.id) }));
+    scheduleCommit(kind, item, on);
   };
-
-  const handleRepost = (e: React.MouseEvent, item: CardItem) => {
-    e.stopPropagation();
-    if (!user) return;
-
-    const current = isReposted(item.id);
-    const desired = !current;
-
-    setRepostedCards((prev) =>
-      prev.some((c) => c.id === item.id)
-        ? prev.map((c) =>
-            c.id === item.id ? { ...c, hasReposted: desired } : c,
-          )
-        : [...prev, { id: item.id, hasReposted: desired }],
-    );
-
-    scheduleCommit("repost", item, desired);
-  };
-
-  const handleSave = (e: React.MouseEvent, item: CardItem) => {
-    e.stopPropagation();
-    if (!user) return;
-
-    const current = isSaved(item.id);
-    const desired = !current;
-
-    setSavedCards((prev) =>
-      prev.some((c) => c.id === item.id)
-        ? prev.map((c) => (c.id === item.id ? { ...c, hasSaved: desired } : c))
-        : [...prev, { id: item.id, hasSaved: desired }],
-    );
-
-    scheduleCommit("save", item, desired);
-  };
+  const handleLike = toggle("like");
+  const handleRepost = toggle("repost");
+  const handleSave = toggle("save");
 
   const handleCreate = () => {
     if (!selectedCard) return;
@@ -1100,20 +852,9 @@ export default function EventPage() {
   };
 
   // Helper functions
-  const isLiked = (id: number) => {
-    const card = likedCards.find((card) => card.id === id);
-    return card ? card.hasLiked : false;
-  };
-
-  const isReposted = (id: number) => {
-    const card = repostedCards.find((card) => card.id === id);
-    return card ? card.hasReposted : false;
-  };
-
-  const isSaved = (id: number) => {
-    const card = savedCards.find((card) => card.id === id);
-    return card ? card.hasSaved : false;
-  };
+  const isLiked = (id: number) => !!cardStats[id]?.liked;
+  const isReposted = (id: number) => !!cardStats[id]?.reposted;
+  const isSaved = (id: number) => !!cardStats[id]?.saved;
 
   // Get unique contributors
   const getUniqueContributors = () => {
@@ -1528,8 +1269,8 @@ export default function EventPage() {
                       <FileText className="h-3.5 w-3.5 text-[var(--mk-indigo)]" /> Artifacts
                       {artifactCards.length > 0 && <span className="tabular-nums text-[var(--mk-indigo)]">{artifactCards.length}</span>}
                     </button>
-                    <button onClick={() => setShowInvite(true)} className={`${btn.primary} px-3.5 py-1.5 text-[14px]`}>
-                      Invite
+                    <button onClick={() => setShowInvite(true)} className={`${btn.primary} px-3.5 py-1.5 text-[14px]`} title="Who's in this space, invite people, lock it">
+                      {spaceLocked ? <Lock className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />} Members
                     </button>
                     <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--mk-ink)] px-2 py-1 text-[13px] font-semibold tracking-tight">
                       <CategoryIcon className="h-3.5 w-3.5 text-[var(--mk-indigo)]" />
@@ -1961,6 +1702,8 @@ export default function EventPage() {
                             isLiked={isLiked(item.id)}
                             isReposted={isReposted(item.id)}
                             isSaved={isSaved(item.id)}
+                            likeCount={cardStats[item.id]?.likes}
+                            commentCount={cardStats[item.id]?.comments}
                             cardData={item}
                             weblink={item.weblink}
                             onUserClick={handleUserClick}
@@ -2082,11 +1825,14 @@ export default function EventPage() {
         onShareChange={(id, token) => setHomeFeed((prev) => prev.map((c) => (c.id === id ? { ...c, shareToken: token } : c)))}
       />
 
-      {showInvite && (
-        <LayerInviteModal
-          layerId={layerId ?? 0}
-          orgId={orgId!}
+      {showInvite && layerId > 0 && orgId && (
+        <SpaceMembersModal
+          orgId={orgId}
+          layerId={layerId}
+          spaceName={headerSummary?.topic || homeFeed[0]?.layer?.topic || undefined}
           onClose={() => setShowInvite(false)}
+          onChanged={(a) => setSpaceLocked(a.isLocked)}
+          onLeft={() => router.push("/explore")}
         />
       )}
     </div>

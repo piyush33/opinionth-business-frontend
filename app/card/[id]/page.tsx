@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import Image from "next/image";
 import {
@@ -30,6 +30,8 @@ import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
 import BlockView from "@/components/blocks/BlockView";
 import { ExportMenu, ShareControl } from "@/components/artifacts/ArtifactActions";
 import { isHybrid, type Block } from "@/lib/blocks";
+import { API_ORIGIN } from "@/lib/api";
+import { loadStats, optimistic, setInteraction, type CardStats, type Kind } from "@/lib/interactions";
 
 // Types
 interface CardData {
@@ -76,14 +78,9 @@ interface UserProfile {
   followers?: number;
 }
 
-interface InteractionState {
-  id: number;
-  hasLiked?: boolean;
-  hasSaved?: boolean;
-}
 
 // Constants
-const API_BASE_URL = "https://dn2h1x2q2afc3.cloudfront.net";
+const API_BASE_URL = API_ORIGIN;
 
 type ActiveOrg = { id: number; name: string; slug: string } | null;
 
@@ -152,16 +149,29 @@ const createApiService = (
     return response.json();
   },
 
+  /** One card by id, if you can see it (locked/private cards are 404). */
+  fetchCard: async (cardId: number): Promise<CardData> => {
+    const orgId = getActiveOrgId();
+    const user = getUser();
+    const response = await fetch(
+      `${API_BASE_URL}/orgs/${orgId}/homefeed/item/${cardId}/user/${encodeURIComponent(user?.username ?? "")}`,
+      { headers: getAuthHeaders() }
+    );
+    if (!response.ok) throw new Error(response.status === 404 || response.status === 403 ? "This card isn't available. It may have been deleted, or it's in a space you're not part of." : "Couldn't load this card.");
+    return response.json();
+  },
+
+  // The author comes from your login; only the text is sent.
   postComment: async (
     cardId: number,
-    username: string,
-    image: string,
+    _username: string,
+    _image: string,
     comment: string
   ) => {
     const response = await fetch(`${API_BASE_URL}/comments/${cardId}`, {
       method: "POST",
       headers: getAuthHeaders(),
-      body: JSON.stringify({ username, image, comment }),
+      body: JSON.stringify({ comment }),
     });
     if (!response.ok) throw new Error("Failed to post comment");
     return response.json();
@@ -169,8 +179,8 @@ const createApiService = (
 
   postReply: async (
     commentId: string,
-    username: string,
-    image: string,
+    _username: string,
+    _image: string,
     reply: string
   ) => {
     const response = await fetch(
@@ -178,136 +188,31 @@ const createApiService = (
       {
         method: "POST",
         headers: getAuthHeaders(),
-        body: JSON.stringify({ username, image, reply }),
+        body: JSON.stringify({ reply }),
       }
     );
     if (!response.ok) throw new Error("Failed to post reply");
     return response.json();
   },
 
+  deleteComment: async (commentId: string) => {
+    const response = await fetch(`${API_BASE_URL}/comments/${commentId}`, { method: "DELETE", headers: getAuthHeaders() });
+    if (!response.ok) throw new Error("Couldn't delete the comment");
+  },
+
+  deleteReply: async (replyId: string) => {
+    const response = await fetch(`${API_BASE_URL}/comments/replies/${replyId}`, { method: "DELETE", headers: getAuthHeaders() });
+    if (!response.ok) throw new Error("Couldn't delete the reply");
+  },
+
+  // The server deletes the card with its profile copy, likes and comments.
   deleteCardByContent: async (card: CardData, username: string) => {
-    const token = localStorage.getItem("token");
     const orgId = getActiveOrgId();
-    const headers = { Authorization: `Bearer ${token}` };
-
-    try {
-      // Fetch all profile feeds
-      const [createdResponse, repostedResponse, likedResponse, savedResponse] =
-        await Promise.allSettled([
-          axios.get(
-            `${API_BASE_URL}/orgs/${orgId}/profilefeed/${username}/created`,
-            {
-              headers,
-            }
-          ),
-          axios.get(
-            `${API_BASE_URL}/orgs/${orgId}/profilefeed/${username}/reposted`,
-            {
-              headers,
-            }
-          ),
-          axios.get(
-            `${API_BASE_URL}/orgs/${orgId}/profilefeed/${username}/liked`,
-            {
-              headers,
-            }
-          ),
-          axios.get(
-            `${API_BASE_URL}/orgs/${orgId}/profilefeed/${username}/saved`,
-            {
-              headers,
-            }
-          ),
-        ]);
-
-      const deletePromises = [];
-
-      // Find and delete from created feed
-      if (createdResponse.status === "fulfilled") {
-        const createdItem = createdResponse.value.data.find(
-          (item: any) =>
-            item.title === card.title &&
-            item.description === card.description &&
-            item.layerKey === card.layer.key
-        );
-        if (createdItem) {
-          deletePromises.push(
-            axios.delete(
-              `${API_BASE_URL}/orgs/${orgId}/profilefeed/${username}/created/${createdItem.id}`,
-              { headers }
-            )
-          );
-        }
-      }
-
-      // Find and delete from reposted feed
-      if (repostedResponse.status === "fulfilled") {
-        const repostedItem = repostedResponse.value.data.find(
-          (item: any) =>
-            item.title === card.title &&
-            item.description === card.description &&
-            item.layerKey === card.layer.key
-        );
-        if (repostedItem) {
-          deletePromises.push(
-            axios.delete(
-              `${API_BASE_URL}/orgs/${orgId}/profilefeed/${username}/reposted/${repostedItem.id}`,
-              { headers }
-            )
-          );
-        }
-      }
-
-      // Find and delete from liked feed
-      if (likedResponse.status === "fulfilled") {
-        const likedItem = likedResponse.value.data.find(
-          (item: any) =>
-            item.title === card.title &&
-            item.description === card.description &&
-            item.layerKey === card.layer.key
-        );
-        if (likedItem) {
-          deletePromises.push(
-            axios.delete(
-              `${API_BASE_URL}/orgs/${orgId}/profilefeed/${username}/liked/${likedItem.id}`,
-              { headers }
-            )
-          );
-        }
-      }
-
-      // Find and delete from saved feed
-      if (savedResponse.status === "fulfilled") {
-        const savedItem = savedResponse.value.data.find(
-          (item: any) =>
-            item.title === card.title &&
-            item.description === card.description &&
-            item.layerKey === card.layer.key
-        );
-        if (savedItem) {
-          deletePromises.push(
-            axios.delete(
-              `${API_BASE_URL}/orgs/${orgId}/profilefeed/${username}/saved/${savedItem.id}`,
-              { headers }
-            )
-          );
-        }
-      }
-
-      // Delete from homefeed using original card ID
-      deletePromises.push(
-        axios.delete(
-          `${API_BASE_URL}/orgs/${orgId}/homefeed/item/${card.id}/user/${username}`,
-          { headers }
-        )
-      );
-
-      // Execute all delete operations
-      await Promise.allSettled(deletePromises);
-    } catch (error) {
-      console.error("Error in deleteCardByContent:", error);
-      throw error;
-    }
+    const response = await fetch(
+      `${API_BASE_URL}/orgs/${orgId}/homefeed/item/${card.id}/user/${encodeURIComponent(username)}`,
+      { method: "DELETE", headers: getAuthHeaders() }
+    );
+    if (!response.ok) throw new Error("Couldn't delete the card");
   },
 });
 
@@ -317,6 +222,7 @@ export default function CardExpansionPage() {
 
   // Router
   const router = useRouter();
+  const params = useParams<{ id: string }>();
 
   // Core state
   const [card, setCard] = useState<CardData | null>(null);
@@ -344,9 +250,8 @@ export default function CardExpansionPage() {
   const [isSettingsPopupOpen, setIsSettingsPopupOpen] = useState(false);
 
   // Interaction states
-  const [likedCards, setLikedCards] = useState<InteractionState[]>([]);
-  const [savedCards, setSavedCards] = useState<InteractionState[]>([]);
-  const [likesCount, setLikesCount] = useState(0);
+  // Real counts and your like/save state for this card.
+  const [cardStats, setCardStats] = useState<CardStats | undefined>(undefined);
   const [unreadCount, setUnreadCount] = useState(0);
 
   // Central handler
@@ -407,26 +312,29 @@ export default function CardExpansionPage() {
         setLoading(true);
         setError(null);
 
-        // Get selected card from localStorage
-        const cardData = localStorage.getItem("expandedCard");
-        if (!cardData) {
-          throw new Error("No card selected");
+        // The card in the link (shared links work); the copy saved when you
+        // clicked it shows at once if it's the same card.
+        const routeId = Number(params?.id);
+        let stored: CardData | null = null;
+        try {
+          stored = JSON.parse(localStorage.getItem("expandedCard") || "null");
+        } catch {
+          /* unreadable */
         }
+        const cardId = Number.isInteger(routeId) && routeId > 0 ? routeId : stored?.id;
+        if (!cardId) throw new Error("No card selected");
+        if (stored?.id === cardId) setCard(stored);
 
-        const selectedCard = JSON.parse(cardData);
-        setCard(selectedCard);
-        setLikesCount(Math.floor(Math.random() * 100) + 10);
+        const fresh = await apiService.fetchCard(cardId);
+        setCard((prev) => ({ ...(prev ?? {}), ...fresh }) as CardData);
 
-        // Load comments and feed data in parallel
-        const [commentsData, feedData] = await Promise.all([
-          apiService.fetchComments(selectedCard.id),
+        const [commentsData, feedData, st] = await Promise.all([
+          apiService.fetchComments(cardId),
           apiService.fetchHomeFeed(),
+          loadStats([cardId]),
         ]);
-
+        setCardStats(st[cardId]);
         feedData.sort((a, b) => b.id - a.id);
-        // The stored copy can be stale (edited since): show the latest.
-        const fresh = feedData.find((c) => c.id === selectedCard.id);
-        if (fresh) setCard({ ...selectedCard, ...fresh });
 
         setComments(commentsData);
         setFeedCards(feedData);
@@ -443,60 +351,9 @@ export default function CardExpansionPage() {
     loadData();
   }, [apiService]);
 
-  // Fetch interaction states
-  useEffect(() => {
-    const fetchInteractionStates = async () => {
-      if (!userProfile || !card) return;
-
-      try {
-        const token = localStorage.getItem("token");
-        const headers = { Authorization: `Bearer ${token}` };
-
-        const [likedResponse, savedResponse] = await Promise.allSettled([
-          axios.get(
-            `${API_BASE_URL}/likes/homefeed/${userProfile.username}/${card.id}`,
-            { headers }
-          ),
-          axios.get(
-            `${API_BASE_URL}/saves/homefeed/${userProfile.username}/${card.id}`,
-            { headers }
-          ),
-        ]);
-
-        const likedResult =
-          likedResponse.status === "fulfilled"
-            ? likedResponse.value.data.hasLiked
-            : false;
-
-        const savedResult =
-          savedResponse.status === "fulfilled"
-            ? savedResponse.value.data.hasSaved
-            : false;
-
-        setLikedCards([{ id: card.id, hasLiked: likedResult }]);
-        setSavedCards([{ id: card.id, hasSaved: savedResult }]);
-      } catch (error) {
-        console.error("Error fetching interaction states:", error);
-      }
-    };
-
-    fetchInteractionStates();
-  }, [userProfile, card]);
-
   // Helper functions
-  const isLiked = useCallback(
-    (id: number) => {
-      return likedCards.find((card) => card.id === id)?.hasLiked ?? false;
-    },
-    [likedCards]
-  );
-
-  const isSaved = useCallback(
-    (id: number) => {
-      return savedCards.find((card) => card.id === id)?.hasSaved ?? false;
-    },
-    [savedCards]
-  );
+  const isLiked = useCallback((id: number) => id === card?.id && !!cardStats?.liked, [card?.id, cardStats]);
+  const isSaved = useCallback((id: number) => id === card?.id && !!cardStats?.saved, [card?.id, cardStats]);
 
   // Event handlers
   const handleAddComment = useCallback(async () => {
@@ -599,159 +456,31 @@ export default function CardExpansionPage() {
     [userProfile, router]
   );
 
-  const handleLike = useCallback(
-    async (e: React.MouseEvent, item: CardData) => {
-      e.stopPropagation();
+  // One idempotent call each; the answer carries the real counts.
+  const toggle = useCallback(
+    async (kind: Kind, item: CardData) => {
       if (!userProfile) return;
-
-      const isCurrentlyLiked = isLiked(item.id);
-      const token = localStorage.getItem("token");
-      const orgId = getActiveOrgId();
-      const headers = { Authorization: `Bearer ${token}` };
-
-      // Optimistic update
-      setLikedCards((prev) =>
-        prev.map((card) =>
-          card.id === item.id ? { ...card, hasLiked: !isCurrentlyLiked } : card
-        )
-      );
-
+      const on = !(kind === "like" ? cardStats?.liked : cardStats?.saved);
+      const before = cardStats;
+      setCardStats((s0) => optimistic(s0, kind, on, item.id));
       try {
-        if (!isCurrentlyLiked) {
-          // Like the item
-          await Promise.all([
-            axios.post(
-              `${API_BASE_URL}/orgs/${orgId}/profilefeed/${userProfile.username}/liked`,
-              item,
-              { headers }
-            ),
-            axios.post(
-              `${API_BASE_URL}/likes/homefeed/${userProfile.username}/${item.id}`,
-              {},
-              { headers }
-            ),
-          ]);
-        } else {
-          // Unlike the item
-          await axios.delete(
-            `${API_BASE_URL}/likes/homefeed/${userProfile.username}/${item.id}`,
-            { headers }
-          );
-
-          // Also remove from profile liked feed
-          try {
-            const profileLikedResponse = await axios.get(
-              `${API_BASE_URL}/orgs/${orgId}/profilefeed/${userProfile.username}/liked`,
-              {
-                headers,
-              }
-            );
-            const likedItem = profileLikedResponse.data.find(
-              (likedPost: any) =>
-                likedPost.title === item.title &&
-                likedPost.description === item.description &&
-                likedPost.layerKey === item.layer.key
-            );
-            if (likedItem) {
-              await axios.delete(
-                `${API_BASE_URL}/orgs/${orgId}/profilefeed/${userProfile.username}/liked/${likedItem.id}`,
-                {
-                  headers,
-                }
-              );
-            }
-          } catch (error) {
-            console.warn("Error removing from profile liked feed:", error);
-          }
-        }
-      } catch (error) {
-        console.error("Error handling like:", error);
-        // Rollback on error
-        setLikedCards((prev) =>
-          prev.map((card) =>
-            card.id === item.id ? { ...card, hasLiked: isCurrentlyLiked } : card
-          )
-        );
+        const fresh = await setInteraction(kind, item.id, on);
+        if (fresh) setCardStats(fresh);
+      } catch (e) {
+        setCardStats(before);
+        toast.error(e instanceof Error ? e.message : "Couldn't update. Try again.");
       }
     },
-    [userProfile, isLiked]
+    [userProfile, cardStats]
   );
-
-  const handleSave = useCallback(
-    async (e: React.MouseEvent, item: CardData) => {
-      e.stopPropagation();
-      if (!userProfile) return;
-
-      const isCurrentlySaved = isSaved(item.id);
-      const token = localStorage.getItem("token");
-      const orgId = getActiveOrgId();
-      const headers = { Authorization: `Bearer ${token}` };
-
-      // Optimistic update
-      setSavedCards((prev) =>
-        prev.map((card) =>
-          card.id === item.id ? { ...card, hasSaved: !isCurrentlySaved } : card
-        )
-      );
-
-      try {
-        if (!isCurrentlySaved) {
-          await Promise.all([
-            axios.post(
-              `${API_BASE_URL}/orgs/${orgId}/profilefeed/${userProfile.username}/saved`,
-              item,
-              { headers }
-            ),
-            axios.post(
-              `${API_BASE_URL}/saves/homefeed/${userProfile.username}/${item.id}`,
-              {},
-              { headers }
-            ),
-          ]);
-        } else {
-          await axios.delete(
-            `${API_BASE_URL}/saves/homefeed/${userProfile.username}/${item.id}`,
-            { headers }
-          );
-
-          // Also remove from profile saved feed
-          try {
-            const profileSavedResponse = await axios.get(
-              `${API_BASE_URL}/orgs/${orgId}/profilefeed/${userProfile.username}/saved`,
-              {
-                headers,
-              }
-            );
-            const savedItem = profileSavedResponse.data.find(
-              (savedPost: any) =>
-                savedPost.title === item.title &&
-                savedPost.description === item.description &&
-                savedPost.layerKey === item.layer.key
-            );
-            if (savedItem) {
-              await axios.delete(
-                `${API_BASE_URL}/orgs/${orgId}/profilefeed/${userProfile.username}/saved/${savedItem.id}`,
-                {
-                  headers,
-                }
-              );
-            }
-          } catch (error) {
-            console.warn("Error removing from profile saved feed:", error);
-          }
-        }
-      } catch (error) {
-        console.error("Error handling save:", error);
-        // Rollback on error
-        setSavedCards((prev) =>
-          prev.map((card) =>
-            card.id === item.id ? { ...card, hasSaved: isCurrentlySaved } : card
-          )
-        );
-      }
-    },
-    [userProfile, isSaved]
-  );
+  const handleLike = useCallback((e: React.MouseEvent, item: CardData) => {
+    e.stopPropagation();
+    toggle("like", item);
+  }, [toggle]);
+  const handleSave = useCallback((e: React.MouseEvent, item: CardData) => {
+    e.stopPropagation();
+    toggle("save", item);
+  }, [toggle]);
 
   const handleShare = useCallback(() => {
     if (!card) return;
@@ -938,6 +667,23 @@ export default function CardExpansionPage() {
       onAddComment={handleAddComment}
       onAddReply={handleAddReply}
       currentUser={userProfile}
+      cardAuthor={card.username}
+      onDeleteComment={async (id) => {
+        try {
+          await apiService.deleteComment(id);
+          setComments((cs) => cs.filter((c) => String(c.id) !== String(id)));
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : "Couldn't delete");
+        }
+      }}
+      onDeleteReply={async (id) => {
+        try {
+          await apiService.deleteReply(id);
+          setComments((cs) => cs.map((c) => ({ ...c, replies: c.replies.filter((r) => String(r.id) !== String(id)) })));
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : "Couldn't delete");
+        }
+      }}
     />
   );
 
@@ -1159,7 +905,7 @@ export default function CardExpansionPage() {
                         : ""
                     }`}
                   />
-                  <span className="text-[14px] font-semibold">{likesCount}</span>
+                  <span className="text-[14px] font-semibold tabular-nums">{cardStats?.likes ?? 0}</span>
                 </button>
 
                 <button

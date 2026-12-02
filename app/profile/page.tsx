@@ -19,8 +19,7 @@ import MasonryGrid from "@/components/masonry-grid";
 import InboxPopup from "@/components/popups/inbox-popup";
 import SettingsPopup from "@/components/popups/settings-popup";
 import NotificationsPopup from "@/components/popups/notifications-popup";
-import FollowersModal from "@/components/modals/followers-modal";
-import FollowingModal from "@/components/modals/following-modal";
+import PeopleModal from "@/components/people/PeopleModal";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
 import ProfileActions, { ProfileAbout } from "@/components/profile/ProfileActions";
@@ -41,14 +40,9 @@ interface CardItem {
   reposted?: boolean;
 }
 
-interface ProfileStats {
-  totalPosts: number;
-  totalLikes: number;
-  totalViews: number;
-  totalReposts: number;
-  totalSaves: number;
-  engagementRate: number;
-}
+
+/** Cards per page on profile tabs. */
+const TAB_PAGE = 30;
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -62,16 +56,11 @@ export default function ProfilePage() {
   const [likedPosts, setLikedPosts] = useState<CardItem[]>([]);
   const [savedPosts, setSavedPosts] = useState<CardItem[]>([]);
   const [repostedPosts, setRepostedPosts] = useState<CardItem[]>([]);
-  const [followers, setFollowers] = useState<any[]>([]);
-  const [following, setFollowing] = useState<any[]>([]);
-  const [profileStats, setProfileStats] = useState<ProfileStats>({
-    totalPosts: 0,
-    totalLikes: 0,
-    totalViews: 0,
-    totalReposts: 0,
-    totalSaves: 0,
-    engagementRate: 0,
-  });
+  // Tabs load 30 at a time; `more` says which lists have another page.
+  const [more, setMore] = useState({ created: false, liked: false, saved: false, reposted: false });
+  const [loadingMore, setLoadingMore] = useState(false);
+  // Your follow counts and activity (from the profile endpoint).
+  const [mine, setMine] = useState<{ followers?: number; following?: number; posts?: number; likesReceived?: number; commentsReceived?: number }>({});
 
   // Modal states
   const [showFollowersModal, setShowFollowersModal] = useState(false);
@@ -100,10 +89,10 @@ export default function ProfilePage() {
       id: "opinion",
       name: "Opinion",
       icon: Bubbles,
-      count: opinionPosts.length,
+      count: `${opinionPosts.length}${more.created || more.reposted ? "+" : ""}`,
     },
-    { id: "liked", name: "Liked", icon: Heart, count: likedPosts.length },
-    { id: "saved", name: "Saved", icon: Bookmark, count: savedPosts.length },
+    { id: "liked", name: "Liked", icon: Heart, count: `${likedPosts.length}${more.liked ? "+" : ""}` },
+    { id: "saved", name: "Saved", icon: Bookmark, count: `${savedPosts.length}${more.saved ? "+" : ""}` },
   ];
 
   useEffect(() => {
@@ -165,27 +154,21 @@ export default function ProfilePage() {
 
         const requests = [
           fetch(
-            `/nest-api/orgs/${orgId}/profilefeed/${user.username}/created`,
+            `/nest-api/orgs/${orgId}/profilefeed/${user.username}/created?limit=${TAB_PAGE}`,
             { headers }
           ),
-          fetch(`/nest-api/orgs/${orgId}/profilefeed/${user.username}/liked`, {
+          fetch(`/nest-api/orgs/${orgId}/profilefeed/${user.username}/liked?limit=${TAB_PAGE}`, {
             headers,
           }),
-          fetch(`/nest-api/orgs/${orgId}/profilefeed/${user.username}/saved`, {
+          fetch(`/nest-api/orgs/${orgId}/profilefeed/${user.username}/saved?limit=${TAB_PAGE}`, {
             headers,
           }),
           fetch(
-            `/nest-api/orgs/${orgId}/profilefeed/${user.username}/reposted`,
+            `/nest-api/orgs/${orgId}/profilefeed/${user.username}/reposted?limit=${TAB_PAGE}`,
             { headers }
           ),
-          fetch(
-            `/nest-api/orgs/${orgId}/profileusers/${user.username}/followers`,
-            { headers }
-          ),
-          fetch(
-            `/nest-api/orgs/${orgId}/profileusers/${user.username}/following`,
-            { headers }
-          ),
+          // Your counts and real activity numbers.
+          fetch(`/nest-api/orgs/${orgId}/profileusers/${encodeURIComponent(user.username)}`, { headers }),
         ];
 
         const responses = await Promise.all(requests);
@@ -202,7 +185,7 @@ export default function ProfilePage() {
           throw new Error(`HTTP error! status: ${bad.status}`);
         }
 
-        const [created, liked, saved, reposted, followersData, followingData] =
+        const [created, liked, saved, reposted, me] =
           await Promise.all(responses.map((r) => r.json()));
 
         setCreatedPosts(created);
@@ -211,28 +194,14 @@ export default function ProfilePage() {
         setRepostedPosts(
           reposted.map((item: any) => ({ ...item, reposted: true }))
         );
-        setFollowers(followersData);
-        setFollowing(followingData);
-
-        // Stats (demo calc)
-        const totalPosts = created.length;
-        const totalLikes = Math.floor(Math.random() * 1000) + 100;
-        const totalViews = Math.floor(Math.random() * 5000) + 500;
-        const totalReposts = reposted.length;
-        const totalSaves = saved.length;
-        const engagementRate =
-          totalPosts > 0
-            ? ((totalLikes + totalReposts + totalSaves) / totalPosts) * 10
-            : 0;
-
-        setProfileStats({
-          totalPosts,
-          totalLikes,
-          totalViews,
-          totalReposts,
-          totalSaves,
-          engagementRate: Math.min(engagementRate, 100),
+        setMine(me);
+        setMore({
+          created: created.length === TAB_PAGE,
+          liked: liked.length === TAB_PAGE,
+          saved: saved.length === TAB_PAGE,
+          reposted: reposted.length === TAB_PAGE,
         });
+
       } catch (error) {
         console.error("Error fetching profile data:", error);
       } finally {
@@ -242,6 +211,40 @@ export default function ProfilePage() {
 
     fetchProfileData();
   }, [user]);
+
+  // The next page of the open tab (Opinion = your cards and your reposts).
+  const loadMoreTab = async () => {
+    if (!user || loadingMore) return;
+    const lists = {
+      created: [createdPosts, setCreatedPosts],
+      liked: [likedPosts, setLikedPosts],
+      saved: [savedPosts, setSavedPosts],
+      reposted: [repostedPosts, setRepostedPosts],
+    } as const;
+    const kinds = (activeTab === "opinion" ? ["created", "reposted"] : [activeTab]).filter(
+      (k): k is keyof typeof lists => k in lists && more[k as keyof typeof more],
+    );
+    if (!kinds.length) return;
+    setLoadingMore(true);
+    try {
+      const orgId = getActiveOrgId();
+      const headers = { Authorization: `Bearer ${localStorage.getItem("token")}` };
+      for (const k of kinds) {
+        const [have, set] = lists[k];
+        const r = await fetch(`/nest-api/orgs/${orgId}/profilefeed/${user.username}/${k}?limit=${TAB_PAGE}&offset=${have.length}`, { headers });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const page: CardItem[] = await r.json();
+        const seen = new Set(have.map((c) => c.id));
+        set((prev: CardItem[]) => [...prev, ...page.filter((c) => !seen.has(c.id)).map((c) => (k === "reposted" ? { ...c, reposted: true } : c))]);
+        setMore((m) => ({ ...m, [k]: page.length === TAB_PAGE }));
+      }
+    } catch {
+      toast.error("Couldn't load more. Try again.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+  const tabHasMore = activeTab === "opinion" ? more.created || more.reposted : !!more[activeTab as keyof typeof more];
 
   const getCurrentTabData = () => {
     const allData = {
@@ -278,6 +281,21 @@ export default function ProfilePage() {
       console.error("Could not find matching homefeed item", error);
       toast.error("Couldn't open this card. It may have been removed.");
     }
+  };
+
+  const refreshCounts = async () => {
+    const orgId = getActiveOrgId();
+    if (!user || !orgId) return;
+    const r = await fetch(`/nest-api/orgs/${orgId}/profileusers/${encodeURIComponent(user.username)}`);
+    if (r.ok) setMine(await r.json());
+  };
+
+  const openPerson = (username: string) => {
+    setShowFollowersModal(false);
+    setShowFollowingModal(false);
+    if (username === user?.username) return;
+    localStorage.setItem("profileUsername", username);
+    router.push(`/profile/user?u=${encodeURIComponent(username)}`);
   };
 
   const handleEditProfile = () => {
@@ -394,7 +412,7 @@ export default function ProfilePage() {
                 <div className="grid grid-cols-2 border-l border-t border-[var(--mk-ink)] bg-white sm:grid-cols-5">
                   <div className={statCell}>
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-ink)]">
-                      {profileStats.totalPosts}
+                      {mine.posts ?? createdPosts.length}
                     </span>
                     <span className={`${tag} mt-1 block`}>Posts</span>
                   </div>
@@ -403,7 +421,7 @@ export default function ProfilePage() {
                     className={`${statCell} transition-colors hover:bg-[var(--mk-indigo-soft)]`}
                   >
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-indigo)]">
-                      {followers.length}
+                      {mine.followers ?? 0}
                     </span>
                     <span className={`${tag} mt-1 block`}>Followers</span>
                   </button>
@@ -412,21 +430,21 @@ export default function ProfilePage() {
                     className={`${statCell} transition-colors hover:bg-[var(--mk-indigo-soft)]`}
                   >
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-indigo)]">
-                      {following.length}
+                      {mine.following ?? 0}
                     </span>
                     <span className={`${tag} mt-1 block`}>Following</span>
                   </button>
                   <div className={statCell}>
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-ink)]">
-                      {profileStats.totalViews}
+                      {mine.likesReceived ?? 0}
                     </span>
-                    <span className={`${tag} mt-1 block`}>Views</span>
+                    <span className={`${tag} mt-1 block`}>Likes received</span>
                   </div>
                   <div className={`${statCell} col-span-2 sm:col-span-1`}>
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-cyan-deep)]">
-                      {profileStats.engagementRate.toFixed(1)}%
+                      {mine.commentsReceived ?? 0}
                     </span>
-                    <span className={`${tag} mt-1 block`}>Engagement</span>
+                    <span className={`${tag} mt-1 block`}>Comments received</span>
                   </div>
                 </div>
               </div>
@@ -504,7 +522,15 @@ export default function ProfilePage() {
                 />
               ))}
             </MasonryGrid>
-          ) : (
+          ) : null}
+          {!isLoading && tabHasMore && (
+            <div className="flex justify-center py-6">
+              <button type="button" onClick={loadMoreTab} disabled={loadingMore} className={`${btn.plain} px-4 py-2 text-[14px]`}>
+                {loadingMore ? "Loading…" : "Show more"}
+              </button>
+            </div>
+          )}
+          {isLoading || currentTabData.length > 0 ? null : (
             <div className="mk-hard-sm mx-auto max-w-md rounded-[6px] border border-[var(--mk-ink)] bg-white px-6 py-12 text-center">
               <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-[4px] border border-[var(--mk-ink)] bg-[var(--mk-indigo-soft)]">
                 <Grid3X3 className="h-8 w-8 text-[var(--mk-indigo)]" />
@@ -545,18 +571,24 @@ export default function ProfilePage() {
         onClose={() => setIsNotificationsPopupOpen(false)}
         onAllRead={() => setUnreadCount(0)}
       />
-      {/* Followers/Following Modals */}
-      <FollowersModal
-        isOpen={showFollowersModal}
+      {/* Followers / Following (yours: remove followers, unfollow) */}
+      <PeopleModal
+        open={showFollowersModal}
         onClose={() => setShowFollowersModal(false)}
         username={user.username}
-        isOwnProfile={true}
+        which="followers"
+        own
+        onOpenProfile={openPerson}
+        onChange={refreshCounts}
       />
-      <FollowingModal
-        isOpen={showFollowingModal}
+      <PeopleModal
+        open={showFollowingModal}
         onClose={() => setShowFollowingModal(false)}
         username={user.username}
-        isOwnProfile={true}
+        which="following"
+        own
+        onOpenProfile={openPerson}
+        onChange={refreshCounts}
       />
     </div>
   );

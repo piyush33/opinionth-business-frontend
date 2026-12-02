@@ -1,5 +1,6 @@
 "use client";
 
+import { IMAGE_ACCEPT, imageProblem } from "@/lib/imageUpload";
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -48,6 +49,8 @@ import {
   mapBucketToBackendPrimary,
   type RoadmapBucketId,
 } from "@/utils/roadmapPhaseMap";
+import { API_ORIGIN, UPLOAD_ORIGIN } from "@/lib/api";
+import { toast } from "sonner";
 
 type Category = {
   id: string;
@@ -700,6 +703,11 @@ export default function CreatePage() {
 
   const handleImageUpload = async (file: File) => {
     if (!file) return;
+    const problem = imageProblem(file);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
 
     setIsUploadingImage(true);
     const formData = new FormData();
@@ -707,7 +715,7 @@ export default function CreatePage() {
 
     try {
       const response = await axios.post(
-        `https://d3kv9nj5wp3sq6.cloudfront.net/uploads/feed-item`,
+        `${UPLOAD_ORIGIN}/uploads/feed-item`,
         formData,
         {
           headers: {
@@ -718,27 +726,30 @@ export default function CreatePage() {
       setImageUrl(response.data.imageUrl);
     } catch (error) {
       console.error("Error uploading file:", error);
+      const msg = axios.isAxiosError(error) ? (error.response?.data as { message?: string })?.message : null;
+      toast.error(msg || "Couldn't upload that image. Try again.");
     } finally {
       setIsUploadingImage(false);
     }
   };
 
   const createHomefeedData = async (
-    parentId: number,
+    parentId: number | null,
     phaseIdForBackend: string | null
   ) => {
     const token = localStorage.getItem("token");
     const orgId = getActiveOrgId();
 
     return axios.post(
-      `https://dn2h1x2q2afc3.cloudfront.net/orgs/${orgId}/homefeed/user/${user.username}`,
+      `${API_ORIGIN}/orgs/${orgId}/homefeed/user/${user.username}`,
       {
         title: title || linkData.title,
         description: description || linkData.description,
         image: bodyImage,
         text: bodyText,
         blocks: hybrid ? bodyBlocks : null,
-        layerKey: parentId,
+        // An existing space's key, or a new space (the server picks its key).
+        ...(parentId ? { layerKey: parentId } : { newSpace: true }),
         username: user.username,
         picture: user.image,
         weblink: webLink,
@@ -756,39 +767,6 @@ export default function CreatePage() {
           Authorization: `Bearer ${token}`,
         },
       }
-    );
-  };
-
-  const createProfilefeedData = async (
-    parentId: number,
-    homefeedId?: number,
-    phaseIdForBackend?: string | null
-  ) => {
-    const token = localStorage.getItem("token");
-    const orgId = getActiveOrgId();
-
-    return axios.post(
-      `/nest-api/orgs/${orgId}/profilefeed/${user.username}/created`,
-      {
-        title: title || linkData.title,
-        description: description || linkData.description,
-        image: bodyImage,
-        text: bodyText,
-        blocks: hybrid ? bodyBlocks : null,
-        layerKey: parentId,
-        username: user.username,
-        picture: user.image,
-        weblink: webLink,
-        lock: selectedCard?.lock || isLockSelected,
-        visibility: isLockSelected ? "layer" : "org",
-        allowedMemberIds,
-        privacy: selectedCard?.privacy || isPrivacySelected,
-        category: selectedCategory?.id || selectedCategory?.name || null,
-        homefeedItemId: homefeedId ?? undefined,
-        phase: phaseIdForBackend || null, // <-- use mapped id
-        roleTypes: selectedRoleTypes.map((rt) => rt.id),
-      },
-      { headers: { Authorization: `Bearer ${token}` } }
     );
   };
 
@@ -852,15 +830,11 @@ export default function CreatePage() {
 
     setIsCreating(true);
     try {
-      const parentId =
-        selectedCard?.layer.key || (await generateUniqueParent());
+      const parentId: number | null = selectedCard?.layer?.key ?? null;
 
-      // 1) create homefeed — note the mapped phase id
+      // One request: the server also makes the card's profile copy.
       const homeRes = await createHomefeedData(parentId, phaseIdForBackend);
       const homefeedId = homeRes.data?.id;
-
-      // 2) create linked profilefeed
-      await createProfilefeedData(parentId, homefeedId, phaseIdForBackend);
 
       localStorage.removeItem("selectedCard");
       // Added to an existing collection: open the collection on the new
@@ -872,45 +846,10 @@ export default function CreatePage() {
       }
     } catch (error) {
       console.error("Error creating card:", error);
+      const msg = axios.isAxiosError(error) ? (error.response?.data as { message?: string | string[] })?.message : null;
+      toast.error((Array.isArray(msg) ? msg[0] : msg) || "Couldn't create the card. Try again.");
     } finally {
       setIsCreating(false);
-    }
-  };
-
-  const generateUniqueParent = async (): Promise<number> => {
-    const token = localStorage.getItem("token");
-
-    try {
-      // Fetch all cards to get existing parent IDs
-      const response = await fetch(
-        `https://d3kv9nj5wp3sq6.cloudfront.net/homefeed`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const allCards = await response.json();
-
-      // Extract all existing parent IDs
-      const existingParents = new Set(allCards.map((card: any) => card.parent));
-
-      // Generate a unique parent ID
-      let parentId: number;
-      do {
-        parentId = Math.floor(Math.random() * 1000000);
-      } while (existingParents.has(parentId));
-
-      return parentId;
-    } catch (error) {
-      console.error("Error fetching cards for parent uniqueness check:", error);
-      // Fallback: generate random number if fetch fails
-      return Math.floor(Math.random() * 1000000);
     }
   };
 
@@ -1305,7 +1244,7 @@ export default function CreatePage() {
                       : "Image"}
                     <input
                       type="file"
-                      accept="image/*"
+                      accept={IMAGE_ACCEPT}
                       onChange={(e) =>
                         e.target.files?.[0] &&
                         handleImageUpload(e.target.files[0])
@@ -1344,7 +1283,8 @@ export default function CreatePage() {
               </span>
               <button
                 onClick={handleCreate}
-                disabled={isCreating}
+                // Wait for an image to finish uploading, or it'd be left out.
+                disabled={isCreating || isUploadingImage}
                 className={`${btn.primary} px-5 py-2.5 text-[15px]`}
               >
                 {editing ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}

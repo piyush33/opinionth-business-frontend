@@ -54,20 +54,29 @@ export default function SignUpModal({
       }
       setSuccess(true);
 
-      // Optional: directly create a workspace
-      if (makeWorkspace && wsName && wsSlug) {
+      // Sign the new account in, so creating a workspace (and everything
+      // after) runs as them, not as whoever was signed in before.
+      const login = await axios.post("/nest-api/auth/login", { usernameOrEmail: username, password });
+      const { access_token, user, profileUser } = login.data;
+      localStorage.setItem("token", access_token);
+      localStorage.setItem("profileUser", JSON.stringify(profileUser));
+      localStorage.setItem("authUser", JSON.stringify(user));
+      localStorage.removeItem("activeOrg");
+
+      if (makeWorkspace && wsName.trim()) {
         try {
           const { data } = await OrgApi.createOrg({
-            name: wsName,
-            slug: wsSlug,
+            name: wsName.trim(),
+            slug: (wsSlug.trim() || wsName).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || `team-${Math.random().toString(36).slice(2, 6)}`,
           });
           onWorkspaceCreated?.(data);
+          return;
         } catch (e: any) {
-          console.error(e);
+          setError(e?.response?.data?.message || "Your account is ready, but the workspace couldn't be created. Create it from the next screen.");
         }
       }
-
-      setTimeout(() => closeModal(), 1500);
+      // Join or create a workspace from there (it also shows ones at your company).
+      window.location.assign("/select-org");
     } catch (e: any) {
       console.error("Signup error:", e?.response?.data || e?.message);
       setError(

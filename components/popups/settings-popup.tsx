@@ -10,6 +10,8 @@ import {
   LogOut,
   ChevronRight,
   Sparkles,
+  Users,
+  Repeat,
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -41,7 +43,11 @@ export default function SettingsPopup({ isOpen, onClose }: SettingsPopupProps) {
   const settingsOptions: { category: string; items: { icon: typeof User; label: string; href: string; live?: boolean }[] }[] = [
     {
       category: "Workspace",
-      items: [{ icon: Sparkles, label: "AI usage", href: "/settings/ai-usage", live: true }],
+      items: [
+        { icon: Users, label: "Workspace settings and members", href: "/settings/workspace", live: true },
+        { icon: Repeat, label: "Switch workspace", href: "/select-org", live: true },
+        { icon: Sparkles, label: "AI usage", href: "/settings/ai-usage", live: true },
+      ],
     },
     {
       category: "Account",

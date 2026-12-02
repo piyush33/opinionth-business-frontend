@@ -1,5 +1,6 @@
 "use client";
 
+import { IMAGE_ACCEPT, imageProblem } from "@/lib/imageUpload";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -22,6 +23,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, field, tag } from "@/components/app/ui";
+import { UPLOAD_ORIGIN } from "@/lib/api";
 
 export default function EditProfilePage() {
   const router = useRouter();
@@ -106,12 +108,9 @@ export default function EditProfilePage() {
   const handleImageUpload = async (file: File) => {
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      toast.error("Choose an image file (JPG, PNG or GIF).");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("That image is over 5MB. Choose a smaller one.");
+    const problem = imageProblem(file);
+    if (problem) {
+      toast.error(problem);
       return;
     }
     setIsUploading(true);
@@ -121,7 +120,7 @@ export default function EditProfilePage() {
     try {
       // Same upload host as card images (straight to the backend).
       const response = await axios.post(
-        `https://d3kv9nj5wp3sq6.cloudfront.net/uploads/profile`,
+        `${UPLOAD_ORIGIN}/uploads/profile`,
         formDataUpload,
         { headers: { "Content-Type": "multipart/form-data" } }
       );
@@ -130,8 +129,9 @@ export default function EditProfilePage() {
         image: response.data.imageUrl,
       }));
       toast.success("Photo uploaded. Save to keep it.");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error uploading image:", error);
+      toast.error(error?.response?.data?.message || "Couldn't upload that photo. Try again.");
       toast.error("Couldn't upload that photo. Try again.");
     } finally {
       setIsUploading(false);
@@ -341,7 +341,7 @@ export default function EditProfilePage() {
                               <input
                                 id="profile-photo-upload"
                                 type="file"
-                                accept="image/*"
+                                accept={IMAGE_ACCEPT}
                                 onChange={(e) =>
                                   e.target.files?.[0] &&
                                   handleImageUpload(e.target.files[0])

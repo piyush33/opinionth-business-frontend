@@ -109,7 +109,7 @@ export default function HomePage() {
   };
 
   const handleSearchChange = (value: string) => {
-    setSearchTerm(value.toLowerCase());
+    setSearchTerm(value);
   };
 
   const filteredHomeFeed = feed.items;
@@ -179,7 +179,7 @@ export default function HomePage() {
               </div>
               <div className="mb-4 text-sm tracking-tight text-[var(--mk-ink-2)]">{error}</div>
               <button
-                onClick={() => window.location.reload()}
+                onClick={feed.retry}
                 className={`${btn.primary} px-4 py-2 text-[14px]`}
               >
                 Retry

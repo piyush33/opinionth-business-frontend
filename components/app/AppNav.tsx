@@ -9,6 +9,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, ChevronDown, Home, Compass, Menu, MessageCircle, Plus, Search, User, X, LogOut } from "lucide-react";
 import { LogoBitmap } from "@/components/marketing/Bitmap";
+import { MessagesApi } from "@/utils/api";
+import { MESSAGES_READ, currentOrgId } from "@/lib/session";
 
 type Props = {
   active?: "home" | "explore" | "create" | "profile" | null;
@@ -130,6 +132,26 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
   const [open, setOpen] = useState(false);
   const router = useRouter();
 
+  // Conversations with unread messages: on arrival, every 30s, and right
+  // after you read one.
+  const [unreadMessages, setUnreadMessages] = useState(0);
+  useEffect(() => {
+    if (!onInbox) return;
+    const orgId = currentOrgId();
+    if (!orgId) return;
+    const refresh = () =>
+      MessagesApi.unread(orgId)
+        .then((r) => setUnreadMessages(Number(r.data.count) || 0))
+        .catch(() => undefined);
+    refresh();
+    const id = setInterval(refresh, 30000);
+    window.addEventListener(MESSAGES_READ, refresh);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener(MESSAGES_READ, refresh);
+    };
+  }, [!!onInbox]);
+
   // Cmd/Ctrl+K opens search from anywhere.
   useEffect(() => {
     if (!globalSearch) return;
@@ -198,8 +220,9 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
               </button>
             )}
             {onInbox && (
-              <button onClick={onInbox} className={iconBtn} aria-label="Messages">
+              <button onClick={onInbox} className={iconBtn} aria-label={unreadMessages ? `Messages, ${unreadMessages} unread` : "Messages"}>
                 <MessageCircle className="h-[18px] w-[18px]" />
+                {unreadMessages > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 bg-[var(--mk-amber)]" />}
               </button>
             )}
             <Link href="/profile" className={`${iconBtn} ${active === "profile" ? "bg-[var(--mk-ink)] text-white hover:bg-[var(--mk-ink)]" : ""}`} aria-label="Your profile">
@@ -277,6 +300,7 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
               {onInbox && (
                 <button onClick={() => { setOpen(false); onInbox(); }} className="flex w-full items-center gap-3 border-b border-[var(--mk-rule)] px-5 py-3.5 text-left text-[15px] font-semibold tracking-tight hover:bg-[var(--mk-indigo-soft)]">
                   <MessageCircle className="h-4 w-4" /> Messages
+                  {unreadMessages > 0 && <span className="ml-auto rounded-[3px] bg-[var(--mk-amber)] px-1.5 text-[11px] font-bold">{unreadMessages}</span>}
                 </button>
               )}
               {onSettings && (

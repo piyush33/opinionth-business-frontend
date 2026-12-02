@@ -40,6 +40,11 @@ interface CommentSectionProps {
     onAddComment: () => void
     onAddReply: (commentId: string) => void
     currentUser: User
+    /** Delete a comment / reply (shown on yours, and on any if it's your card). */
+    onDeleteComment?: (commentId: string) => void
+    onDeleteReply?: (replyId: string) => void
+    /** The card's author, who may delete any comment on it. */
+    cardAuthor?: string
 }
 
 export function CommentSection({
@@ -53,7 +58,12 @@ export function CommentSection({
     onAddComment,
     onAddReply,
     currentUser,
+    onDeleteComment,
+    onDeleteReply,
+    cardAuthor,
 }: CommentSectionProps) {
+    const canDelete = (author: string) => !!currentUser && (author === currentUser.username || cardAuthor === currentUser.username)
+    const del = "text-[12px] font-semibold tracking-tight text-[var(--mk-ink-2)] hover:text-[var(--mk-amber)] hover:underline"
     const formatTimeAgo = (dateString?: string) => {
         if (!dateString) return "Just now"
 
@@ -116,6 +126,11 @@ export function CommentSection({
                                 <div className="flex flex-wrap items-baseline gap-x-2">
                                     <span className="text-[14px] font-bold tracking-[-0.01em]">{comment.username}</span>
                                     <span className={tag}>{formatTimeAgo(comment.createdAt)}</span>
+                                    {onDeleteComment && canDelete(comment.username) && (
+                                        <button type="button" onClick={() => onDeleteComment(comment.id)} className={`${del} ml-auto`} aria-label="Delete comment">
+                                            Delete
+                                        </button>
+                                    )}
                                 </div>
                                 <p className="mt-0.5 break-words text-[14px] leading-relaxed tracking-[-0.01em] text-[var(--mk-ink)]">
                                     {comment.comment}
@@ -126,12 +141,6 @@ export function CommentSection({
                                         className={`${tag} rounded-[4px] px-1.5 py-1 hover:bg-[var(--mk-indigo-soft)] hover:text-[var(--mk-indigo-deep)]`}
                                     >
                                         Reply
-                                    </button>
-                                    <button
-                                        className={`${tag} rounded-[4px] px-1.5 py-1 hover:bg-[var(--mk-indigo-soft)]`}
-                                        aria-label="More options"
-                                    >
-                                        •••
                                     </button>
                                 </div>
                             </div>
@@ -180,17 +189,19 @@ export function CommentSection({
                                             <div className="flex flex-wrap items-baseline gap-x-2">
                                                 <span className="text-[13px] font-bold tracking-[-0.01em]">{reply.username}</span>
                                                 <span className={tag}>{formatTimeAgo(reply.createdAt)}</span>
+                                                {onDeleteReply && canDelete(reply.username) && (
+                                                    <button type="button" onClick={() => onDeleteReply(reply.id)} className={`${del} ml-auto`} aria-label="Delete reply">
+                                                        Delete
+                                                    </button>
+                                                )}
                                             </div>
                                             <p className="mt-0.5 break-words text-[13px] leading-relaxed tracking-[-0.01em]">{reply.reply}</p>
                                             <div className="mt-1 flex items-center gap-1">
-                                                <button className={`${tag} rounded-[4px] px-1.5 py-1 hover:bg-[var(--mk-indigo-soft)] hover:text-[var(--mk-indigo-deep)]`}>
-                                                    Reply
-                                                </button>
                                                 <button
-                                                    className={`${tag} rounded-[4px] px-1.5 py-1 hover:bg-[var(--mk-indigo-soft)]`}
-                                                    aria-label="More options"
+                                                    onClick={() => { setReplyingTo(comment.id); setReplyText(`@${reply.username} `) }}
+                                                    className={`${tag} rounded-[4px] px-1.5 py-1 hover:bg-[var(--mk-indigo-soft)] hover:text-[var(--mk-indigo-deep)]`}
                                                 >
-                                                    •••
+                                                    Reply
                                                 </button>
                                             </div>
                                         </div>
