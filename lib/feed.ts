@@ -327,7 +327,25 @@ export type SearchSpace = {
   openCardId: number;
   lastActivity: string;
 };
-export type SearchResult = { q: string; card: SearchCard | null; spaces: SearchSpace[]; cards: SearchCard[]; total: number };
+export type SearchPerson = {
+  username: string;
+  name: string | null;
+  tagline: string | null;
+  image: string | null;
+  location: string | null;
+  matched: ("username" | "name" | "profile")[];
+  /** Bio or tagline excerpt with matches in «…». */
+  snippet: string | null;
+};
+export type SearchResult = {
+  q: string;
+  /** Members of the workspace (older backends leave this out). */
+  people?: SearchPerson[];
+  card: SearchCard | null;
+  spaces: SearchSpace[];
+  cards: SearchCard[];
+  total: number;
+};
 
 /** Search cards and spaces the person can see (ranked, typo-tolerant). */
 export function searchAll(q: string, signal?: AbortSignal): Promise<SearchResult> {

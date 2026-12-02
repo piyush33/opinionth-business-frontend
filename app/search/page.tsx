@@ -6,12 +6,13 @@
 // shows the excerpt that matched, with the words highlighted.
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight, Hash, Layers } from "lucide-react";
+import Image from "next/image";
+import { ArrowUpRight, Hash, Layers, MapPin } from "lucide-react";
 import StandardNav from "@/components/app/StandardNav";
 import Card from "@/components/card";
 import MasonryGrid from "@/components/masonry-grid";
 import { PixelLabel, tag } from "@/components/app/ui";
-import { searchAll, SessionExpiredError, spaceLabel, type SearchCard, type SearchResult, type SearchSpace } from "@/lib/feed";
+import { searchAll, SessionExpiredError, spaceLabel, type SearchCard, type SearchPerson, type SearchResult, type SearchSpace } from "@/lib/feed";
 
 const RECENT_KEY = "recentSearches";
 const readRecent = (): string[] => {
@@ -38,6 +39,65 @@ const ago = (iso: string) => {
   if (d < 30) return `${d}d ago`;
   return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 };
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** "Card #36 · 2 other matches · 1 person · 1 space": only what was found. */
+function summary(r: SearchResult) {
+  const parts = [
+    r.card ? `Card #${r.card.id}` : "",
+    r.total ? plural(r.total, r.card ? "other match" : "card", r.card ? "other matches" : "cards") : "",
+    r.people?.length ? plural(r.people.length, "person", "people") : "",
+    r.spaces.length ? plural(r.spaces.length, "space") : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "Nothing found";
+}
+
+/** «match» → <mark>. */
+const marked = (text: string) =>
+  text.split(/(«[^»]*»)/g).map((part, i) =>
+    part.startsWith("«") && part.endsWith("»") ? (
+      <mark key={i} className="rounded-[2px] bg-[var(--mk-indigo-soft)] px-0.5 font-semibold text-[var(--mk-ink)]">
+        {part.slice(1, -1)}
+      </mark>
+    ) : (
+      <span key={i}>{part}</span>
+    ),
+  );
+
+/** A workspace member: picture, name, @username, and what matched. */
+function PersonTile({ p, onOpen }: { p: SearchPerson; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group flex h-[132px] w-full gap-3 overflow-hidden rounded-[5px] border border-[var(--mk-ink)] bg-white p-4 text-left shadow-[2px_2px_0_var(--mk-ink)] transition-[transform,box-shadow] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none"
+    >
+      <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-[4px] border border-[var(--mk-ink)] bg-[var(--mk-indigo)] text-[16px] font-bold text-white">
+        {p.image ? (
+          <Image src={p.image} alt="" width={44} height={44} className="h-full w-full object-cover" />
+        ) : (
+          (p.name || p.username).charAt(0).toUpperCase()
+        )}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex items-center gap-1.5">
+          <span className="truncate text-[15px] font-bold tracking-[-0.02em] group-hover:text-[var(--mk-indigo)]">{p.name || p.username}</span>
+          <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
+        </span>
+        <span className="truncate text-[13px] font-semibold tracking-tight text-[var(--mk-indigo)]">@{p.username}</span>
+        <span className="mt-1 line-clamp-2 text-[12.5px] leading-[17px] tracking-tight text-[var(--mk-ink-2)]">
+          {p.snippet ? marked(p.snippet) : p.tagline ?? ""}
+        </span>
+        {p.location && (
+          <span className="mt-auto flex items-center gap-1 truncate text-[11.5px] text-[#8a8ea0]">
+            <MapPin className="h-3 w-3 shrink-0" /> {p.location}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
 
 /** Same size and look as Explore's space tiles. */
 function SpaceTile({ s, onOpen }: { s: SearchSpace; onOpen: () => void }) {
@@ -131,7 +191,7 @@ function SearchPage() {
     }
   };
 
-  const nothing = res && !res.card && !res.cards.length && !res.spaces.length;
+  const nothing = res && !res.card && !res.cards.length && !res.spaces.length && !res.people?.length;
 
   const renderCard = (c: SearchCard, badge?: string) => (
     <Card
@@ -168,7 +228,7 @@ function SearchPage() {
               : loading && !res
                 ? "Searching…"
                 : res
-                  ? `${res.card ? `Card #${res.card.id}` : ""}${res.card && (res.total || res.spaces.length) ? " · " : ""}${res.total || !res.card ? `${res.total} ${res.card ? "other " : ""}match${res.total === 1 ? "" : "es"}` : ""}${res.spaces.length ? ` · ${res.spaces.length} space${res.spaces.length === 1 ? "" : "s"}` : ""}`
+                  ? summary(res)
                   : ""}
           </p>
         </div>
@@ -205,6 +265,27 @@ function SearchPage() {
                 <span className="text-[13px] text-[var(--mk-ink-2)]">The card with this number</span>
               </div>
               <MasonryGrid>{[renderCard(res.card, `Card #${res.card.id}`)]}</MasonryGrid>
+            </section>
+          )}
+
+          {query && res && (res.people?.length ?? 0) > 0 && (
+            <section aria-label="People">
+              <div className="mb-3 flex items-baseline gap-3 border-b border-[var(--mk-ink)] pb-2">
+                <h2 className="text-[15px] font-bold tracking-tight">People</h2>
+                <span className="tabular-nums text-[13px] text-[var(--mk-ink-2)]">{res.people!.length}</span>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {res.people!.map((p) => (
+                  <PersonTile
+                    key={p.username}
+                    p={p}
+                    onOpen={() => {
+                      if (query) remember(query);
+                      openPerson(p.username);
+                    }}
+                  />
+                ))}
+              </div>
             </section>
           )}
 
