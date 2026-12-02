@@ -128,3 +128,38 @@ const getProfileUserId = () => {
     return null;
   }
 };
+
+// ---------- messages & notifications ----------
+export type Person = { username: string; name: string | null; image: string | null };
+export type DirectMessage = { id: number; content: string; createdAt: string; fromMe: boolean; pending?: boolean };
+export type InboxItem = { with: Person; lastMessage: { content: string; fromMe: boolean; at: string }; unread: number };
+export type NotificationItem = {
+  id: number;
+  type: "liked" | "reposted" | "commented" | "replied" | "mentioned" | "followed" | "space_added" | string;
+  createdAt: string;
+  read: boolean;
+  snippet: string | null;
+  actor: Person | null;
+  card: { id: number; title: string | null; image: string | null } | null;
+  space: { id: number; topic: string | null; cardId: number | null } | null;
+};
+
+export const MessagesApi = {
+  inbox: (orgId: number) => api.get<InboxItem[]>(`/orgs/${orgId}/messages`),
+  unread: (orgId: number) => api.get<{ count: number }>(`/orgs/${orgId}/messages/unread`),
+  thread: (orgId: number, username: string, before?: number) =>
+    api.get<{ with: Person; messages: DirectMessage[]; hasMore: boolean }>(`/orgs/${orgId}/messages/with/${encodeURIComponent(username)}`, {
+      params: before ? { before } : {},
+    }),
+  send: (orgId: number, username: string, content: string) =>
+    api.post<DirectMessage>(`/orgs/${orgId}/messages/with/${encodeURIComponent(username)}`, { content }),
+};
+
+export const NotificationsApi = {
+  list: (orgId: number, username: string, before?: number) =>
+    api.get<NotificationItem[]>(`/orgs/${orgId}/notifications/user/${encodeURIComponent(username)}`, { params: before ? { before } : {} }),
+  unread: (orgId: number, username: string) =>
+    api.get<{ count: number }>(`/orgs/${orgId}/notifications/user/${encodeURIComponent(username)}/unread-count`),
+  markAllRead: (orgId: number, username: string) =>
+    api.post(`/orgs/${orgId}/notifications/user/${encodeURIComponent(username)}/mark-all-read`),
+};

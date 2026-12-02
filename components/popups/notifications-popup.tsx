@@ -1,10 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { X, Bell, Heart, MessageCircle, UserPlus, Repeat2 } from "lucide-react";
-import Image from "next/image";
+// Updates: likes, reposts, comments, replies, mentions, new followers and
+// being added to a space. Opening marks them read (new ones stay
+// highlighted until you close it). Each one links to what it's about.
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AtSign, Bell, Heart, Layers, MessageCircle, Repeat2, Reply, UserPlus, X } from "lucide-react";
 import { Window, btn, tag } from "@/components/app/ui";
+import { NotificationsApi, apiError, type NotificationItem } from "@/utils/api";
+import { currentOrgId, currentUser, timeAgo } from "@/lib/session";
 
 interface NotificationsPopupProps {
   isOpen: boolean;
@@ -12,272 +16,169 @@ interface NotificationsPopupProps {
   onAllRead?: () => void;
 }
 
-interface Notification {
-  id: number;
-  type: string;
-  title: string;
-  user: {
-    name: string;
-    username: string;
-    image?: string;
-  };
-  homefeedItem: {
-    id: number;
-    image?: string;
-    text?: string;
-  };
-  createdAt: string;
-}
+const KIND: Record<string, { icon: typeof Bell; tone: string; verb: (n: NotificationItem) => string }> = {
+  liked: { icon: Heart, tone: "bg-[var(--mk-amber-soft)]", verb: () => "liked your card" },
+  reposted: { icon: Repeat2, tone: "bg-[var(--mk-cyan-soft)]", verb: () => "reposted your card" },
+  commented: { icon: MessageCircle, tone: "bg-[var(--mk-indigo-soft)]", verb: () => "commented on your card" },
+  replied: { icon: Reply, tone: "bg-[var(--mk-indigo-soft)]", verb: () => "replied to your comment" },
+  mentioned: { icon: AtSign, tone: "bg-[var(--mk-indigo-soft)]", verb: () => "mentioned you" },
+  followed: { icon: UserPlus, tone: "bg-[var(--mk-green-soft)]", verb: () => "started following you" },
+  space_added: {
+    icon: Layers,
+    tone: "bg-[var(--mk-green-soft)]",
+    verb: (n) => (n.space?.topic ? `added you to “${n.space.topic}”` : "added you to a space"),
+  },
+};
 
-export default function NotificationsPopup({
-  isOpen,
-  onClose,
-  onAllRead,
-}: NotificationsPopupProps) {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [user, setUser] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(false);
+const hrefFor = (n: NotificationItem) => {
+  if (n.type === "followed" && n.actor) return `/profile/user?u=${encodeURIComponent(n.actor.username)}`;
+  if (n.type === "space_added" && n.space?.cardId) return `/event/${n.space.cardId}`;
+  if (n.card) return `/card/${n.card.id}`;
+  if (n.actor) return `/profile/user?u=${encodeURIComponent(n.actor.username)}`;
+  return "#";
+};
 
-  useEffect(() => {
-    const userData = localStorage.getItem("profileUser");
-    if (userData) {
-      setUser(JSON.parse(userData));
+export default function NotificationsPopup({ isOpen, onClose, onAllRead }: NotificationsPopupProps) {
+  const [items, setItems] = useState<NotificationItem[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const allRead = useRef(onAllRead);
+  allRead.current = onAllRead;
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  const load = useCallback(async () => {
+    const orgId = currentOrgId();
+    const me = currentUser();
+    if (!orgId || !me) return setErr("Sign in and pick a workspace to see updates.");
+    setErr(null);
+    try {
+      const r = await NotificationsApi.list(orgId, me.username);
+      setItems(r.data);
+      setMore(r.data.length === 30);
+      if (r.data.some((n) => !n.read)) {
+        await NotificationsApi.markAllRead(orgId, me.username).catch(() => undefined);
+      }
+      allRead.current?.();
+    } catch (e) {
+      setErr(apiError(e, "Couldn't load your updates."));
     }
   }, []);
 
   useEffect(() => {
-    if (isOpen && user) {
-      fetchNotifications();
-    }
-  }, [isOpen, user]);
+    if (!isOpen) return;
+    setItems(null);
+    load();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [isOpen, load]);
 
-  type ActiveOrg = { id: number; name: string; slug: string } | null;
-
-  const getActiveOrgId = (): number | null => {
-    const raw = localStorage.getItem("activeOrg");
-    if (!raw) return null;
+  const loadMore = async () => {
+    const orgId = currentOrgId();
+    const me = currentUser();
+    if (!orgId || !me || !items?.length) return;
+    setLoadingMore(true);
     try {
-      const parsed = JSON.parse(raw) as ActiveOrg | number;
-      // handle both shapes: whole object or just an id
-      if (typeof parsed === "number") return parsed || null;
-      return parsed?.id ?? null;
+      const r = await NotificationsApi.list(orgId, me.username, items[items.length - 1].id);
+      setItems((prev) => [...(prev ?? []), ...r.data]);
+      setMore(r.data.length === 30);
     } catch {
-      // fallback: maybe an id as plain string
-      const n = Number(raw);
-      return Number.isFinite(n) ? n : null;
-    }
-  };
-
-  const fetchNotifications = async () => {
-    if (!user) return;
-    const orgId = getActiveOrgId();
-
-    setIsLoading(true);
-    try {
-      const response = await fetch(
-        `/nest-api/orgs/${orgId}/notifications/user/${user.username}`
-      );
-      const data = await response.json();
-      setNotifications(data);
-
-      // mark all read
-      await fetch(
-        `/nest-api/orgs/${orgId}/notifications/user/${user.username}/mark-all-read`,
-        {
-          method: "POST",
-        }
-      );
-      // notify parent to clear badge
-      onAllRead?.();
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
+      /* keep what we have */
     } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const calculateTimeAgo = (timestamp: string) => {
-    const now = new Date();
-    const time = new Date(timestamp);
-    const differenceInSeconds = Math.floor(
-      (now.getTime() - time.getTime()) / 1000
-    );
-
-    if (differenceInSeconds < 60) {
-      return `${differenceInSeconds}s ago`;
-    } else if (differenceInSeconds < 3600) {
-      const minutes = Math.floor(differenceInSeconds / 60);
-      return `${minutes}m ago`;
-    } else if (differenceInSeconds < 86400) {
-      const hours = Math.floor(differenceInSeconds / 3600);
-      return `${hours}h ago`;
-    } else {
-      const days = Math.floor(differenceInSeconds / 86400);
-      return `${days}d ago`;
-    }
-  };
-
-  const getNotificationIcon = (type: string) => {
-    switch (type) {
-      case "like":
-        return <Heart className="h-3 w-3 text-[var(--mk-amber)]" />;
-      case "comment":
-        return <MessageCircle className="h-3 w-3 text-[var(--mk-indigo)]" />;
-      case "follow":
-        return <UserPlus className="h-3 w-3 text-[var(--mk-green)]" />;
-      case "repost":
-        return <Repeat2 className="h-3 w-3 text-[var(--mk-cyan-deep)]" />;
-      default:
-        return <Bell className="h-3 w-3 text-[var(--mk-ink-2)]" />;
-    }
-  };
-
-  const getNotificationColor = (type: string) => {
-    switch (type) {
-      case "like":
-        return "bg-[var(--mk-amber-soft)]";
-      case "comment":
-        return "bg-[var(--mk-indigo-soft)]";
-      case "follow":
-        return "bg-[var(--mk-green-soft)]";
-      case "repost":
-        return "bg-[var(--mk-cyan-soft)]";
-      default:
-        return "bg-white";
+      setLoadingMore(false);
     }
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
-      <div
-        className="absolute inset-0 bg-[var(--mk-ink)]/40"
-        onClick={onClose}
-      ></div>
-
-      <Window
-        title="notifications://all"
-        className="absolute right-4 top-20 flex max-h-[600px] w-80 flex-col"
-      >
-        {/* Header */}
+    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-label="Updates">
+      <div className="absolute inset-0 bg-[var(--mk-ink)]/40" onClick={onClose} />
+      <Window title="notifications://all" className="absolute inset-x-2 top-16 flex max-h-[calc(100vh-5rem)] flex-col sm:inset-x-auto sm:right-4 sm:top-20 sm:max-h-[600px] sm:w-[380px]">
         <div className="flex items-center justify-between border-b border-[var(--mk-rule)] px-4 py-3">
           <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[var(--mk-ink)]" />
-            <h3 className="font-bold tracking-[-0.03em] text-[var(--mk-ink)]">Updates</h3>
+            <Bell className="h-4 w-4" />
+            <h3 className="font-bold tracking-[-0.03em]">Updates</h3>
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Close notifications"
-            className="grid h-8 w-8 place-items-center rounded-[4px] border border-[var(--mk-ink)] bg-white text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
-          >
+          <button onClick={onClose} aria-label="Close notifications" className="grid h-8 w-8 place-items-center rounded-[4px] border border-[var(--mk-ink)] bg-white hover:bg-[var(--mk-indigo-soft)]">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Notifications List */}
-        <div className="flex-1 overflow-y-auto">
-          {isLoading ? (
-            <div>
-              {[...Array(5)].map((_, i) => (
-                <div
-                  key={i}
-                  className="flex items-center gap-3 border-b border-[var(--mk-rule)] px-4 py-3"
-                >
-                  <div className="h-10 w-10 rounded-[4px] bg-[var(--mk-paper)]"></div>
-                  <div className="flex-1">
-                    <div className="mb-2 h-3.5 w-3/4 rounded-[2px] bg-[var(--mk-paper)]"></div>
-                    <div className="h-3 w-1/2 rounded-[2px] bg-[var(--mk-paper)]"></div>
-                  </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {err ? (
+            <div className="space-y-3 px-4 py-8 text-center">
+              <p className="text-[13.5px] text-[var(--mk-ink-2)]">{err}</p>
+              <button onClick={load} className={`${btn.plain} px-3 py-1.5 text-[13px]`}>
+                Try again
+              </button>
+            </div>
+          ) : !items ? (
+            [0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-3 border-b border-[var(--mk-rule)] px-4 py-3">
+                <div className="h-10 w-10 animate-pulse rounded-[4px] bg-[var(--mk-paper)]" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3.5 w-3/4 animate-pulse rounded-[2px] bg-[var(--mk-paper)]" />
+                  <div className="h-3 w-1/2 animate-pulse rounded-[2px] bg-[var(--mk-paper)]" />
                 </div>
-              ))}
+              </div>
+            ))
+          ) : items.length === 0 ? (
+            <div className="px-6 py-10 text-center">
+              <Bell className="mx-auto mb-3 h-9 w-9 text-[var(--mk-rule)]" />
+              <p className="text-[14px] font-semibold tracking-tight">No updates yet</p>
+              <p className="mt-1 text-[12.5px] tracking-tight text-[var(--mk-ink-2)]">Likes, comments, mentions and new followers show up here.</p>
             </div>
           ) : (
-            <div>
-              <h4 className={`${tag} border-b border-[var(--mk-rule)] bg-[var(--mk-paper)] px-4 py-2`}>
-                Recent
-              </h4>
-              <div>
-                {notifications.map((notification) => (
+            <>
+              {items.map((n) => {
+                const k = KIND[n.type] ?? { icon: Bell, tone: "bg-white", verb: () => "sent you an update" };
+                const Icon = k.icon;
+                const who = n.actor?.name || n.actor?.username || "Someone";
+                return (
                   <Link
-                    key={notification.id}
-                    href={`/event/${notification.homefeedItem.id}`}
-                    className="block"
+                    key={n.id}
+                    href={hrefFor(n)}
+                    onClick={onClose}
+                    className={`flex items-start gap-3 border-b border-[var(--mk-rule)] px-4 py-3 transition-colors hover:bg-[var(--mk-indigo-soft)] ${n.read ? "" : "bg-[var(--mk-indigo-soft)]/50"}`}
                   >
-                    <div className="group flex cursor-pointer items-start gap-3 border-b border-[var(--mk-rule)] px-4 py-3 transition-colors hover:bg-[var(--mk-indigo-soft)]">
-                      <div className="relative flex-shrink-0">
-                        {notification.user.image ? (
-                          <Image
-                            src={
-                              notification.homefeedItem.image ||
-                              notification.user.image ||
-                              "/placeholder.svg?height=48&width=48" ||
-                              "/placeholder.svg"
-                            }
-                            alt={notification.title}
-                            width={48}
-                            height={48}
-                            className="h-10 w-10 rounded-[4px] border border-[var(--mk-ink)] object-cover"
-                          />
+                    <span className="relative shrink-0">
+                      <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-[4px] border border-[var(--mk-ink)] bg-[var(--mk-indigo)] text-[13px] font-bold text-white">
+                        {n.actor?.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={n.actor.image} alt="" className="h-full w-full object-cover" onError={(e) => (e.currentTarget.style.display = "none")} />
                         ) : (
-                          <div className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--mk-ink)] bg-[var(--mk-indigo)]">
-                            <span className="text-xs font-bold text-white">
-                              {notification.user.name.charAt(0).toUpperCase()}
-                            </span>
-                          </div>
+                          who.charAt(0).toUpperCase()
                         )}
-                        <div
-                          className={`absolute -bottom-1 -right-1 rounded-[3px] border border-[var(--mk-ink)] p-0.5 ${getNotificationColor(
-                            notification.type
-                          )}`}
-                        >
-                          {getNotificationIcon(notification.type)}
-                        </div>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <p className="text-[14px] font-semibold tracking-tight text-[var(--mk-ink)]">
-                              {notification.title}
-                            </p>
-                            <p className="mt-0.5 text-[13px] tracking-tight text-[var(--mk-ink-2)]">
-                              <span className="font-semibold text-[var(--mk-ink)]">
-                                {notification.user.name}
-                              </span>{" "}
-                              {notification.type} this item
-                            </p>
-                          </div>
-                          <span className={`${tag} ml-2 flex-shrink-0`}>
-                            {calculateTimeAgo(notification.createdAt)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
+                      </span>
+                      <span className={`absolute -bottom-1 -right-1 rounded-[3px] border border-[var(--mk-ink)] p-0.5 ${k.tone}`}>
+                        <Icon className="h-3 w-3" />
+                      </span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13.5px] leading-snug tracking-tight">
+                        <span className="font-semibold">{who}</span> {k.verb(n)}
+                      </span>
+                      {n.card?.title && n.type !== "space_added" && <span className="mt-0.5 block truncate text-[12.5px] text-[var(--mk-ink-2)]">{n.card.title}</span>}
+                      {n.snippet && n.type !== "mentioned" && <span className="mt-0.5 line-clamp-2 block text-[12.5px] italic text-[var(--mk-ink-2)]">“{n.snippet}”</span>}
+                      {n.snippet && n.type === "mentioned" && !n.card?.title && <span className="mt-0.5 line-clamp-2 block text-[12.5px] text-[var(--mk-ink-2)]">{n.snippet}</span>}
+                    </span>
+                    <span className={`${tag} shrink-0`}>{timeAgo(n.createdAt)}</span>
                   </Link>
-                ))}
-              </div>
-
-              {notifications.length === 0 && !isLoading && (
-                <div className="py-8 text-center">
-                  <Bell className="mx-auto mb-3 h-10 w-10 text-[var(--mk-rule)]" />
-                  <p className="text-[14px] font-semibold tracking-tight text-[var(--mk-ink)]">No notifications yet</p>
-                  <p className="mt-1 text-[12.5px] tracking-tight text-[var(--mk-ink-2)]">
-                    You'll see updates here when they arrive
-                  </p>
+                );
+              })}
+              {more && (
+                <div className="p-3 text-center">
+                  <button onClick={loadMore} disabled={loadingMore} className={`${btn.plain} px-3 py-1.5 text-[13px]`}>
+                    {loadingMore ? "Loading…" : "Older updates"}
+                  </button>
                 </div>
               )}
-            </div>
+            </>
           )}
         </div>
-
-        {/* Footer */}
-        {notifications.length > 0 && (
-          <div className="border-t border-[var(--mk-ink)] p-3">
-            <button className={`${btn.plain} w-full px-4 py-2 text-[13.5px]`}>
-              View All Notifications
-            </button>
-          </div>
-        )}
       </Window>
     </div>
   );

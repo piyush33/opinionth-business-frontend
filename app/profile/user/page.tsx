@@ -23,7 +23,6 @@ import SettingsPopup from "@/components/popups/settings-popup";
 import NotificationsPopup from "@/components/popups/notifications-popup";
 import PeopleModal from "@/components/people/PeopleModal";
 import { follow, unfollow } from "@/lib/follow";
-import ChatInterface from "@/components/popups/chat-interface";
 import axios from "axios";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
@@ -347,55 +346,6 @@ export default function ProfileUserPage() {
         onSettings={() => setIsSettingsPopupOpen(true)}
       />
 
-      {/* Chat Interface Modal */}
-      {showChatInterface && (
-        <div className="fixed inset-0 z-50 overflow-hidden">
-          <div
-            className="absolute inset-0 bg-[var(--mk-ink)]/40"
-            onClick={() => setShowChatInterface(false)}
-          ></div>
-
-          <Window
-            title={`chat://${profileUser.username}`}
-            className="absolute right-4 top-20 h-[600px] w-[calc(100%-2rem)] max-w-md"
-          >
-            {/* Chat Header */}
-            <div className="flex h-[56px] items-center gap-3 border-b border-[var(--mk-ink)] px-3">
-              <button
-                onClick={() => setShowChatInterface(false)}
-                aria-label="Close chat"
-                className={`${iconBtn} h-8 w-8`}
-              >
-                <X className="w-4 h-4" />
-              </button>
-              {profileUser.image ? (
-                <Image
-                  src={profileUser.image || "/placeholder.svg"}
-                  alt={profileUser.name}
-                  width={32}
-                  height={32}
-                  className="h-8 w-8 rounded-[3px] border border-[var(--mk-ink)] object-cover"
-                />
-              ) : (
-                <div className="flex h-8 w-8 items-center justify-center rounded-[3px] border border-[var(--mk-ink)] bg-[var(--mk-indigo)]">
-                  <span className="text-[13px] font-bold text-white">
-                    {profileUser.name.charAt(0).toUpperCase()}
-                  </span>
-                </div>
-              )}
-              <span className="font-bold tracking-[-0.03em] text-[var(--mk-ink)]">
-                {profileUser.name}
-              </span>
-            </div>
-
-            {/* Chat Interface */}
-            <div className="h-[calc(100%-56px-31px)]">
-              <ChatInterface selectedUser={profileUser} />
-            </div>
-          </Window>
-        </div>
-      )}
-
       {/* Main Content */}
       <main className="pt-34 md:pt-20 px-4 pb-8">
         <div className="max-w-6xl mx-auto">
@@ -642,8 +592,12 @@ export default function ProfileUserPage() {
 
       {/* Popups */}
       <InboxPopup
-        isOpen={isInboxPopupOpen}
-        onClose={() => setIsInboxPopupOpen(false)}
+        isOpen={isInboxPopupOpen || showChatInterface}
+        onClose={() => {
+          setIsInboxPopupOpen(false);
+          setShowChatInterface(false);
+        }}
+        startWith={showChatInterface && profileUser ? { username: profileUser.username, name: profileUser.name ?? null, image: profileUser.image ?? null } : null}
       />
       <SettingsPopup
         isOpen={isSettingsPopupOpen}

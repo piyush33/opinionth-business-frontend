@@ -1171,6 +1171,7 @@ export default function ExplorePage() {
         <NotificationsPopup
           isOpen={isNotificationsPopupOpen}
           onClose={() => setIsNotificationsPopupOpen(false)}
+          onAllRead={() => setUnreadCount(0)}
         />
       </div>
     </div>
