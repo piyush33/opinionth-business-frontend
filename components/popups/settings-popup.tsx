@@ -9,6 +9,7 @@ import {
   Palette,
   LogOut,
   ChevronRight,
+  Sparkles,
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -37,7 +38,11 @@ export default function SettingsPopup({ isOpen, onClose }: SettingsPopupProps) {
     onClose();
   };
 
-  const settingsOptions = [
+  const settingsOptions: { category: string; items: { icon: typeof User; label: string; href: string; live?: boolean }[] }[] = [
+    {
+      category: "Workspace",
+      items: [{ icon: Sparkles, label: "AI usage", href: "/settings/ai-usage", live: true }],
+    },
     {
       category: "Account",
       items: [
@@ -134,7 +139,7 @@ export default function SettingsPopup({ isOpen, onClose }: SettingsPopupProps) {
                     key={index}
                     className="group flex w-full items-center justify-between border-b border-[var(--mk-rule)] px-4 py-2.5 text-left transition-colors hover:bg-[var(--mk-indigo-soft)]"
                     onClick={() => {
-                      console.log(`Navigate to ${option.href}`);
+                      if (option.live) router.push(option.href);
                       onClose();
                     }}
                   >
