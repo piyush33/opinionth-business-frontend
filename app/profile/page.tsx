@@ -523,6 +523,7 @@ export default function ProfilePage() {
               {activeTab === "created" && (
                 <Link
                   href="/create"
+                  onClick={() => localStorage.removeItem("selectedCard")}
                   className={`${btn.primary} px-4 py-2 text-[14px]`}
                 >
                   <span>Create Your First Post</span>

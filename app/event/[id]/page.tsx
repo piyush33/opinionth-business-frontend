@@ -979,6 +979,22 @@ export default function EventPage() {
     router.push("/create");
   };
 
+  // The top bar's Create, on a space: add the card to this space (through
+  // the selected card, or any card in it), not to a new space.
+  const createInSpace = () => {
+    const anchor = (selectedCard && homeFeed.find((c) => c.id === selectedCard.id)) || homeFeed[0];
+    if (!anchor) {
+      localStorage.removeItem("selectedCard");
+      return true;
+    }
+    if (anchor.lock && anchor.username !== user?.username) {
+      toast.error("This space is locked. Only certain users can add cards.");
+      return false;
+    }
+    localStorage.setItem("selectedCard", JSON.stringify(anchor));
+    return true;
+  };
+
   // "Draft this card" from an AI suggestion: open Create prefilled, linked
   // into this space through the hovered card (same as handleCreate).
   const draftFromSuggestion = (cardId: number, s: CardSuggestion, phase?: string) => {
@@ -1394,6 +1410,7 @@ export default function EventPage() {
           onNotifications={() => setIsNotificationsPopupOpen(true)}
           onInbox={() => setIsInboxPopupOpen(true)}
           onSettings={() => setIsSettingsPopupOpen(true)}
+          onCreate={createInSpace}
         />
       </div>
 

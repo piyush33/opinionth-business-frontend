@@ -39,7 +39,7 @@ import {
   slugify,
 } from "@/utils/customCategories";
 import LayerLockModal from "@/components/modals/LayerLockModal";
-import BlockEditor from "@/components/blocks/BlockEditor";
+import BlockEditor, { dragHasFiles, imageFilesOf } from "@/components/blocks/BlockEditor";
 import ComposeAI, { type ComposeDoc, type ComposeFields, type ComposeResult } from "@/components/blocks/ComposeAI";
 import { cleanBlocks, firstImage, newBlock, plainText, type Block } from "@/lib/blocks";
 import {
@@ -919,7 +919,29 @@ export default function CreatePage() {
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* Editor */}
           <Window title={spaceName ? `card://new · ${spaceName}` : "card://new"}>
-            <div className="space-y-6 p-4 md:p-6">
+            <div
+              className="space-y-6 p-4 md:p-6"
+              // Simple body: a pasted or dropped image becomes the card's
+              // image (the hybrid doc handles its own).
+              onPaste={(e) => {
+                if (hybrid) return;
+                const [file] = imageFilesOf(e.clipboardData, true);
+                if (!file) return;
+                e.preventDefault();
+                handleImageUpload(file);
+              }}
+              onDragOver={(e) => {
+                if (hybrid || !dragHasFiles(e)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "copy";
+              }}
+              onDrop={(e) => {
+                if (hybrid || !dragHasFiles(e)) return;
+                e.preventDefault();
+                const [file] = imageFilesOf(e.dataTransfer);
+                if (file) handleImageUpload(file);
+              }}
+            >
               {/* Title + description */}
               <div className="space-y-3">
                 <label className="block">
@@ -1097,7 +1119,7 @@ export default function CreatePage() {
                   <BlockEditor value={blocks} onChange={setBlocks} />
                 ) : (
                   <p className="text-[13px] tracking-tight text-[var(--mk-ink-2)]">
-                    Add text and an image below, or switch to a hybrid doc for text, images, charts and interactive blocks in one plane.
+                    Add text and an image below (or paste or drop an image anywhere on the card), or switch to a hybrid doc for text, images, charts and interactive blocks in one plane.
                     {isArtifactPhase ? " Artifacts work best as hybrid docs." : ""}
                   </p>
                 )}

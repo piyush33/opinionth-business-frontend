@@ -19,6 +19,11 @@ type Props = {
   onSettings?: () => void;
   /** Extra phone-only content under the header (e.g. a category picker). */
   mobileExtra?: React.ReactNode;
+  /**
+   * Called when Create is clicked. A space page uses it to open Create inside
+   * that space; return false to stay put. Without it, Create starts a new space.
+   */
+  onCreate?: () => boolean | void;
 };
 
 const LINKS = [
@@ -55,9 +60,23 @@ function SearchField({ search, className = "" }: { search: NonNullable<Props["se
   );
 }
 
-export default function AppNav({ active = null, search, unreadCount = 0, onNotifications, onInbox, onSettings, mobileExtra }: Props) {
+export default function AppNav({ active = null, search, unreadCount = 0, onNotifications, onInbox, onSettings, mobileExtra, onCreate }: Props) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+
+  // Create joins the space the person is in (onCreate), or starts a new one:
+  // drop any space left over from an earlier, abandoned create.
+  const create = (e: React.MouseEvent) => {
+    if (onCreate) {
+      if (onCreate() === false) e.preventDefault();
+      return;
+    }
+    try {
+      localStorage.removeItem("selectedCard");
+    } catch {
+      /* storage blocked: Create still opens */
+    }
+  };
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -79,6 +98,7 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
               <Link
                 key={l.key}
                 href={l.href}
+                onClick={l.key === "create" ? create : undefined}
                 aria-current={active === l.key ? "page" : undefined}
                 className={`rounded-[4px] px-3 py-1.5 text-[14px] font-semibold tracking-tight transition-colors ${
                   active === l.key ? "bg-[var(--mk-ink)] text-white" : "text-[var(--mk-ink-2)] hover:bg-[var(--mk-indigo-soft)] hover:text-[var(--mk-ink)]"
@@ -152,7 +172,10 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
                 <Link
                   key={l.key}
                   href={l.href}
-                  onClick={() => setOpen(false)}
+                  onClick={(e) => {
+                    if (l.key === "create") create(e);
+                    setOpen(false);
+                  }}
                   className={`flex items-center gap-3 border-b border-[var(--mk-rule)] px-5 py-3.5 text-[15px] font-semibold tracking-tight ${
                     active === l.key ? "bg-[var(--mk-ink)] text-white" : "text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
                   }`}

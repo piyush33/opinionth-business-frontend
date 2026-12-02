@@ -30,6 +30,25 @@ export async function uploadImage(file: File): Promise<string> {
   return res.data.imageUrl as string;
 }
 
+/**
+ * Image files carried by a paste or a drop. A paste that also carries text
+ * (a copy from Word, Docs or a sheet adds a picture of the text) is text.
+ */
+export function imageFilesOf(dt: DataTransfer | null, paste = false): File[] {
+  if (!dt) return [];
+  if (paste && dt.getData("text/plain").trim()) return [];
+  const files = Array.from(dt.files ?? []);
+  if (!files.length)
+    for (const it of Array.from(dt.items ?? [])) {
+      const f = it.kind === "file" ? it.getAsFile() : null;
+      if (f) files.push(f);
+    }
+  return files.filter((f) => f.type.startsWith("image/"));
+}
+
+/** Whether a drag carries files (their types aren't readable until the drop). */
+export const dragHasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+
 const ADDERS: { type: BlockType; label: string; Icon: typeof Type }[] = [
   { type: "text", label: "Text", Icon: Type },
   { type: "image", label: "Image", Icon: ImagePlus },
@@ -43,6 +62,61 @@ const iconBtn =
 
 export default function BlockEditor({ value, onChange }: { value: Block[]; onChange: (b: Block[]) => void }) {
   const [preview, setPreview] = useState(false);
+  // Pasted or dropped images: a local preview per block while it uploads.
+  const [uploading, setUploading] = useState<Record<string, string>>({});
+  const [dropping, setDropping] = useState(false);
+  const [uploadErr, setUploadErr] = useState<string | null>(null);
+  // Uploads finish later, so they apply to the latest blocks, not a stale copy.
+  const latest = useRef(value);
+  useEffect(() => {
+    latest.current = value;
+  }, [value]);
+  const commit = (next: Block[]) => {
+    latest.current = next;
+    onChange(next);
+  };
+
+  /** Upload images into the doc: into an empty image block, else after `after`. */
+  const addImages = (files: File[], target: EventTarget | null) => {
+    if (!files.length) return;
+    setUploadErr(null);
+    const el = target instanceof Element ? target.closest("[data-block-id]") : null;
+    const at = el ? latest.current.findIndex((b) => b.id === el.getAttribute("data-block-id")) : -1;
+    const next = latest.current.slice();
+    const ids: string[] = [];
+    const slot = at >= 0 ? next[at] : undefined;
+    const fill = slot?.type === "image" && !slot.url && !uploading[slot.id] ? slot.id : null;
+    let pos = at >= 0 ? at + 1 : next.length;
+    files.forEach((f, k) => {
+      if (k === 0 && fill) ids.push(fill);
+      else {
+        const b = newBlock("image");
+        next.splice(pos++, 0, b);
+        ids.push(b.id);
+      }
+    });
+    commit(next);
+    const previews = files.map((f) => URL.createObjectURL(f));
+    setUploading((u) => ({ ...u, ...Object.fromEntries(ids.map((id, k) => [id, previews[k]])) }));
+    files.forEach((f, k) => {
+      const id = ids[k];
+      uploadImage(f)
+        .then((url) => commit(latest.current.map((b) => (b.id === id && b.type === "image" ? { ...b, url } : b))))
+        .catch(() => {
+          setUploadErr(`Couldn't upload ${f.name || "an image"}. Try again.`);
+          // Drop the block it made; a block that was already there stays.
+          if (id !== fill) commit(latest.current.filter((b) => b.id !== id || (b.type === "image" && b.url)));
+        })
+        .finally(() => {
+          URL.revokeObjectURL(previews[k]);
+          setUploading((u) => {
+            const rest = { ...u };
+            delete rest[id];
+            return rest;
+          });
+        });
+    });
+  };
   const set = (i: number, b: Block) => onChange(value.map((x, k) => (k === i ? b : x)));
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
@@ -61,7 +135,7 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={tag}>One plane: text, images, charts and interactive blocks</p>
+        <p className={tag}>One plane: text, images, charts and interactive blocks · paste or drop images anywhere</p>
         <button type="button" onClick={() => setPreview((p) => !p)} className={`${btn.plain} ${small}`}>
           {preview ? <PenLine className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           {preview ? "Edit" : "Preview"}
@@ -73,9 +147,34 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
           {value.length ? <BlockView blocks={value} /> : <p className="text-[var(--mk-ink-2)]">Nothing to preview yet.</p>}
         </div>
       ) : (
-        <>
+        <div
+          className={`space-y-3 rounded-[6px] outline-offset-4 ${dropping ? "outline-2 outline-dashed outline-[var(--mk-indigo)]" : ""}`}
+          onPaste={(e) => {
+            const files = imageFilesOf(e.clipboardData, true);
+            if (!files.length) return;
+            e.preventDefault();
+            addImages(files, e.target);
+          }}
+          onDragOver={(e) => {
+            if (!dragHasFiles(e)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
+            setDropping(true);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+          }}
+          onDrop={(e) => {
+            if (!dragHasFiles(e)) return;
+            e.preventDefault();
+            setDropping(false);
+            const files = imageFilesOf(e.dataTransfer);
+            if (files.length) addImages(files, e.target);
+            else setUploadErr("Only images can be dropped into the doc.");
+          }}
+        >
           {value.map((b, i) => (
-            <div key={b.id} className="rounded-[5px] border border-[var(--mk-ink)] bg-white">
+            <div key={b.id} data-block-id={b.id} className="rounded-[5px] border border-[var(--mk-ink)] bg-white">
               <div className="flex items-center gap-1 border-b border-[var(--mk-rule)] px-2 py-1">
                 <span className={`${tag} flex-1 pl-1`}>{ADDERS.find((a) => a.type === b.type)?.label}</span>
                 <button type="button" className={iconBtn} onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">
@@ -90,7 +189,7 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
               </div>
               <div className="p-3">
                 {b.type === "text" && <TextEdit md={b.md} onChange={(md) => set(i, { ...b, md })} />}
-                {b.type === "image" && <ImageEdit block={b} onChange={(nb) => set(i, nb)} />}
+                {b.type === "image" && <ImageEdit block={b} uploading={uploading[b.id]} onChange={(nb) => set(i, nb)} />}
                 {b.type === "chart" && <ChartEdit block={b} onChange={(nb) => set(i, nb)} />}
                 {b.type === "html" && <HtmlEdit block={b} onChange={(nb) => set(i, nb)} />}
               </div>
@@ -104,7 +203,8 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
               </button>
             ))}
           </div>
-        </>
+          {uploadErr && <p className="text-[12px] text-[var(--mk-amber)]">{uploadErr}</p>}
+        </div>
       )}
     </div>
   );
@@ -132,7 +232,7 @@ function TextEdit({ md, onChange }: { md: string; onChange: (s: string) => void 
   );
 }
 
-function ImageEdit({ block, onChange }: { block: ImageBlock; onChange: (b: ImageBlock) => void }) {
+function ImageEdit({ block, uploading, onChange }: { block: ImageBlock; uploading?: string; onChange: (b: ImageBlock) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const pick = async (file?: File | null) => {
@@ -149,13 +249,19 @@ function ImageEdit({ block, onChange }: { block: ImageBlock; onChange: (b: Image
   };
   return (
     <div className="space-y-2">
-      {block.url ? (
+      {uploading && !block.url ? (
+        <div className="relative w-fit">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={uploading} alt="" className="max-h-72 rounded-[4px] border border-[var(--mk-rule)] opacity-60" />
+          <span className={`${tag} absolute left-2 top-2 bg-white px-1.5 py-0.5`}>Uploading…</span>
+        </div>
+      ) : block.url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={block.url} alt={block.caption || ""} className="max-h-72 rounded-[4px] border border-[var(--mk-rule)]" />
       ) : (
         <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[4px] border border-dashed border-[#b6b8c2] bg-[var(--mk-paper)] px-4 py-6 text-[13px] text-[var(--mk-ink-2)] hover:border-[var(--mk-indigo)]">
           <ImagePlus className="h-5 w-5" />
-          {busy ? "Uploading…" : "Choose an image"}
+          {busy ? "Uploading…" : "Choose, paste or drop an image"}
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
         </label>
       )}
