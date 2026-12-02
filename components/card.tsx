@@ -210,6 +210,10 @@ export default function Card({
       on ? "bg-[var(--mk-ink)] text-white" : "bg-white text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
     }`;
 
+  // A badged card (e.g. a search's card-number match) is drawn in indigo,
+  // and keeps the hover stack that selected cards give up.
+  const ink = badge ? "var(--mk-indigo)" : "var(--mk-ink)";
+
   return (
     <div
       className="group relative mb-2 max-w-full cursor-pointer"
@@ -222,8 +226,9 @@ export default function Card({
           <div
             key={sh.at}
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-[5px] border border-[var(--mk-paper)] bg-[var(--mk-ink)] ease-out motion-reduce:transition-none"
+            className="pointer-events-none absolute inset-0 rounded-[5px] border border-[var(--mk-paper)] ease-out motion-reduce:transition-none"
             style={{
+              backgroundColor: ink,
               zIndex: sh.z,
               transitionProperty: "transform, opacity",
               transitionDuration: `${sh.ms}ms`,
@@ -239,13 +244,12 @@ export default function Card({
         } ${
           selected
             ? "border-[var(--mk-indigo)] shadow-[4px_4px_0_var(--mk-indigo)] -translate-x-0.5 -translate-y-0.5"
-            : `border-[var(--mk-ink)] ${
-                isHovered && !showActions
-                  ? "shadow-[0_0_0_var(--mk-ink)]"
-                  : "shadow-[2px_2px_0_var(--mk-ink)]"
-              }`
+            : isHovered && !showActions
+              ? "shadow-[0_0_0_var(--mk-ink)]"
+              : "shadow-[2px_2px_0_var(--card-ink)]"
         }`}
         style={{
+          ...(!selected ? ({ borderColor: ink, "--card-ink": ink } as React.CSSProperties) : {}),
           transitionDuration: `${CARD_LIFT.ms}ms`,
           ...(!selected && isHovered && !showActions
             ? { transform: `translate(${CARD_LIFT.px}px, ${CARD_LIFT.px}px)` }
@@ -286,7 +290,7 @@ export default function Card({
 
           <h3
             className={`text-[1.05rem] font-bold leading-[1.22] tracking-[-0.03em] transition-colors sm:text-[1.14rem] ${
-              isHovered || selected ? "text-[var(--mk-indigo)]" : "text-[var(--mk-ink)]"
+              isHovered || selected || badge ? "text-[var(--mk-indigo)]" : "text-[var(--mk-ink)]"
             }`}
           >
             {parseAndRenderText(title, onUserTagClick, onCardTagClick)}

@@ -144,7 +144,6 @@ function SearchPage() {
       cardData={c}
       phaseId={c.phase ?? undefined}
       edited={!!c.editedAt}
-      selected={!!badge}
       badge={badge}
       onClick={() => openCard(c)}
       onUserTagClick={openPerson}
