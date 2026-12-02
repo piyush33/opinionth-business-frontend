@@ -21,7 +21,30 @@ import {
   type ImageBlock,
 } from "@/lib/blocks";
 
+// The same picture pasted twice (say into the AI chat, then into the doc)
+// uploads once, so it has one link and the doc can tell it's already there.
+const uploaded = new Map<string, Promise<string>>();
+const hashOf = async (file: File) => {
+  try {
+    const d = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    return Array.from(new Uint8Array(d), (x) => x.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null; // no WebCrypto (plain http on a LAN address): just upload
+  }
+};
+
 export async function uploadImage(file: File): Promise<string> {
+  const key = await hashOf(file);
+  if (!key) return upload(file);
+  const hit = uploaded.get(key);
+  if (hit) return hit;
+  const p = upload(file);
+  uploaded.set(key, p);
+  p.catch(() => uploaded.delete(key));
+  return p;
+}
+
+async function upload(file: File): Promise<string> {
   const form = new FormData();
   form.append("file", file);
   const res = await axios.post("https://d3kv9nj5wp3sq6.cloudfront.net/uploads/feed-item", form, {
@@ -101,7 +124,15 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
     files.forEach((f, k) => {
       const id = ids[k];
       uploadImage(f)
-        .then((url) => commit(latest.current.map((b) => (b.id === id && b.type === "image" ? { ...b, url } : b))))
+        .then((url) => {
+          // Already in the doc (pasted before, or placed by the AI): don't add it again.
+          if (latest.current.some((b) => b.id !== id && b.type === "image" && b.url === url)) {
+            setUploadErr("That image is already in the doc.");
+            commit(id === fill ? latest.current : latest.current.filter((b) => b.id !== id));
+            return;
+          }
+          commit(latest.current.map((b) => (b.id === id && b.type === "image" ? { ...b, url } : b)));
+        })
         .catch(() => {
           setUploadErr(`Couldn't upload ${f.name || "an image"}. Try again.`);
           // Drop the block it made; a block that was already there stays.
