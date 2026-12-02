@@ -7,7 +7,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpRight, Hash, Layers } from "lucide-react";
-import AppNav from "@/components/app/AppNav";
+import StandardNav from "@/components/app/StandardNav";
 import Card from "@/components/card";
 import MasonryGrid from "@/components/masonry-grid";
 import { PixelLabel, tag } from "@/components/app/ui";
@@ -154,7 +154,7 @@ function SearchPage() {
 
   return (
     <div className="min-h-screen bg-[var(--mk-paper)]">
-      <AppNav active={null} globalSearch={false} search={{ value: q, onChange: setQ, placeholder: "Search everything…" }} />
+      <StandardNav active={null} globalSearch={false} search={{ value: q, onChange: setQ, placeholder: "Search everything…" }} />
       <main className="pt-[7.25rem] md:pt-16">
         <div className="mk-grid border-b border-[var(--mk-ink)] px-4 pb-6 pt-7 md:px-10">
           <PixelLabel>Search</PixelLabel>

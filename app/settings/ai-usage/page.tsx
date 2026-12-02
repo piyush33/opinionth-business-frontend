@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
-import AppNav from "@/components/app/AppNav";
+import StandardNav from "@/components/app/StandardNav";
 import MonthPicker from "@/components/ai/MonthPicker";
 import { PixelLabel, Window, tag } from "@/components/app/ui";
 import { featureLabel, money, monthName, orgUsage, thisMonth, UsageError, type OrgUsage, type UsageRow } from "@/lib/ai/usage";
@@ -85,7 +85,7 @@ export default function AiUsagePage() {
 
   return (
     <div className="min-h-screen bg-[var(--mk-paper)]">
-      <AppNav active={null} />
+      <StandardNav active={null} />
       <main className="pt-16">
         <div className="mk-grid border-b border-[var(--mk-ink)]">
           <div className="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-4 px-4 py-8">
