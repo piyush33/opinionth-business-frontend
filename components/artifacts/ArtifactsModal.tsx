@@ -4,12 +4,13 @@
 // phase), each with export and an opt-in public link, plus two ways to make
 // a new one: write it by hand, or have the AI draft it from the space's cards
 // for a person to edit and post.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FileText, PenLine, Sparkles, X } from "lucide-react";
 import BlockView from "@/components/blocks/BlockView";
 import { ExportMenu, ShareControl } from "@/components/artifacts/ArtifactActions";
 import { btn, field, tag } from "@/components/app/ui";
 import { askAI } from "@/lib/ai/think";
+import AiWorking from "@/components/ai/AiWorking";
 import { blocksOf, type Block } from "@/lib/blocks";
 import type { SummaryCardInput } from "@/components/modals/SpaceSummaryModal";
 
@@ -69,6 +70,8 @@ export default function ArtifactsModal({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [draft, setDraft] = useState<ArtifactDraft | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), []);
 
   useEffect(() => {
     if (!open) return;
@@ -89,8 +92,10 @@ export default function ArtifactsModal({
     setErr(null);
     setDraft(null);
     try {
-      setDraft(await askAI<ArtifactDraft>("artifact-draft", { layerId, category, topic, cards, brief: brief.trim(), images }));
+      abort.current = new AbortController();
+      setDraft(await askAI<ArtifactDraft>("artifact-draft", { layerId, category, topic, cards, brief: brief.trim(), images }, abort.current.signal));
     } catch (e) {
+      if ((e as { name?: string })?.name === "AbortError") return;
       setErr(e instanceof Error ? e.message : "Couldn't draft an artifact.");
     } finally {
       setBusy(false);
@@ -200,11 +205,19 @@ export default function ArtifactsModal({
             </p>
 
             {busy && (
-              <div className="space-y-2 rounded-[5px] border border-[var(--mk-rule)] p-4">
-                {[90, 70, 82, 55].map((w) => (
-                  <div key={w} className="h-3 animate-pulse rounded bg-[var(--mk-rule)]" style={{ width: `${w}%` }} />
-                ))}
-              </div>
+              <AiWorking
+                ghost
+                onStop={() => abort.current?.abort()}
+                stages={[
+                  { label: `Reading ${cards.length} card${cards.length === 1 ? "" : "s"} in the space`, secs: 3 },
+                  { label: "Finding the thread", secs: 4 },
+                  { label: "Outlining the sections", secs: 4 },
+                  { label: "Writing, and citing the cards", secs: 8 },
+                  { label: "Charting the numbers it found", secs: 5 },
+                  { label: "Putting the draft together", secs: 0 },
+                ]}
+                note="Nothing is posted: you'll edit the draft before it goes up."
+              />
             )}
 
             {draft && !busy && (

@@ -11,6 +11,7 @@ import { btn, field, tag } from "@/components/app/ui";
 import { askAI, type ChatMsg } from "@/lib/ai/think";
 import type { Block } from "@/lib/blocks";
 import { dragHasFiles, imageFilesOf, uploadImage } from "@/components/blocks/BlockEditor";
+import AiWorking, { type AiStage } from "@/components/ai/AiWorking";
 
 export type ComposeDoc = {
   title: string;
@@ -31,6 +32,22 @@ type Attachment = { key: string; preview: string; url?: string };
 // as links in the message text.
 const withImages = (t: Turn) =>
   t.images?.length ? `${t.text}\n\nImages I attached (place them in the doc where they fit): ${t.images.join(" ")}` : t.text;
+
+// Roughly what the AI goes through, so the wait reads as progress.
+const wantsImage = (s: string) => /\b(image|images|picture|illustration|cover|photo|visual|drawing)\b/i.test(s);
+const chatStages = (ask: string, attached: number): AiStage[] => [
+  { label: "Reading your doc", secs: 2 },
+  { label: "Thinking it through", secs: 4 },
+  { label: "Writing the blocks", secs: 7 },
+  ...(attached ? [{ label: `Placing your image${attached > 1 ? "s" : ""}`, secs: 3 }] : []),
+  ...(wantsImage(ask) && !attached ? [{ label: "Painting the image", secs: 12 }] : []),
+  { label: "Laying it out", secs: 0 },
+];
+const FILL_STAGES: AiStage[] = [
+  { label: "Reading your doc", secs: 2 },
+  { label: "Naming the card", secs: 3 },
+  { label: "Choosing the phase and roles", secs: 0 },
+];
 
 const QUICK: { label: string; ask: string; Icon: typeof Wand2 }[] = [
   { label: "Format the doc", ask: "Format the doc: clear headings, lists and paragraphs. Keep my wording.", Icon: Wand2 },
@@ -65,6 +82,7 @@ export default function ComposeAI({
   const [err, setErr] = useState<string | null>(null);
   const [attached, setAttached] = useState<Attachment[]>([]);
   const [dropping, setDropping] = useState(false);
+  const [stages, setStages] = useState<AiStage[]>(FILL_STAGES);
   const abort = useRef<AbortController | null>(null);
   const end = useRef<HTMLDivElement>(null);
 
@@ -125,6 +143,7 @@ export default function ComposeAI({
     attached.forEach((a) => URL.revokeObjectURL(a.preview));
     setAttached([]);
     setErr(null);
+    setStages(chatStages(ask, images.length));
     setBusy("chat");
     abort.current = new AbortController();
     try {
@@ -135,7 +154,10 @@ export default function ComposeAI({
       );
       finish(r, base, "Done.");
     } catch (e) {
-      if ((e as { name?: string })?.name === "AbortError") return;
+      if ((e as { name?: string })?.name === "AbortError") {
+        setTurns([...base, { role: "ai", text: "Stopped. Nothing in the doc changed." }]);
+        return;
+      }
       setErr(e instanceof Error ? e.message : "The AI request failed.");
     } finally {
       setBusy(null);
@@ -145,6 +167,7 @@ export default function ComposeAI({
   const fill = async () => {
     if (busy) return;
     setErr(null);
+    setStages(FILL_STAGES);
     setBusy("fill");
     abort.current = new AbortController();
     try {
@@ -235,13 +258,13 @@ export default function ComposeAI({
             </div>
           ),
         )}
-        {busy === "chat" && (
-          <div className="space-y-1.5" aria-live="polite">
-            <span className={tag}>Working on the doc… images take a little longer</span>
-            {[80, 60].map((w) => (
-              <div key={w} className="h-2.5 animate-pulse rounded bg-[var(--mk-rule)]" style={{ width: `${w}%` }} />
-            ))}
-          </div>
+        {busy && (
+          <AiWorking
+            stages={stages}
+            onStop={() => abort.current?.abort()}
+            ghost={busy === "chat"}
+            note={busy === "chat" ? "You can keep editing the doc meanwhile; the AI's change can be undone." : undefined}
+          />
         )}
         {err && <p className="text-[12.5px] text-[var(--mk-amber)]">{err}</p>}
         <div ref={end} />
