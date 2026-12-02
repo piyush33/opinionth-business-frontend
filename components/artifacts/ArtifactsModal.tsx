@@ -206,7 +206,6 @@ export default function ArtifactsModal({
 
             {busy && (
               <AiWorking
-                ghost
                 onStop={() => abort.current?.abort()}
                 stages={[
                   { label: `Reading ${cards.length} card${cards.length === 1 ? "" : "s"} in the space`, secs: 3 },

@@ -1,35 +1,19 @@
 "use client";
 
-// What a person sees while the AI works: a small pixel sweep, the step it is
-// likely on, a segmented track, a timer and Stop. Steps advance on a clock
+// What a person sees while the AI works: the step it is likely on, a
+// segmented track, a timer and Stop. Steps advance on a clock
 // and the last one holds until the answer arrives, so nothing claims to be
 // done before it is.
 import { useEffect, useState } from "react";
 
 export type AiStage = { label: string; /** Seconds before moving on. */ secs: number };
 
-const COLS = 4;
-const ROWS = 2;
-
-function PixelSweep() {
-  return (
-    <span className="grid shrink-0 gap-[2px]" style={{ gridTemplateColumns: `repeat(${COLS}, 4px)` }} aria-hidden>
-      {Array.from({ length: COLS * ROWS }, (_, i) => (
-        <span key={i} className="ai-px h-[4px] w-[4px]" style={{ animationDelay: `${((i % COLS) + Math.floor(i / COLS)) * 110}ms` }} />
-      ))}
-    </span>
-  );
-}
-
 export default function AiWorking({
   stages,
   onStop,
-  ghost = false,
 }: {
   stages: AiStage[];
   onStop?: () => void;
-  /** A few faint lines under it, for work that writes a doc. */
-  ghost?: boolean;
 }) {
   const [secs, setSecs] = useState(0);
   useEffect(() => {
@@ -48,7 +32,6 @@ export default function AiWorking({
   return (
     <div className="ai-fade-in py-1" role="status" aria-live="polite">
       <div className="flex items-center gap-2.5">
-        <PixelSweep />
         <span key={at} className="ai-fade-in min-w-0 flex-1 truncate text-[13px] font-medium tracking-tight">
           {stages[at]?.label}
         </span>
@@ -67,13 +50,6 @@ export default function AiWorking({
           />
         ))}
       </div>
-      {ghost && (
-        <div className="mt-3 space-y-2" aria-hidden>
-          {[88, 72, 80].map((w, i) => (
-            <div key={w} className="ai-scan h-2 rounded-[2px] bg-[var(--mk-rule)]/70" style={{ width: `${w}%`, animationDelay: `${i * 150}ms` }} />
-          ))}
-        </div>
-      )}
     </div>
   );
 }

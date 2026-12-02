@@ -262,7 +262,6 @@ export default function ComposeAI({
           <AiWorking
             stages={stages}
             onStop={() => abort.current?.abort()}
-            ghost={busy === "chat"}
           />
         )}
         {err && <p className="text-[12.5px] text-[var(--mk-amber)]">{err}</p>}
