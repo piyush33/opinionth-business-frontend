@@ -10,6 +10,7 @@ import {
   Share,
   ExternalLink,
   Layers,
+  Hash,
 } from "lucide-react";
 import { getPhaseById, getRoleTypeById } from "@/lib/phases";
 
@@ -47,6 +48,8 @@ interface CardProps {
   edited?: boolean;
   /** Search: an excerpt with matches in «…», shown in place of the body. */
   snippet?: string | null;
+  /** A strip across the top, e.g. "#36 · card number" for an exact match. */
+  badge?: string;
 }
 
 // Hover stack: the card rises out of a pile toward the viewer. The deepest
@@ -91,6 +94,7 @@ export default function Card({
   feed,
   edited,
   snippet,
+  badge,
 }: CardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [showReferences, setShowReferences] = useState(false);
@@ -248,6 +252,12 @@ export default function Card({
             : {}),
         }}
       >
+        {badge && (
+          <div className="flex items-center gap-1.5 bg-[var(--mk-indigo)] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-white sm:px-5">
+            <Hash className="h-3 w-3" aria-hidden />
+            {badge}
+          </div>
+        )}
         <div className="px-4 pb-4 pt-4 sm:px-5 sm:pt-5">
           {(kicker.length > 0 || weblink) && (
             <div className="mb-3 flex items-start gap-3">

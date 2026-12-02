@@ -6,7 +6,7 @@
 // shows the excerpt that matched, with the words highlighted.
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight, Layers } from "lucide-react";
+import { ArrowUpRight, Hash, Layers } from "lucide-react";
 import AppNav from "@/components/app/AppNav";
 import Card from "@/components/card";
 import MasonryGrid from "@/components/masonry-grid";
@@ -131,9 +131,27 @@ function SearchPage() {
     }
   };
 
-  const cards = res ? [...(res.card ? [res.card] : []), ...res.cards] : [];
-  const count = res ? res.total + (res.card ? 1 : 0) : 0;
-  const nothing = res && !cards.length && !res.spaces.length;
+  const nothing = res && !res.card && !res.cards.length && !res.spaces.length;
+
+  const renderCard = (c: SearchCard, badge?: string) => (
+    <Card
+      key={c.id}
+      user={c.username}
+      title={c.title ?? "Untitled card"}
+      description={c.description ?? ""}
+      snippet={c.snippet}
+      image={c.image}
+      cardData={c}
+      phaseId={c.phase ?? undefined}
+      edited={!!c.editedAt}
+      selected={!!badge}
+      badge={badge}
+      onClick={() => openCard(c)}
+      onUserTagClick={openPerson}
+      onCardTagClick={(id) => router.push(`/event/${id}`)}
+      space={c.layerId != null ? spaceLabel(c.topic, c.title ?? undefined, () => openSpace(c.layerId!, c.id)) : undefined}
+    />
+  );
 
   return (
     <div className="min-h-screen bg-[var(--mk-paper)]">
@@ -151,7 +169,7 @@ function SearchPage() {
               : loading && !res
                 ? "Searching…"
                 : res
-                  ? `${count} card${count === 1 ? "" : "s"}${res.spaces.length ? ` · ${res.spaces.length} space${res.spaces.length === 1 ? "" : "s"}` : ""}${res.card ? ` · card No. ${res.card.id} first` : ""}`
+                  ? `${res.card ? `Card #${res.card.id}` : ""}${res.card && (res.total || res.spaces.length) ? " · " : ""}${res.total || !res.card ? `${res.total} ${res.card ? "other " : ""}match${res.total === 1 ? "" : "es"}` : ""}${res.spaces.length ? ` · ${res.spaces.length} space${res.spaces.length === 1 ? "" : "s"}` : ""}`
                   : ""}
           </p>
         </div>
@@ -178,6 +196,19 @@ function SearchPage() {
 
           {err && <p className="text-[13.5px] text-[var(--mk-amber)]">{err}</p>}
 
+          {query && res?.card && (
+            <section aria-label={`Card #${res.card.id}`}>
+              <div className="mb-4 flex items-baseline gap-3 border-b border-[var(--mk-indigo)] pb-2">
+                <h2 className="flex items-center gap-1 text-[15px] font-bold tracking-tight text-[var(--mk-indigo)]">
+                  <Hash className="h-4 w-4" aria-hidden />
+                  {res.card.id}
+                </h2>
+                <span className="text-[13px] text-[var(--mk-ink-2)]">The card with this number</span>
+              </div>
+              <MasonryGrid>{[renderCard(res.card, `Card #${res.card.id}`)]}</MasonryGrid>
+            </section>
+          )}
+
           {query && res && res.spaces.length > 0 && (
             <section aria-label="Spaces">
               <div className="mb-3 flex items-baseline gap-3 border-b border-[var(--mk-ink)] pb-2">
@@ -192,33 +223,15 @@ function SearchPage() {
             </section>
           )}
 
-          {query && cards.length > 0 && (
+          {query && res && res.cards.length > 0 && (
             <section aria-label="Cards">
               <div className="mb-4 flex items-baseline gap-3 border-b border-[var(--mk-ink)] pb-2">
-                <h2 className="text-[15px] font-bold tracking-tight">Cards</h2>
-                <span className="tabular-nums text-[13px] text-[var(--mk-ink-2)]">{count}</span>
+                <h2 className="text-[15px] font-bold tracking-tight">{res.card ? "Other matches" : "Cards"}</h2>
+                <span className="tabular-nums text-[13px] text-[var(--mk-ink-2)]">{res.total}</span>
               </div>
-              <MasonryGrid>
-                {cards.map((c) => (
-                  <Card
-                    key={c.id}
-                    user={c.username}
-                    title={c.title ?? "Untitled card"}
-                    description={c.description ?? ""}
-                    snippet={c.snippet}
-                    image={c.image}
-                    cardData={c}
-                    phaseId={c.phase ?? undefined}
-                    edited={!!c.editedAt}
-                    onClick={() => openCard(c)}
-                    onUserTagClick={openPerson}
-                    onCardTagClick={(id) => router.push(`/event/${id}`)}
-                    space={c.layerId != null ? spaceLabel(c.topic, c.title ?? undefined, () => openSpace(c.layerId!, c.id)) : undefined}
-                  />
-                ))}
-              </MasonryGrid>
-              {res && res.total > res.cards.length && (
-                <p className="mt-6 text-[12.5px] text-[var(--mk-ink-2)]">Showing the best {cards.length} of {count}. Add a word to narrow it down.</p>
+              <MasonryGrid>{res.cards.map((c) => renderCard(c))}</MasonryGrid>
+              {res.total > res.cards.length && (
+                <p className="mt-6 text-[12.5px] text-[var(--mk-ink-2)]">Showing the best {res.cards.length} of {res.total}. Add a word to narrow it down.</p>
               )}
             </section>
           )}
