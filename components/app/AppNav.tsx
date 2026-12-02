@@ -49,19 +49,53 @@ export function Wordmark({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function SearchField({ search, className = "" }: { search: NonNullable<Props["search"]>; className?: string }) {
+/**
+ * A page's own search (it filters what the page shows as you type), with a
+ * way out to search everything: a row under the field while typing, and
+ * Enter opens the search page with the same words.
+ */
+function SearchField({ search, className = "", everything = true }: { search: NonNullable<Props["search"]>; className?: string; everything?: boolean }) {
+  const router = useRouter();
+  const [focused, setFocused] = useState(false);
+  const q = search.value.trim();
+  const goEverywhere = () => router.push(`/search?q=${encodeURIComponent(q)}`);
   return (
-    <label className={`relative block ${className}`}>
-      <span className="sr-only">Search</span>
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mk-ink-2)]" />
-      <input
-        type="text"
-        value={search.value}
-        onChange={(e) => search.onChange(e.target.value)}
-        placeholder={search.placeholder ?? "Search whiteboards, people, topics…"}
-        className="w-full rounded-[4px] border border-[var(--mk-ink)] bg-white py-2 pl-9 pr-3 text-[14px] tracking-tight text-[var(--mk-ink)] placeholder:text-[#8a8ea0] transition-shadow focus:outline-none focus:shadow-[3px_3px_0_var(--mk-indigo)]"
-      />
-    </label>
+    <div className={`relative ${className}`}>
+      <label className="relative block">
+        <span className="sr-only">Search</span>
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mk-ink-2)]" />
+        <input
+          type="text"
+          value={search.value}
+          onChange={(e) => search.onChange(e.target.value)}
+          onFocus={() => setFocused(true)}
+          // Let a click on the row below land before it disappears.
+          onBlur={() => setTimeout(() => setFocused(false), 150)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && everything && q) {
+              e.preventDefault();
+              goEverywhere();
+            }
+          }}
+          placeholder={search.placeholder ?? "Search whiteboards, people, topics…"}
+          className="w-full rounded-[4px] border border-[var(--mk-ink)] bg-white py-2 pl-9 pr-3 text-[14px] tracking-tight text-[var(--mk-ink)] placeholder:text-[#8a8ea0] transition-shadow focus:outline-none focus:shadow-[3px_3px_0_var(--mk-indigo)]"
+        />
+      </label>
+      {everything && focused && q && (
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={goEverywhere}
+          className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 flex items-center gap-2 rounded-[4px] border border-[var(--mk-ink)] bg-white px-3 py-2.5 text-left text-[13.5px] tracking-tight shadow-[3px_3px_0_var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
+        >
+          <Search className="h-4 w-4 shrink-0 text-[var(--mk-indigo)]" />
+          <span className="min-w-0 flex-1 truncate">
+            Search everything for <span className="font-semibold">“{q}”</span>
+          </span>
+          <kbd className="shrink-0 rounded-[3px] border border-[var(--mk-rule)] px-1.5 text-[11px] text-[#8a8ea0]">Enter</kbd>
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -155,7 +189,7 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
             ))}
           </div>
           <div className="mx-auto w-full max-w-md flex-1">
-            {search ? <SearchField search={search} /> : globalSearch && <GlobalSearchField />}
+            {search ? <SearchField search={search} everything={globalSearch} /> : globalSearch && <GlobalSearchField />}
           </div>
           <div className="flex items-center gap-1">
             {search && globalSearch && (
@@ -210,7 +244,7 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
               </button>
             </div>
           </div>
-          {search && <SearchField search={search} />}
+          {search && <SearchField search={search} everything={globalSearch} />}
           {mobileExtra}
         </div>
       </header>
