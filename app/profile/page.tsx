@@ -19,8 +19,7 @@ import MasonryGrid from "@/components/masonry-grid";
 import InboxPopup from "@/components/popups/inbox-popup";
 import SettingsPopup from "@/components/popups/settings-popup";
 import NotificationsPopup from "@/components/popups/notifications-popup";
-import FollowersModal from "@/components/modals/followers-modal";
-import FollowingModal from "@/components/modals/following-modal";
+import PeopleModal from "@/components/people/PeopleModal";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
 import ProfileActions, { ProfileAbout } from "@/components/profile/ProfileActions";
@@ -41,14 +40,6 @@ interface CardItem {
   reposted?: boolean;
 }
 
-interface ProfileStats {
-  totalPosts: number;
-  totalLikes: number;
-  totalViews: number;
-  totalReposts: number;
-  totalSaves: number;
-  engagementRate: number;
-}
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -62,16 +53,8 @@ export default function ProfilePage() {
   const [likedPosts, setLikedPosts] = useState<CardItem[]>([]);
   const [savedPosts, setSavedPosts] = useState<CardItem[]>([]);
   const [repostedPosts, setRepostedPosts] = useState<CardItem[]>([]);
-  const [followers, setFollowers] = useState<any[]>([]);
-  const [following, setFollowing] = useState<any[]>([]);
-  const [profileStats, setProfileStats] = useState<ProfileStats>({
-    totalPosts: 0,
-    totalLikes: 0,
-    totalViews: 0,
-    totalReposts: 0,
-    totalSaves: 0,
-    engagementRate: 0,
-  });
+  // Your follow counts and activity (from the profile endpoint).
+  const [mine, setMine] = useState<{ followers?: number; following?: number; posts?: number; likesReceived?: number; commentsReceived?: number }>({});
 
   // Modal states
   const [showFollowersModal, setShowFollowersModal] = useState(false);
@@ -178,14 +161,8 @@ export default function ProfilePage() {
             `/nest-api/orgs/${orgId}/profilefeed/${user.username}/reposted`,
             { headers }
           ),
-          fetch(
-            `/nest-api/orgs/${orgId}/profileusers/${user.username}/followers`,
-            { headers }
-          ),
-          fetch(
-            `/nest-api/orgs/${orgId}/profileusers/${user.username}/following`,
-            { headers }
-          ),
+          // Your counts and real activity numbers.
+          fetch(`/nest-api/orgs/${orgId}/profileusers/${encodeURIComponent(user.username)}`, { headers }),
         ];
 
         const responses = await Promise.all(requests);
@@ -202,7 +179,7 @@ export default function ProfilePage() {
           throw new Error(`HTTP error! status: ${bad.status}`);
         }
 
-        const [created, liked, saved, reposted, followersData, followingData] =
+        const [created, liked, saved, reposted, me] =
           await Promise.all(responses.map((r) => r.json()));
 
         setCreatedPosts(created);
@@ -211,28 +188,8 @@ export default function ProfilePage() {
         setRepostedPosts(
           reposted.map((item: any) => ({ ...item, reposted: true }))
         );
-        setFollowers(followersData);
-        setFollowing(followingData);
+        setMine(me);
 
-        // Stats (demo calc)
-        const totalPosts = created.length;
-        const totalLikes = Math.floor(Math.random() * 1000) + 100;
-        const totalViews = Math.floor(Math.random() * 5000) + 500;
-        const totalReposts = reposted.length;
-        const totalSaves = saved.length;
-        const engagementRate =
-          totalPosts > 0
-            ? ((totalLikes + totalReposts + totalSaves) / totalPosts) * 10
-            : 0;
-
-        setProfileStats({
-          totalPosts,
-          totalLikes,
-          totalViews,
-          totalReposts,
-          totalSaves,
-          engagementRate: Math.min(engagementRate, 100),
-        });
       } catch (error) {
         console.error("Error fetching profile data:", error);
       } finally {
@@ -278,6 +235,21 @@ export default function ProfilePage() {
       console.error("Could not find matching homefeed item", error);
       toast.error("Couldn't open this card. It may have been removed.");
     }
+  };
+
+  const refreshCounts = async () => {
+    const orgId = getActiveOrgId();
+    if (!user || !orgId) return;
+    const r = await fetch(`/nest-api/orgs/${orgId}/profileusers/${encodeURIComponent(user.username)}`);
+    if (r.ok) setMine(await r.json());
+  };
+
+  const openPerson = (username: string) => {
+    setShowFollowersModal(false);
+    setShowFollowingModal(false);
+    if (username === user?.username) return;
+    localStorage.setItem("profileUsername", username);
+    router.push(`/profile/user?u=${encodeURIComponent(username)}`);
   };
 
   const handleEditProfile = () => {
@@ -394,7 +366,7 @@ export default function ProfilePage() {
                 <div className="grid grid-cols-2 border-l border-t border-[var(--mk-ink)] bg-white sm:grid-cols-5">
                   <div className={statCell}>
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-ink)]">
-                      {profileStats.totalPosts}
+                      {mine.posts ?? createdPosts.length}
                     </span>
                     <span className={`${tag} mt-1 block`}>Posts</span>
                   </div>
@@ -403,7 +375,7 @@ export default function ProfilePage() {
                     className={`${statCell} transition-colors hover:bg-[var(--mk-indigo-soft)]`}
                   >
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-indigo)]">
-                      {followers.length}
+                      {mine.followers ?? 0}
                     </span>
                     <span className={`${tag} mt-1 block`}>Followers</span>
                   </button>
@@ -412,21 +384,21 @@ export default function ProfilePage() {
                     className={`${statCell} transition-colors hover:bg-[var(--mk-indigo-soft)]`}
                   >
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-indigo)]">
-                      {following.length}
+                      {mine.following ?? 0}
                     </span>
                     <span className={`${tag} mt-1 block`}>Following</span>
                   </button>
                   <div className={statCell}>
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-ink)]">
-                      {profileStats.totalViews}
+                      {mine.likesReceived ?? 0}
                     </span>
-                    <span className={`${tag} mt-1 block`}>Views</span>
+                    <span className={`${tag} mt-1 block`}>Likes received</span>
                   </div>
                   <div className={`${statCell} col-span-2 sm:col-span-1`}>
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-cyan-deep)]">
-                      {profileStats.engagementRate.toFixed(1)}%
+                      {mine.commentsReceived ?? 0}
                     </span>
-                    <span className={`${tag} mt-1 block`}>Engagement</span>
+                    <span className={`${tag} mt-1 block`}>Comments received</span>
                   </div>
                 </div>
               </div>
@@ -545,18 +517,24 @@ export default function ProfilePage() {
         onClose={() => setIsNotificationsPopupOpen(false)}
         onAllRead={() => setUnreadCount(0)}
       />
-      {/* Followers/Following Modals */}
-      <FollowersModal
-        isOpen={showFollowersModal}
+      {/* Followers / Following (yours: remove followers, unfollow) */}
+      <PeopleModal
+        open={showFollowersModal}
         onClose={() => setShowFollowersModal(false)}
         username={user.username}
-        isOwnProfile={true}
+        which="followers"
+        own
+        onOpenProfile={openPerson}
+        onChange={refreshCounts}
       />
-      <FollowingModal
-        isOpen={showFollowingModal}
+      <PeopleModal
+        open={showFollowingModal}
         onClose={() => setShowFollowingModal(false)}
         username={user.username}
-        isOwnProfile={true}
+        which="following"
+        own
+        onOpenProfile={openPerson}
+        onChange={refreshCounts}
       />
     </div>
   );

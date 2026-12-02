@@ -47,10 +47,21 @@ export default function LoginPageClient({
     localStorage.setItem("profileUser", JSON.stringify(profileuser));
   };
 
+  // Back where you were after an expired session (same-site paths only).
+  const nextPath = () => {
+    const n = new URLSearchParams(window.location.search).get("next") || "";
+    return n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/login") ? n : "/explore";
+  };
+
   const routeToOrg = (org: OrgSummary) => {
     localStorage.setItem("activeOrg", JSON.stringify(org));
-    router.push(`/explore`);
+    router.push(nextPath());
   };
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("expired"))
+      setError("Your session ended. Please sign in again.");
+  }, []);
 
   const handlePostAuthOrgRouting = async (user: {
     username: string;

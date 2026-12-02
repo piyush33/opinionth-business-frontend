@@ -21,8 +21,8 @@ import MasonryGrid from "@/components/masonry-grid";
 import InboxPopup from "@/components/popups/inbox-popup";
 import SettingsPopup from "@/components/popups/settings-popup";
 import NotificationsPopup from "@/components/popups/notifications-popup";
-import FollowersModal from "@/components/modals/followers-modal";
-import FollowingModal from "@/components/modals/following-modal";
+import PeopleModal from "@/components/people/PeopleModal";
+import { follow, unfollow } from "@/lib/follow";
 import ChatInterface from "@/components/popups/chat-interface";
 import axios from "axios";
 import AppNav from "@/components/app/AppNav";
@@ -45,14 +45,6 @@ interface CardItem {
   reposted?: boolean;
 }
 
-interface ProfileStats {
-  totalPosts: number;
-  totalLikes: number;
-  totalViews: number;
-  totalReposts: number;
-  totalSaves: number;
-  engagementRate: number;
-}
 
 // add this helper inside your component file
 const getActiveOrgId = (): number | null => {
@@ -75,7 +67,6 @@ export default function ProfileUserPage() {
   const [activeTab, setActiveTab] = useState("opinion");
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-  const [isFollowing, setIsFollowing] = useState(false);
   const [showChatInterface, setShowChatInterface] = useState(false);
 
   // Profile data states
@@ -83,16 +74,6 @@ export default function ProfileUserPage() {
   const [likedPosts, setLikedPosts] = useState<CardItem[]>([]);
   const [savedPosts, setSavedPosts] = useState<CardItem[]>([]);
   const [repostedPosts, setRepostedPosts] = useState<CardItem[]>([]);
-  const [followers, setFollowers] = useState<any[]>([]);
-  const [following, setFollowing] = useState<any[]>([]);
-  const [profileStats, setProfileStats] = useState<ProfileStats>({
-    totalPosts: 0,
-    totalLikes: 0,
-    totalViews: 0,
-    totalReposts: 0,
-    totalSaves: 0,
-    engagementRate: 0,
-  });
 
   // Modal states
   const [showFollowersModal, setShowFollowersModal] = useState(false);
@@ -152,8 +133,7 @@ export default function ProfileUserPage() {
       icon: Bubbles,
       count: opinionPosts.length,
     },
-    { id: "liked", name: "Liked", icon: Heart, count: likedPosts.length },
-    { id: "saved", name: "Saved", icon: Bookmark, count: savedPosts.length },
+    // What someone liked or saved is private to them.
   ];
 
   useEffect(() => {
@@ -212,21 +192,8 @@ export default function ProfileUserPage() {
       try {
         const token = localStorage.getItem("token");
 
-        // Check if current user is following this profile user
-        const followingResponse = await fetch(
-          `/nest-api/orgs/${orgId}/profileusers/${user.username}/following`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
-        const followingDataInitial = await followingResponse.json();
-        const isCurrentlyFollowing = followingDataInitial.some(
-          (item: any) => item.username === profileUser.username
-        );
-        setIsFollowing(isCurrentlyFollowing);
-
         // Fetch profile data (only public posts for other users)
-        const [createdRes, repostedRes, followersRes, followingRes] =
+        const [createdRes, repostedRes] =
           await Promise.all([
             fetch(
               `/nest-api/orgs/${orgId}/profilefeed/${profileUser.username}/created`,
@@ -240,27 +207,12 @@ export default function ProfileUserPage() {
                 headers: { Authorization: `Bearer ${token}` },
               }
             ),
-            fetch(
-              `/nest-api/orgs/${orgId}/profileusers/${profileUser.username}/followers`,
-              {
-                headers: { Authorization: `Bearer ${token}` },
-              }
-            ),
-            fetch(
-              `/nest-api/orgs/${orgId}/profileusers/${profileUser.username}/following`,
-              {
-                headers: { Authorization: `Bearer ${token}` },
-              }
-            ),
           ]);
 
-        const [created, reposted, followersData, followingData] =
-          await Promise.all([
-            createdRes.json(),
-            repostedRes.json(),
-            followersRes.json(),
-            followingRes.json(),
-          ]);
+        const [created, reposted] = await Promise.all([
+          createdRes.json(),
+          repostedRes.json(),
+        ]);
 
         // Filter only public posts for other users
         const publicCreated = created.filter((item: any) => !item.privacy);
@@ -275,28 +227,8 @@ export default function ProfileUserPage() {
         setLikedPosts([]);
         setSavedPosts([]);
 
-        setFollowers(followersData);
-        setFollowing(followingData);
 
-        // Calculate stats
-        const totalPosts = publicCreated.length + publicReposted.length;
-        const totalLikes = Math.floor(Math.random() * 1000) + 100;
-        const totalViews = Math.floor(Math.random() * 5000) + 500;
-        const totalReposts = publicReposted.length;
-        const totalSaves = Math.floor(Math.random() * 200) + 20;
-        const engagementRate =
-          totalPosts > 0
-            ? ((totalLikes + totalReposts + totalSaves) / totalPosts) * 10
-            : 0;
 
-        setProfileStats({
-          totalPosts,
-          totalLikes,
-          totalViews,
-          totalReposts,
-          totalSaves,
-          engagementRate: Math.min(engagementRate, 100),
-        });
       } catch (error) {
         console.error("Error fetching profile data:", error);
       } finally {
@@ -341,74 +273,32 @@ export default function ProfileUserPage() {
     }
   };
 
+  // Follow / unfollow (the server records it from your login) and refresh
+  // the counts from the answer.
+  const [followBusy, setFollowBusy] = useState(false);
   const handleFollowToggle = async () => {
-    if (!user || !profileUser) return;
-
-    const token = localStorage.getItem("token");
-
-    // Optimistic update
-    setIsFollowing(!isFollowing);
-
+    if (!profileUser || followBusy) return;
+    setFollowBusy(true);
     try {
-      if (!isFollowing) {
-        // Follow
-        await axios.post(
-          `/nest-api/orgs/${orgId}/profileusers/${profileUser.username}/followers`,
-          {
-            username: user.username,
-            name: user.name,
-            image: user.image,
-            isFollowing: false,
-          }
-        );
-        await axios.post(
-          `/nest-api/orgs/${orgId}/profileusers/${user.username}/following`,
-          {
-            username: profileUser.username,
-            name: profileUser.name,
-            image: profileUser.image,
-          }
-        );
-        setFollowers((prev) => [
-          ...prev,
-          { username: user.username, name: user.name, image: user.image },
-        ]);
-      } else {
-        // Unfollow
-        const followingResponse = await axios.get(
-          `/nest-api/orgs/${orgId}/profileusers/${user.username}/following`
-        );
-        const followingItem = followingResponse.data.find(
-          (item: any) => item.username === profileUser.username
-        );
-
-        if (followingItem) {
-          await axios.delete(
-            `/nest-api/orgs/${orgId}/profileusers/${user.username}/following/${followingItem.id}`
-          );
-
-          const followersResponse = await axios.get(
-            `/nest-api/orgs/${orgId}/profileusers/${profileUser.username}/followers`
-          );
-          const followerItem = followersResponse.data.find(
-            (item: any) => item.username === user.username
-          );
-
-          if (followerItem) {
-            await axios.delete(
-              `/nest-api/orgs/${orgId}/profileusers/${profileUser.username}/followers/${followerItem.id}`
-            );
-          }
-        }
-        setFollowers((prev) =>
-          prev.filter((f) => f.username !== user.username)
-        );
-      }
-    } catch (error) {
-      console.error("Error toggling follow:", error);
-      // Rollback
-      setIsFollowing(isFollowing);
+      const rel = profileUser.iFollow ? await unfollow(profileUser.username) : await follow(profileUser.username);
+      setProfileUser((p: any) => ({ ...p, ...rel }));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't update. Try again.");
+    } finally {
+      setFollowBusy(false);
     }
+  };
+
+  const refreshProfile = () => profileUser && fetchProfileUser(profileUser.username);
+
+  // Open someone from a followers/following list (yourself: your profile).
+  const openPerson = (username: string) => {
+    setShowFollowersModal(false);
+    setShowFollowingModal(false);
+    if (username === user?.username) return router.push("/profile");
+    localStorage.setItem("profileUsername", username);
+    router.replace(`/profile/user?u=${encodeURIComponent(username)}`);
+    fetchProfileUser(username);
   };
 
   const handleMessageClick = () => {
@@ -564,19 +454,24 @@ export default function ProfileUserPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-end">
+                    {profileUser.followsMe && (
+                      <span className={`${tag} rounded-[3px] border border-[var(--mk-rule)] bg-[var(--mk-paper)] px-2 py-1`}>Follows you</span>
+                    )}
                     <button
                       onClick={handleFollowToggle}
-                      className={`${isFollowing ? btn.plain : btn.primary} px-4 py-1.5 text-[14px]`}
+                      disabled={followBusy}
+                      className={`${profileUser.iFollow ? btn.plain : btn.primary} group/f px-4 py-1.5 text-[14px]`}
                     >
-                      {isFollowing ? (
+                      {profileUser.iFollow ? (
                         <>
                           <UserMinus className="w-4 h-4" />
-                          <span>Unfollow</span>
+                          <span className="group-hover/f:hidden">Following</span>
+                          <span className="hidden group-hover/f:inline">Unfollow</span>
                         </>
                       ) : (
                         <>
                           <UserPlus className="w-4 h-4" />
-                          <span>Follow</span>
+                          <span>{profileUser.followsMe ? "Follow back" : "Follow"}</span>
                         </>
                       )}
                     </button>
@@ -597,7 +492,7 @@ export default function ProfileUserPage() {
                 <div className="grid grid-cols-2 border-l border-t border-[var(--mk-ink)] bg-white sm:grid-cols-5">
                   <div className={statCell}>
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-ink)]">
-                      {profileStats.totalPosts}
+                      {profileUser.posts ?? 0}
                     </span>
                     <span className={`${tag} mt-1 block`}>Posts</span>
                   </div>
@@ -606,7 +501,7 @@ export default function ProfileUserPage() {
                     className={`${statCell} transition-colors hover:bg-[var(--mk-indigo-soft)]`}
                   >
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-indigo)]">
-                      {followers.length}
+                      {profileUser.followers ?? 0}
                     </span>
                     <span className={`${tag} mt-1 block`}>Followers</span>
                   </button>
@@ -615,21 +510,21 @@ export default function ProfileUserPage() {
                     className={`${statCell} transition-colors hover:bg-[var(--mk-indigo-soft)]`}
                   >
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-indigo)]">
-                      {following.length}
+                      {profileUser.following ?? 0}
                     </span>
                     <span className={`${tag} mt-1 block`}>Following</span>
                   </button>
                   <div className={statCell}>
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-ink)]">
-                      {profileStats.totalViews}
+                      {profileUser.likesReceived ?? 0}
                     </span>
-                    <span className={`${tag} mt-1 block`}>Views</span>
+                    <span className={`${tag} mt-1 block`}>Likes received</span>
                   </div>
                   <div className={`${statCell} col-span-2 sm:col-span-1`}>
                     <span className="block mk-display text-[1.8rem] tabular-nums text-[var(--mk-cyan-deep)]">
-                      {profileStats.engagementRate.toFixed(1)}%
+                      {profileUser.commentsReceived ?? 0}
                     </span>
-                    <span className={`${tag} mt-1 block`}>Engagement</span>
+                    <span className={`${tag} mt-1 block`}>Comments received</span>
                   </div>
                 </div>
               </div>
@@ -725,18 +620,24 @@ export default function ProfileUserPage() {
         </div>
       </main>
 
-      {/* Followers/Following Modals */}
-      <FollowersModal
-        isOpen={showFollowersModal}
+      {/* Followers / Following */}
+      <PeopleModal
+        open={showFollowersModal}
         onClose={() => setShowFollowersModal(false)}
         username={profileUser.username}
-        isOwnProfile={false}
+        which="followers"
+        own={false}
+        onOpenProfile={openPerson}
+        onChange={refreshProfile}
       />
-      <FollowingModal
-        isOpen={showFollowingModal}
+      <PeopleModal
+        open={showFollowingModal}
         onClose={() => setShowFollowingModal(false)}
         username={profileUser.username}
-        isOwnProfile={false}
+        which="following"
+        own={false}
+        onOpenProfile={openPerson}
+        onChange={refreshProfile}
       />
 
       {/* Popups */}
