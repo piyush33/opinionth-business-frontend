@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import axios from "axios";
+import { toast } from "sonner";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, field, tag } from "@/components/app/ui";
 
@@ -58,22 +59,41 @@ export default function EditProfilePage() {
     { id: "security", name: "Security", icon: Lock },
   ];
 
+  const fill = (u: any) => {
+    setUser(u);
+    setFormData({
+      name: u.name || "",
+      username: u.username || "",
+      tagline: u.tagline || "",
+      bio: u.bio || "",
+      location: u.location || "",
+      website: u.website || "",
+      image: u.image || "",
+    });
+  };
+
+  // The signed-in person's profile: the stored copy at once, then the
+  // latest from the server (it has fields the stored copy may lack).
   useEffect(() => {
-    // Get user from localStorage
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      const parsedUser = JSON.parse(userData);
-      setUser(parsedUser);
-      setFormData({
-        name: parsedUser.name || "",
-        username: parsedUser.username || "",
-        tagline: parsedUser.tagline || "",
-        bio: parsedUser.bio || "",
-        location: parsedUser.location || "",
-        website: parsedUser.website || "",
-        image: parsedUser.image || "",
-      });
+    let stored: any = null;
+    try {
+      stored = JSON.parse(localStorage.getItem("profileUser") || "null");
+    } catch {
+      /* unreadable */
     }
+    if (!stored?.username) {
+      router.replace("/login");
+      return;
+    }
+    fill(stored);
+    const orgId = getActiveOrgId();
+    if (!orgId) return;
+    axios
+      .get(`/nest-api/orgs/${orgId}/profileusers/${encodeURIComponent(stored.username)}`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+      })
+      .then((r) => r.data?.username && fill({ ...stored, ...r.data }))
+      .catch(() => undefined);
   }, []);
 
   const handleInputChange = (field: string, value: string) => {
@@ -86,26 +106,33 @@ export default function EditProfilePage() {
   const handleImageUpload = async (file: File) => {
     if (!file) return;
 
+    if (!file.type.startsWith("image/")) {
+      toast.error("Choose an image file (JPG, PNG or GIF).");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("That image is over 5MB. Choose a smaller one.");
+      return;
+    }
     setIsUploading(true);
     const formDataUpload = new FormData();
     formDataUpload.append("file", file);
 
     try {
+      // Same upload host as card images (straight to the backend).
       const response = await axios.post(
-        `nest-api/uploads/profile`,
+        `https://d3kv9nj5wp3sq6.cloudfront.net/uploads/profile`,
         formDataUpload,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        }
+        { headers: { "Content-Type": "multipart/form-data" } }
       );
       setFormData((prev) => ({
         ...prev,
         image: response.data.imageUrl,
       }));
+      toast.success("Photo uploaded. Save to keep it.");
     } catch (error) {
       console.error("Error uploading image:", error);
+      toast.error("Couldn't upload that photo. Try again.");
     } finally {
       setIsUploading(false);
     }
@@ -132,20 +159,29 @@ export default function EditProfilePage() {
     if (!user) return;
     const orgId = getActiveOrgId();
 
+    if (!formData.name.trim()) {
+      toast.error("Your name can't be empty.");
+      return;
+    }
     setIsLoading(true);
     try {
+      // Only what this form edits; the username can't change here.
+      const { name, tagline, bio, location, website, image } = formData;
       const response = await axios.put(
-        `/nest-api/orgs/${orgId}/profileusers/${user.username}`,
-        formData
+        `/nest-api/orgs/${orgId}/profileusers/${encodeURIComponent(user.username)}`,
+        { name, tagline, bio, location, website, image },
+        { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
 
-      // Update localStorage
-      localStorage.setItem("profileUser", JSON.stringify(response.data));
-      setUser(response.data);
-
+      const next = { ...user, ...response.data };
+      localStorage.setItem("profileUser", JSON.stringify(next));
+      setUser(next);
+      toast.success("Profile saved.");
       router.push("/profile");
     } catch (error) {
       console.error("Error updating profile:", error);
+      const msg = axios.isAxiosError(error) ? (error.response?.data as { message?: string | string[] })?.message : null;
+      toast.error((Array.isArray(msg) ? msg[0] : msg) || "Couldn't save your profile. Try again.");
     } finally {
       setIsLoading(false);
     }
@@ -354,16 +390,14 @@ export default function EditProfilePage() {
                               <input
                                 type="text"
                                 value={formData.username}
-                                onChange={(e) =>
-                                  handleInputChange("username", e.target.value)
-                                }
-                                className={`${field} pl-8`}
-                                placeholder="username"
+                                readOnly
+                                aria-readonly
+                                className={`${field} cursor-not-allowed bg-[var(--mk-paper)] pl-8 text-[var(--mk-ink-2)]`}
                               />
                             </span>
                           </label>
-                          <p className="mt-1.5 break-all text-[12px] tracking-tight text-[var(--mk-ink-2)]">
-                            www.yoursite.com/@{formData.username}
+                          <p className="mt-1.5 text-[12px] tracking-tight text-[var(--mk-ink-2)]">
+                            Your username can&apos;t be changed: cards and mentions use it.
                           </p>
                         </div>
 
@@ -548,7 +582,7 @@ export default function EditProfilePage() {
                         <button
                           type="button"
                           onClick={handleSave}
-                          disabled={isLoading}
+                          disabled={isLoading || isUploading}
                           className={`${btn.primary} px-5 py-2 text-[14px] disabled:cursor-not-allowed`}
                         >
                           <Save className="h-4 w-4" />
@@ -605,7 +639,7 @@ export default function EditProfilePage() {
           <button
             type="button"
             onClick={handleSave}
-            disabled={isLoading}
+            disabled={isLoading || isUploading}
             className={`${btn.primary} flex-1 px-4 py-2.5 text-[14px] disabled:cursor-not-allowed`}
           >
             <Save className="h-4 w-4" />
