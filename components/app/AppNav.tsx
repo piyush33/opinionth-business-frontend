@@ -142,7 +142,6 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [globalSearch, router]);
-  const searchAllHref = search?.value.trim() ? `/search?q=${encodeURIComponent(search.value.trim())}` : "/search";
 
   // Create joins the space the person is in (onCreate), or starts a new one:
   // drop any space left over from an earlier, abandoned create.
@@ -192,11 +191,6 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
             {search ? <SearchField search={search} everything={globalSearch} /> : globalSearch && <GlobalSearchField />}
           </div>
           <div className="flex items-center gap-1">
-            {search && globalSearch && (
-              <Link href={searchAllHref} className={iconBtn} aria-label="Search everything" title="Search everything (⌘K)">
-                <Search className="h-[18px] w-[18px]" />
-              </Link>
-            )}
             {onNotifications && (
               <button onClick={onNotifications} className={iconBtn} aria-label="Notifications">
                 <Bell className="h-[18px] w-[18px]" />
@@ -228,8 +222,9 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
               <Wordmark compact />
             </Link>
             <div className="flex items-center gap-1">
-              {globalSearch && (
-                <Link href={searchAllHref} className={iconBtn} aria-label="Search everything">
+              {/* Phones only get a search field on pages with their own search. */}
+              {globalSearch && !search && (
+                <Link href="/search" className={iconBtn} aria-label="Search everything">
                   <Search className="h-[18px] w-[18px]" />
                 </Link>
               )}
