@@ -45,6 +45,8 @@ interface CardProps {
   space?: { name: string; onOpen: () => void };
   /** The author changed it after posting (else read from cardData.editedAt). */
   edited?: boolean;
+  /** Search: an excerpt with matches in «…», shown in place of the body. */
+  snippet?: string | null;
 }
 
 // Hover stack: the card rises out of a pile toward the viewer. The deepest
@@ -88,6 +90,7 @@ export default function Card({
   space,
   feed,
   edited,
+  snippet,
 }: CardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [showReferences, setShowReferences] = useState(false);
@@ -285,7 +288,19 @@ export default function Card({
             </p>
           )}
 
-          {text && (
+          {snippet ? (
+            <p className="mt-2.5 line-clamp-5 break-words text-[13.5px] leading-[1.6] tracking-[-0.01em] text-[var(--mk-ink)] sm:text-[14px]">
+              {snippet.split(/(«[^»]*»)/g).map((part, i) =>
+                part.startsWith("«") && part.endsWith("»") ? (
+                  <mark key={i} className="rounded-[2px] bg-[var(--mk-indigo-soft)] px-0.5 font-semibold text-[var(--mk-ink)]">
+                    {part.slice(1, -1)}
+                  </mark>
+                ) : (
+                  <span key={i}>{part}</span>
+                ),
+              )}
+            </p>
+          ) : text && (
             <p
               className="mt-2.5 overflow-hidden text-ellipsis break-words text-[13.5px] leading-[1.6] tracking-[-0.01em] text-[var(--mk-ink)] sm:text-[14px]"
               style={{ display: "-webkit-box", WebkitLineClamp: 36, WebkitBoxOrient: "vertical" }}
