@@ -48,6 +48,7 @@ import {
   mapBucketToBackendPrimary,
   type RoadmapBucketId,
 } from "@/utils/roadmapPhaseMap";
+import { API_ORIGIN, UPLOAD_ORIGIN } from "@/lib/api";
 
 type Category = {
   id: string;
@@ -707,7 +708,7 @@ export default function CreatePage() {
 
     try {
       const response = await axios.post(
-        `https://d3kv9nj5wp3sq6.cloudfront.net/uploads/feed-item`,
+        `${UPLOAD_ORIGIN}/uploads/feed-item`,
         formData,
         {
           headers: {
@@ -731,7 +732,7 @@ export default function CreatePage() {
     const orgId = getActiveOrgId();
 
     return axios.post(
-      `https://dn2h1x2q2afc3.cloudfront.net/orgs/${orgId}/homefeed/user/${user.username}`,
+      `${API_ORIGIN}/orgs/${orgId}/homefeed/user/${user.username}`,
       {
         title: title || linkData.title,
         description: description || linkData.description,
@@ -883,7 +884,7 @@ export default function CreatePage() {
     try {
       // Fetch all cards to get existing parent IDs
       const response = await fetch(
-        `https://d3kv9nj5wp3sq6.cloudfront.net/homefeed`,
+        `${UPLOAD_ORIGIN}/homefeed`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

@@ -20,6 +20,7 @@ import {
   type HtmlBlock,
   type ImageBlock,
 } from "@/lib/blocks";
+import { UPLOAD_ORIGIN } from "@/lib/api";
 
 // The same picture pasted twice (say into the AI chat, then into the doc)
 // uploads once, so it has one link and the doc can tell it's already there.
@@ -47,7 +48,7 @@ export async function uploadImage(file: File): Promise<string> {
 async function upload(file: File): Promise<string> {
   const form = new FormData();
   form.append("file", file);
-  const res = await axios.post("https://d3kv9nj5wp3sq6.cloudfront.net/uploads/feed-item", form, {
+  const res = await axios.post(`${UPLOAD_ORIGIN}/uploads/feed-item`, form, {
     headers: { "Content-Type": "multipart/form-data" },
   });
   return res.data.imageUrl as string;

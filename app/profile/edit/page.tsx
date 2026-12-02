@@ -22,6 +22,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, field, tag } from "@/components/app/ui";
+import { UPLOAD_ORIGIN } from "@/lib/api";
 
 export default function EditProfilePage() {
   const router = useRouter();
@@ -121,7 +122,7 @@ export default function EditProfilePage() {
     try {
       // Same upload host as card images (straight to the backend).
       const response = await axios.post(
-        `https://d3kv9nj5wp3sq6.cloudfront.net/uploads/profile`,
+        `${UPLOAD_ORIGIN}/uploads/profile`,
         formDataUpload,
         { headers: { "Content-Type": "multipart/form-data" } }
       );

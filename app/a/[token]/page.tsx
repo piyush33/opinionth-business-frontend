@@ -2,8 +2,9 @@
 // off from the card or the Artifacts modal; a turned-off link shows a notice.
 import type { Metadata } from "next";
 import SharedArtifact from "./SharedArtifact";
+import { API_ORIGIN } from "@/lib/api";
 
-const API = "https://dn2h1x2q2afc3.cloudfront.net";
+const API = API_ORIGIN;
 
 async function load(token: string) {
   try {

@@ -30,6 +30,7 @@ import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
 import BlockView from "@/components/blocks/BlockView";
 import { ExportMenu, ShareControl } from "@/components/artifacts/ArtifactActions";
 import { isHybrid, type Block } from "@/lib/blocks";
+import { API_ORIGIN } from "@/lib/api";
 
 // Types
 interface CardData {
@@ -83,7 +84,7 @@ interface InteractionState {
 }
 
 // Constants
-const API_BASE_URL = "https://dn2h1x2q2afc3.cloudfront.net";
+const API_BASE_URL = API_ORIGIN;
 
 type ActiveOrg = { id: number; name: string; slug: string } | null;
 

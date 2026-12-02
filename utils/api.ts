@@ -1,11 +1,12 @@
 // src/lib/api.ts
 import axios from "axios";
+import { API_ORIGIN } from "@/lib/api";
 
 export const api = axios.create({
-  baseURL: "https://dn2h1x2q2afc3.cloudfront.net",
+  baseURL: API_ORIGIN,
 });
 
-const BASE = "https://dn2h1x2q2afc3.cloudfront.net";
+const BASE = API_ORIGIN;
 
 api.interceptors.request.use((config) => {
   if (typeof window !== "undefined") {
