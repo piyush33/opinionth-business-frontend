@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check } from "lucide-react";
-import AppNav from "@/components/app/AppNav";
+import StandardNav from "@/components/app/StandardNav";
 import MonthPicker from "@/components/ai/MonthPicker";
 import { PixelLabel, Window, btn, field, tag } from "@/components/app/ui";
 import { exactMoney, money, platformUsage, savePlan, thisMonth, UsageError, type PlatformUsage, type Plan } from "@/lib/ai/usage";
@@ -75,7 +75,7 @@ export default function AdminAiPage() {
   const margin = data ? data.billedUsd - data.costUsd : 0;
   return (
     <div className="min-h-screen bg-[var(--mk-paper)]">
-      <AppNav active={null} />
+      <StandardNav active={null} />
       <main className="pt-16">
         <div className="mk-grid border-b border-[var(--mk-ink)]">
           <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-8">

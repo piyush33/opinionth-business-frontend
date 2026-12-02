@@ -10,6 +10,7 @@ import {
   Share,
   ExternalLink,
   Layers,
+  Hash,
 } from "lucide-react";
 import { getPhaseById, getRoleTypeById } from "@/lib/phases";
 
@@ -45,6 +46,10 @@ interface CardProps {
   space?: { name: string; onOpen: () => void };
   /** The author changed it after posting (else read from cardData.editedAt). */
   edited?: boolean;
+  /** Search: an excerpt with matches in «…», shown in place of the body. */
+  snippet?: string | null;
+  /** A strip across the top, e.g. "#36 · card number" for an exact match. */
+  badge?: string;
 }
 
 // Hover stack: the card rises out of a pile toward the viewer. The deepest
@@ -88,6 +93,8 @@ export default function Card({
   space,
   feed,
   edited,
+  snippet,
+  badge,
 }: CardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [showReferences, setShowReferences] = useState(false);
@@ -203,6 +210,10 @@ export default function Card({
       on ? "bg-[var(--mk-ink)] text-white" : "bg-white text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
     }`;
 
+  // A badged card (e.g. a search's card-number match) is drawn in indigo,
+  // and keeps the hover stack that selected cards give up.
+  const ink = badge ? "var(--mk-indigo)" : "var(--mk-ink)";
+
   return (
     <div
       className="group relative mb-2 max-w-full cursor-pointer"
@@ -215,8 +226,9 @@ export default function Card({
           <div
             key={sh.at}
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-[5px] border border-[var(--mk-paper)] bg-[var(--mk-ink)] ease-out motion-reduce:transition-none"
+            className="pointer-events-none absolute inset-0 rounded-[5px] border border-[var(--mk-paper)] ease-out motion-reduce:transition-none"
             style={{
+              backgroundColor: ink,
               zIndex: sh.z,
               transitionProperty: "transform, opacity",
               transitionDuration: `${sh.ms}ms`,
@@ -232,19 +244,24 @@ export default function Card({
         } ${
           selected
             ? "border-[var(--mk-indigo)] shadow-[4px_4px_0_var(--mk-indigo)] -translate-x-0.5 -translate-y-0.5"
-            : `border-[var(--mk-ink)] ${
-                isHovered && !showActions
-                  ? "shadow-[0_0_0_var(--mk-ink)]"
-                  : "shadow-[2px_2px_0_var(--mk-ink)]"
-              }`
+            : isHovered && !showActions
+              ? "shadow-[0_0_0_var(--mk-ink)]"
+              : "shadow-[2px_2px_0_var(--card-ink)]"
         }`}
         style={{
+          ...(!selected ? ({ borderColor: ink, "--card-ink": ink } as React.CSSProperties) : {}),
           transitionDuration: `${CARD_LIFT.ms}ms`,
           ...(!selected && isHovered && !showActions
             ? { transform: `translate(${CARD_LIFT.px}px, ${CARD_LIFT.px}px)` }
             : {}),
         }}
       >
+        {badge && (
+          <div className="flex items-center gap-1.5 bg-[var(--mk-indigo)] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-white sm:px-5">
+            <Hash className="h-3 w-3" aria-hidden />
+            {badge}
+          </div>
+        )}
         <div className="px-4 pb-4 pt-4 sm:px-5 sm:pt-5">
           {(kicker.length > 0 || weblink) && (
             <div className="mb-3 flex items-start gap-3">
@@ -273,7 +290,7 @@ export default function Card({
 
           <h3
             className={`text-[1.05rem] font-bold leading-[1.22] tracking-[-0.03em] transition-colors sm:text-[1.14rem] ${
-              isHovered || selected ? "text-[var(--mk-indigo)]" : "text-[var(--mk-ink)]"
+              isHovered || selected || badge ? "text-[var(--mk-indigo)]" : "text-[var(--mk-ink)]"
             }`}
           >
             {parseAndRenderText(title, onUserTagClick, onCardTagClick)}
@@ -285,7 +302,19 @@ export default function Card({
             </p>
           )}
 
-          {text && (
+          {snippet ? (
+            <p className="mt-2.5 line-clamp-5 break-words text-[13.5px] leading-[1.6] tracking-[-0.01em] text-[var(--mk-ink)] sm:text-[14px]">
+              {snippet.split(/(«[^»]*»)/g).map((part, i) =>
+                part.startsWith("«") && part.endsWith("»") ? (
+                  <mark key={i} className="rounded-[2px] bg-[var(--mk-indigo-soft)] px-0.5 font-semibold text-[var(--mk-ink)]">
+                    {part.slice(1, -1)}
+                  </mark>
+                ) : (
+                  <span key={i}>{part}</span>
+                ),
+              )}
+            </p>
+          ) : text && (
             <p
               className="mt-2.5 overflow-hidden text-ellipsis break-words text-[13.5px] leading-[1.6] tracking-[-0.01em] text-[var(--mk-ink)] sm:text-[14px]"
               style={{ display: "-webkit-box", WebkitLineClamp: 36, WebkitBoxOrient: "vertical" }}
