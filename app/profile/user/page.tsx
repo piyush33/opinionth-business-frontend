@@ -6,8 +6,6 @@ import { lookupFeedCard, spaceLabel } from "@/lib/feed";
 import { toast } from "sonner";
 import {
   MessageCircle,
-  Share,
-  MoreHorizontal,
   MessageSquare,
   Heart,
   Bookmark,
@@ -29,6 +27,7 @@ import ChatInterface from "@/components/popups/chat-interface";
 import axios from "axios";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
+import ProfileActions, { ProfileAbout } from "@/components/profile/ProfileActions";
 
 interface CardItem {
   editedAt?: string | null;
@@ -164,7 +163,21 @@ export default function ProfileUserPage() {
       setUser(JSON.parse(userData));
     }
 
-    // Get profile username from localStorage
+    // A shared link names the person (?u=username); else the one picked in the app.
+    const fromLink = new URLSearchParams(window.location.search).get("u");
+    if (fromLink) {
+      let me: string | undefined;
+      try {
+        me = JSON.parse(userData || "null")?.username;
+      } catch {
+        /* unreadable */
+      }
+      if (fromLink === me) {
+        router.replace("/profile");
+        return;
+      }
+      localStorage.setItem("profileUsername", fromLink);
+    }
     const profileUsername = localStorage.getItem("profileUsername");
     if (profileUsername) {
       fetchProfileUser(profileUsername);
@@ -547,6 +560,7 @@ export default function ProfileUserPage() {
                         {profileUser.tagline}
                       </p>
                     )}
+                    <ProfileAbout bio={profileUser.bio} location={profileUser.location} website={profileUser.website} />
                   </div>
 
                   <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-end">
@@ -575,12 +589,7 @@ export default function ProfileUserPage() {
                       <span>Message</span>
                     </button>
 
-                    <button aria-label="Share profile" className={iconBtn}>
-                      <Share className="w-4 h-4" />
-                    </button>
-                    <button aria-label="More options" className={iconBtn}>
-                      <MoreHorizontal className="w-4 h-4" />
-                    </button>
+                    <ProfileActions username={profileUser.username} name={profileUser.name} own={false} onMessage={handleMessageClick} />
                   </div>
                 </div>
 

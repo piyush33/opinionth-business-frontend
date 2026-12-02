@@ -7,8 +7,6 @@ import { toast } from "sonner";
 import Link from "next/link";
 import {
   Edit,
-  Share,
-  MoreHorizontal,
   Grid3X3,
   Heart,
   Bookmark,
@@ -25,6 +23,7 @@ import FollowersModal from "@/components/modals/followers-modal";
 import FollowingModal from "@/components/modals/following-modal";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
+import ProfileActions, { ProfileAbout } from "@/components/profile/ProfileActions";
 
 interface CardItem {
   editedAt?: string | null;
@@ -376,6 +375,7 @@ export default function ProfilePage() {
                     {user.tagline && (
                       <p className="mt-2 max-w-xl text-[15px] tracking-[-0.01em] text-[var(--mk-ink-2)]">{user.tagline}</p>
                     )}
+                    <ProfileAbout bio={user.bio} location={user.location} website={user.website} />
                   </div>
 
                   <div className="flex items-center justify-center gap-2 lg:justify-end">
@@ -386,12 +386,7 @@ export default function ProfilePage() {
                       <Edit className="w-4 h-4" />
                       <span>Edit</span>
                     </button>
-                    <button aria-label="Share profile" className={iconBtn}>
-                      <Share className="w-4 h-4" />
-                    </button>
-                    <button aria-label="More options" className={iconBtn}>
-                      <MoreHorizontal className="w-4 h-4" />
-                    </button>
+                    <ProfileActions username={user.username} name={user.name} own onEdit={handleEditProfile} />
                   </div>
                 </div>
 
