@@ -1,11 +1,12 @@
 "use client";
 
-// A one-line text input that suggests people while you type "@name".
+// A text input (or textarea, with `multiline`) that suggests people while
+// you type "@name".
 // Every keystroke after "@" narrows the list to everyone in the workspace
 // whose username or name contains what's typed (guests only see people in
 // their spaces; the server applies that). Arrow keys move, Enter or Tab
 // picks, Escape closes. Picking inserts "@username ".
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
 import type React from "react";
 import { MembersApi, type Member } from "@/utils/api";
 import { currentOrgId } from "@/lib/session";
@@ -35,15 +36,25 @@ const tokenAt = (text: string, caret: number) => {
   return { start: caret - query.length - 1, query };
 };
 
-type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & {
+type Field = HTMLInputElement | HTMLTextAreaElement;
+type Props = Omit<React.InputHTMLAttributes<HTMLInputElement> & React.TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange" | "onKeyDown"> & {
   value: string;
   onValueChange: (v: string) => void;
-  /** Enter with no suggestion open (e.g. post the comment). */
+  /** Enter with no suggestion open (e.g. post the comment). Single-line only. */
   onSubmit?: () => void;
+  onKeyDown?: (e: React.KeyboardEvent<Field>) => void;
+  /** Render a textarea (Enter adds a line unless the list is open). */
+  multiline?: boolean;
+  /** Classes for the positioning wrapper. */
+  wrapperClassName?: string;
 };
 
-export default function MentionInput({ value, onValueChange, onSubmit, className, onKeyDown, ...rest }: Props) {
-  const ref = useRef<HTMLInputElement>(null);
+const MentionInput = forwardRef<Field, Props>(function MentionInput(
+  { value, onValueChange, onSubmit, className, onKeyDown, multiline, wrapperClassName, ...rest },
+  outer,
+) {
+  const ref = useRef<Field>(null);
+  useImperativeHandle(outer, () => ref.current as Field);
   const listId = useId();
   const [members, setMembers] = useState<Member[] | null>(null);
   const [tok, setTok] = useState<{ start: number; query: string } | null>(null);
@@ -98,7 +109,7 @@ export default function MentionInput({ value, onValueChange, onSubmit, className
     });
   };
 
-  const keyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const keyDown = (e: React.KeyboardEvent<Field>) => {
     if (open) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -122,18 +133,19 @@ export default function MentionInput({ value, onValueChange, onSubmit, className
       }
     }
     onKeyDown?.(e);
-    if (!e.defaultPrevented && e.key === "Enter" && !e.shiftKey && onSubmit) {
+    if (!multiline && !e.defaultPrevented && e.key === "Enter" && !e.shiftKey && onSubmit) {
       e.preventDefault();
       onSubmit();
     }
   };
 
+  const Tag = (multiline ? "textarea" : "input") as "input";
   return (
-    <div className="relative min-w-0 flex-1">
-      <input
-        {...rest}
-        ref={ref}
-        type="text"
+    <div className={wrapperClassName ?? "relative min-w-0 flex-1"}>
+      <Tag
+        {...(rest as React.InputHTMLAttributes<HTMLInputElement>)}
+        ref={ref as React.RefObject<HTMLInputElement>}
+        {...(multiline ? {} : { type: "text" })}
         value={value}
         onChange={(e) => {
           onValueChange(e.target.value);
@@ -141,7 +153,7 @@ export default function MentionInput({ value, onValueChange, onSubmit, className
         }}
         onKeyDown={keyDown}
         onKeyUp={(e) => {
-          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) refresh();
+          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key) || (multiline && !open && ["ArrowUp", "ArrowDown"].includes(e.key))) refresh();
         }}
         onClick={refresh}
         onBlur={() => setTimeout(() => setTok(null), 120)}
@@ -192,4 +204,6 @@ export default function MentionInput({ value, onValueChange, onSubmit, className
       )}
     </div>
   );
-}
+});
+
+export default MentionInput;

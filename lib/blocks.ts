@@ -68,7 +68,9 @@ export function plainText(blocks: Block[]): string {
     )
     .filter(Boolean)
     .join("\n\n")
-    .replace(/[#*_`>]+/g, "")
+    .replace(/[#*`>]+/g, "")
+    // underscores as emphasis only, so "@jane_doe" keeps its name
+    .replace(/(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])/g, "")
     .trim();
 }
 

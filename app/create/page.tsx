@@ -41,6 +41,7 @@ import {
 } from "@/utils/customCategories";
 import LayerLockModal from "@/components/modals/LayerLockModal";
 import BlockEditor, { dragHasFiles, imageFilesOf } from "@/components/blocks/BlockEditor";
+import MentionInput from "@/components/MentionInput";
 import ComposeAI, { type ComposeDoc, type ComposeFields, type ComposeResult } from "@/components/blocks/ComposeAI";
 import { cleanBlocks, firstImage, newBlock, plainText, type Block } from "@/lib/blocks";
 import {
@@ -1000,22 +1001,24 @@ export default function CreatePage() {
               <div className="space-y-3">
                 <label className="block">
                   <span className={tag}>Title</span>
-                  <input
-                    type="text"
+                  <MentionInput
                     placeholder="Add your event a title..."
                     value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className={`${field} mt-1.5 text-[20px] font-bold tracking-[-0.03em] md:text-[22px]`}
+                    onValueChange={setTitle}
+                    wrapperClassName="relative mt-1.5"
+                    className={`${field} text-[20px] font-bold tracking-[-0.03em] md:text-[22px]`}
                   />
                 </label>
                 <label className="block">
                   <span className={tag}>Description</span>
-                  <textarea
-                    placeholder="And add an awesome description!"
+                  <MentionInput
+                    multiline
+                    placeholder="And add an awesome description! (@ to mention someone)"
                     value={description}
-                    onChange={(e) => setDescription(e.target.value)}
+                    onValueChange={setDescription}
                     rows={3}
-                    className={`${field} mt-1.5 resize-none`}
+                    wrapperClassName="relative mt-1.5"
+                    className={`${field} resize-none`}
                   />
                 </label>
               </div>
@@ -1360,11 +1363,13 @@ export default function CreatePage() {
         >
           <div className="flex h-full flex-col p-4 md:p-6">
             <PixelLabel>ADD TEXT</PixelLabel>
-            <textarea
+            <MentionInput
+              multiline
               value={modalText}
-              onChange={(e) => setModalText(e.target.value)}
-              placeholder="Share your thoughts, ideas, or story..."
-              className="mt-3 w-full flex-1 resize-none border-0 bg-transparent text-[16px] leading-relaxed tracking-tight text-[var(--mk-ink)] placeholder:text-[#8a8ea0] focus:outline-none md:text-[17px]"
+              onValueChange={setModalText}
+              placeholder="Share your thoughts, ideas, or story... (@ to mention someone)"
+              wrapperClassName="relative mt-3 flex flex-1 flex-col"
+              className="w-full flex-1 resize-none border-0 bg-transparent text-[16px] leading-relaxed tracking-tight text-[var(--mk-ink)] placeholder:text-[#8a8ea0] focus:outline-none md:text-[17px]"
             />
           </div>
         </ModalShell>
