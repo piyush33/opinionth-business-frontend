@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { ArrowDown, ArrowUp, BarChart3, Code2, Eye, ImagePlus, PenLine, Trash2, Type } from "lucide-react";
 import BlockView from "@/components/blocks/BlockView";
+import MentionInput from "@/components/MentionInput";
 import { btn, field, tag } from "@/components/app/ui";
 import {
   chartSvg,
@@ -246,7 +247,7 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
 }
 
 function TextEdit({ md, onChange }: { md: string; onChange: (s: string) => void }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
+  const ref = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -255,14 +256,16 @@ function TextEdit({ md, onChange }: { md: string; onChange: (s: string) => void 
   }, [md]);
   return (
     <>
-      <textarea
+      <MentionInput
+        multiline
         ref={ref}
         value={md}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={"## A heading\nWrite in plain text or markdown: **bold**, *italic*, - lists, [links](https://…), and @123 to cite a card."}
+        onValueChange={onChange}
+        placeholder={"## A heading\nWrite in plain text or markdown: **bold**, *italic*, - lists, [links](https://…), @name to mention someone, and @123 to cite a card."}
+        wrapperClassName="relative"
         className={`${field} resize-none font-[inherit] text-[14.5px] leading-relaxed`}
       />
-      <p className="mt-1 text-[11.5px] text-[#8a8ea0]">Markdown: ## heading, **bold**, *italic*, - list, 1. list, &gt; quote, `code`, @card</p>
+      <p className="mt-1 text-[11.5px] text-[#8a8ea0]">Markdown: ## heading, **bold**, *italic*, - list, 1. list, &gt; quote, `code`, @name, @card</p>
     </>
   );
 }
