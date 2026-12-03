@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   Repeat2,
@@ -12,6 +12,7 @@ import {
   Layers,
   Hash,
   MessageCircle,
+  Check,
 } from "lucide-react";
 import { getPhaseById, getRoleTypeById } from "@/lib/phases";
 
@@ -34,7 +35,8 @@ interface CardProps {
   onLike?: (e: React.MouseEvent, item: any) => void;
   onRepost?: (e: React.MouseEvent, item: any) => void;
   onSave?: (e: React.MouseEvent, item: any) => void;
-  onShare?: (e: React.MouseEvent, item: any) => void;
+  /** Resolve to "copied" or "shared" to show the done state on the button. */
+  onShare?: (e: React.MouseEvent, item: any) => void | Promise<string | void>;
   isLiked?: boolean;
   isReposted?: boolean;
   isSaved?: boolean;
@@ -104,6 +106,12 @@ export default function Card({
 }: CardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [showReferences, setShowReferences] = useState(false);
+  const [shared, setShared] = useState<null | "copied" | "shared">(null);
+  useEffect(() => {
+    if (!shared) return;
+    const t = setTimeout(() => setShared(null), 2200);
+    return () => clearTimeout(t);
+  }, [shared]);
 
   const handleMoreClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -414,9 +422,27 @@ export default function Card({
               <button onClick={(e) => { e.stopPropagation(); if (onSave && cardData) onSave(e, cardData); }} className={actionBtn(isSaved)} aria-label="Save" aria-pressed={isSaved}>
                 <Bookmark className={`h-4 w-4 ${isSaved ? "fill-current" : ""}`} />
               </button>
-              <button onClick={(e) => { e.stopPropagation(); if (onShare && cardData) onShare(e, cardData); }} className={actionBtn(false)} aria-label="Share">
-                <Share className="h-4 w-4" />
+              <button
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  if (!onShare || !cardData) return;
+                  const r = await onShare(e, cardData);
+                  if (r === "copied" || r === "shared") setShared(r);
+                }}
+                className={`${actionBtn(!!shared)} ${shared ? "!w-auto gap-1.5 px-2.5" : ""}`}
+                aria-label={shared ? (shared === "copied" ? "Link copied" : "Shared") : "Share"}
+                title={shared ? undefined : "Copy a link to this card"}
+              >
+                {shared ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    <span className="text-[12px] font-semibold tracking-tight">{shared === "copied" ? "Copied" : "Shared"}</span>
+                  </>
+                ) : (
+                  <Share className="h-4 w-4" />
+                )}
               </button>
+              <span className="sr-only" aria-live="polite">{shared === "copied" ? "Link copied" : shared === "shared" ? "Shared" : ""}</span>
               {commentCount ? (
                 <span className="inline-flex items-center gap-1 text-[12px] tabular-nums text-[var(--mk-ink-2)]" title={`${commentCount} comment${commentCount === 1 ? "" : "s"}`}>
                   <MessageCircle className="h-3.5 w-3.5" /> {commentCount}

@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import Card from "@/components/card";
+import { shareCard } from "@/lib/share";
 import InboxPopup from "@/components/popups/inbox-popup";
 import SettingsPopup from "@/components/popups/settings-popup";
 import NotificationsPopup from "@/components/popups/notifications-popup";
@@ -846,9 +847,7 @@ export default function EventPage() {
 
   const handleShare = (e: React.MouseEvent, item: CardItem) => {
     e.stopPropagation();
-    const url = `${window.location.origin}/event/${item.id}`;
-    navigator.clipboard.writeText(url);
-    // You could show a toast notification here
+    return shareCard(item);
   };
 
   // Helper functions

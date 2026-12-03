@@ -20,6 +20,7 @@ import MasonryGrid from "@/components/masonry-grid";
 import { CommentSection } from "@/components/comment-section";
 import { PopupMenu } from "@/components/popup-menu";
 import Card from "@/components/card";
+import { shareCard } from "@/lib/share";
 import InboxPopup from "@/components/popups/inbox-popup";
 import SettingsPopup from "@/components/popups/settings-popup";
 import NotificationsPopup from "@/components/popups/notifications-popup";
@@ -492,23 +493,7 @@ export default function CardExpansionPage() {
   }, [toggle]);
 
   const handleShare = useCallback(() => {
-    if (!card) return;
-
-    if (navigator.share) {
-      navigator
-        .share({
-          title: card.title,
-          text: card.description,
-          url: window.location.href,
-        })
-        .catch((err) => console.log("Error sharing:", err));
-    } else {
-      // Fallback to clipboard
-      navigator.clipboard
-        .writeText(window.location.href)
-        .then(() => console.log("URL copied to clipboard"))
-        .catch((err) => console.error("Failed to copy URL:", err));
-    }
+    if (card) void shareCard(card);
   }, [card]);
 
   const navProps = {
@@ -740,9 +725,10 @@ export default function CardExpansionPage() {
           </div>
 
           <Window title={`card://${card.id}`} className="mb-12">
-            <div className={`flex ${hybrid ? "h-[calc(100vh-13rem)] min-h-[600px]" : "h-[600px]"}`}>
+            {/* One layout for every card: content takes the width, title and
+                discussion a fixed side column, so simple and hybrid match. */}
+            <div className="flex h-[calc(100vh-13rem)] min-h-[600px]">
               {hybrid ? (
-                /* Hybrid layout: the doc takes the width, discussion a fixed side column (as in Create) */
                 <div className="mk-grid flex min-w-0 flex-1 flex-col border-r border-[var(--mk-ink)] bg-[var(--mk-paper)]">
                   <div className="flex-1 overflow-y-auto px-8 py-7">
                     <PixelLabel>{isArtifact ? "ARTIFACT" : "CONTENT"}</PixelLabel>
@@ -753,7 +739,7 @@ export default function CardExpansionPage() {
                 </div>
               ) : card.image ? (
                 /* Image Layout */
-                <div className="relative w-1/2 border-r border-[var(--mk-ink)] bg-[var(--mk-paper)]">
+                <div className="relative min-w-0 flex-1 border-r border-[var(--mk-ink)] bg-[var(--mk-paper)]">
                   <div className="absolute inset-0">
                     <ZoomPanImage
                       src={card.image!}
@@ -766,21 +752,23 @@ export default function CardExpansionPage() {
                 </div>
               ) : (
                 /* Text-only Layout */
-                <div className="mk-grid flex w-1/2 flex-col border-r border-[var(--mk-ink)] bg-[var(--mk-paper)]">
-                  <div className="flex-1 overflow-y-auto p-8">
+                <div className="mk-grid flex min-w-0 flex-1 flex-col border-r border-[var(--mk-ink)] bg-[var(--mk-paper)]">
+                  <div className="flex-1 overflow-y-auto px-8 py-7">
                     {card.text && (
-                      <div className="space-y-4">
+                      <>
                         <PixelLabel>CONTENT</PixelLabel>
-                        <p className="whitespace-pre-wrap text-lg leading-relaxed tracking-[-0.01em] text-[var(--mk-ink)]">
-                          {card.text}
-                        </p>
-                      </div>
+                        <div className="mt-4 rounded-[5px] border border-[var(--mk-rule)] bg-white px-7 py-6">
+                          <p className="whitespace-pre-wrap text-[16.5px] leading-relaxed tracking-[-0.01em] text-[var(--mk-ink)]">
+                            {card.text}
+                          </p>
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>
               )}
 
-              <div className={`flex flex-col ${hybrid ? "w-[320px] shrink-0 lg:w-[380px]" : "w-1/2"}`}>
+              <div className="flex w-[320px] shrink-0 flex-col lg:w-[380px]">
                 <div className="flex-shrink-0 border-b border-[var(--mk-ink)] p-6">
                   <div className="mb-4 flex items-start justify-between">
                     <div className="flex-1">
@@ -1024,6 +1012,7 @@ export default function CardExpansionPage() {
           onClose={() => setShowPopupMenu(false)}
           onDelete={handleDeleteCard}
           canDelete={card.username === userProfile.username}
+          onShare={handleShare}
         />
       )}
     </div>

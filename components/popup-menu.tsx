@@ -7,9 +7,11 @@ interface PopupMenuProps {
     onClose: () => void
     onDelete: () => void
     canDelete: boolean
+    /** Share the card (copy its link, or the share sheet on phones). */
+    onShare?: () => void
 }
 
-export function PopupMenu({ position, onClose, onDelete, canDelete }: PopupMenuProps) {
+export function PopupMenu({ position, onClose, onDelete, canDelete, onShare }: PopupMenuProps) {
     const menuRef = useRef<HTMLDivElement>(null)
 
     useEffect(() => {
@@ -48,7 +50,7 @@ export function PopupMenu({ position, onClose, onDelete, canDelete }: PopupMenuP
                     <button
                         className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium tracking-tight text-[var(--mk-ink)] transition-colors hover:bg-[var(--mk-indigo-soft)]"
                         onClick={() => {
-                            // Handle share
+                            onShare?.()
                             onClose()
                         }}
                     >
