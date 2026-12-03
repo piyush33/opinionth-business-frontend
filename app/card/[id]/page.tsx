@@ -423,6 +423,15 @@ export default function CardExpansionPage() {
     }
   }, [card, userProfile, apiService, router]);
 
+  // Back goes to the card's space (with the card selected), wherever the
+  // card was opened from, e.g. a notification. Cards outside a space go
+  // back in history, or home when there is none.
+  const goBack = useCallback(() => {
+    if (card?.layer?.id) router.replace(`/event/${card.id}`);
+    else if (window.history.length > 1) router.back();
+    else router.push("/home");
+  }, [card, router]);
+
   const handleCardClick = useCallback(
     (cardData: CardData) => {
       localStorage.setItem("expandedCard", JSON.stringify(cardData));
@@ -721,13 +730,13 @@ export default function CardExpansionPage() {
         <div className="container mx-auto hidden max-w-7xl px-4 py-8 md:block">
           <div className="mb-4 flex items-center gap-3">
             <button
-              onClick={() => router.back()}
+              onClick={goBack}
               className={iconBtn}
-              aria-label="Go back"
+              aria-label={card.layer?.id ? "Back to space" : "Go back"}
             >
               <ArrowLeft className="h-[18px] w-[18px]" />
             </button>
-            <span className={tag}>Back to feed</span>
+            <span className={tag}>{card.layer?.id ? "Back to space" : "Back to feed"}</span>
           </div>
 
           <Window title={`card://${card.id}`} className="mb-12">
@@ -827,9 +836,9 @@ export default function CardExpansionPage() {
         <div className="px-4 pb-8 md:hidden">
           <div className="mb-3 flex items-center justify-between">
             <button
-              onClick={() => router.back()}
+              onClick={goBack}
               className={iconBtn}
-              aria-label="Go back"
+              aria-label={card.layer?.id ? "Back to space" : "Go back"}
             >
               <ArrowLeft className="h-[18px] w-[18px]" />
             </button>

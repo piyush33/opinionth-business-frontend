@@ -4,6 +4,7 @@ import type React from "react"
 import Image from "next/image"
 import { Send } from "lucide-react"
 import { PixelLabel, btn, field, tag } from "@/components/app/ui"
+import MentionInput from "@/components/MentionInput"
 
 interface User {
     id: string
@@ -76,13 +77,6 @@ export function CommentSection({
         return `${Math.floor(diffInHours / 24)}d ago`
     }
 
-    const handleKeyPress = (e: React.KeyboardEvent, action: () => void) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault()
-            action()
-        }
-    }
-
     return (
         <div className="text-[var(--mk-ink)]">
             <div className="flex items-baseline justify-between gap-3 pb-3">
@@ -94,13 +88,12 @@ export function CommentSection({
             <div className="flex items-start gap-3 border-y border-[var(--mk-ink)] py-3">
                 <Avatar image={currentUser.image} username={currentUser.username} size={36} />
                 <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <input
-                        type="text"
-                        placeholder="Add a comment..."
+                    <MentionInput
+                        placeholder="Add a comment... (@ to mention)"
                         aria-label="Add a comment"
                         value={newComment}
-                        onChange={(e) => setNewComment(e.target.value)}
-                        onKeyPress={(e) => handleKeyPress(e, onAddComment)}
+                        onValueChange={setNewComment}
+                        onSubmit={onAddComment}
                         className={`${field} min-w-0 py-2 text-[14px]`}
                     />
                     <button
@@ -151,13 +144,12 @@ export function CommentSection({
                             <div className="ml-12 mt-3 flex gap-3">
                                 <Avatar image={currentUser.image} username={currentUser.username} size={28} />
                                 <div className="min-w-0 flex-1 space-y-2">
-                                    <input
-                                        type="text"
+                                    <MentionInput
                                         placeholder="Reply..."
                                         aria-label={`Reply to ${comment.username}`}
                                         value={replyText}
-                                        onChange={(e) => setReplyText(e.target.value)}
-                                        onKeyPress={(e) => handleKeyPress(e, () => onAddReply(comment.id))}
+                                        onValueChange={setReplyText}
+                                        onSubmit={() => onAddReply(comment.id)}
                                         className={`${field} py-2 text-[14px]`}
                                     />
                                     <div className="flex gap-2">
