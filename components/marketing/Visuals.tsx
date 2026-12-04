@@ -164,7 +164,7 @@ export function HeroSpace() {
           <div aria-hidden className="absolute inset-x-1.5 -bottom-[4px] h-3 rounded-b-[5px] border border-t-0 border-[var(--mk-ink)] bg-white" />
           <div className="relative flex items-center gap-2 rounded-[5px] border border-[var(--mk-ink)] bg-white px-3 py-2 text-[12px] tracking-tight">
             <span className="font-semibold text-[var(--mk-ink)]">+ 60 more cards</span>
-            <span className="text-[var(--mk-ink-2)]">across Seed, Discovery, Hypothesis, Specs and Decision</span>
+            <span className="text-[var(--mk-ink-2)]">across Seed, Discovery, Hypothesis, Decision and Specs</span>
           </div>
         </div>
       </div>

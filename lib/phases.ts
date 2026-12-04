@@ -23,14 +23,14 @@ export const PHASES: Phase[] = [
     description: "Forming hypotheses and considering options",
   },
   {
-    id: "specs-solutioning",
-    name: "Specs / Solutioning",
-    description: "Defining specifications and solutions",
-  },
-  {
     id: "decision",
     name: "Decision",
-    description: "Making key decisions",
+    description: "Choosing between the options, with the reasoning",
+  },
+  {
+    id: "specs-solutioning",
+    name: "Specs / Solutioning",
+    description: "Working out how to build what was decided",
   },
   {
     id: "artifact",
