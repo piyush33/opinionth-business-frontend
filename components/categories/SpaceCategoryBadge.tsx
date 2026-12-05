@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, FolderInput } from "lucide-react";
 import { toast } from "sonner";
-import { tag } from "@/components/app/ui";
+import { btn, tag } from "@/components/app/ui";
 import { CategoriesApi, categoryError, toUiCategory, useCategories, type OrgCategory } from "@/lib/categories";
 
 export default function SpaceCategoryBadge({
@@ -93,10 +93,11 @@ export default function SpaceCategoryBadge({
         aria-haspopup="menu"
         aria-expanded={open}
         title={canMove ? "Move this space to another category" : info.name}
-        className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--mk-ink)] bg-white px-2 py-1 text-[13px] font-semibold tracking-tight transition-colors enabled:hover:bg-[var(--mk-indigo-soft)] disabled:cursor-default"
+        // Same box as the Summary / Artifacts / Members buttons beside it.
+        className={`${btn.plain} px-3.5 py-1.5 text-[14px] disabled:cursor-default disabled:opacity-100`}
       >
-        <span className={`grid h-4 w-4 place-items-center rounded-[3px] ${info.bgColor}`}>
-          <Icon className={`h-3 w-3 ${info.color}`} />
+        <span className={`grid h-5 w-5 place-items-center rounded-[3px] ${info.bgColor}`}>
+          <Icon className={`h-3.5 w-3.5 ${info.color}`} />
         </span>
         {info.name}
         {canMove && <ChevronDown className="h-3.5 w-3.5 text-[var(--mk-ink-2)]" />}
