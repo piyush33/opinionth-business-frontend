@@ -33,12 +33,8 @@ import { PixelLabel, Window, btn, field, tag } from "@/components/app/ui";
 import InboxPopup from "@/components/popups/inbox-popup";
 import SettingsPopup from "@/components/popups/settings-popup";
 import NotificationsPopup from "@/components/popups/notifications-popup";
-import {
-  getSavedCustomCats,
-  upsertSavedCustomCat,
-  hydrateForUI,
-  slugify,
-} from "@/utils/customCategories";
+import { useCategories, toUiCategory, CategoriesApi, categoryError, type OrgCategory } from "@/lib/categories";
+import CategoryForm from "@/components/categories/CategoryForm";
 import LayerLockModal from "@/components/modals/LayerLockModal";
 import BlockEditor, { dragHasFiles, imageFilesOf } from "@/components/blocks/BlockEditor";
 import MentionInput from "@/components/MentionInput";
@@ -78,88 +74,6 @@ type RoleType = {
   description: string;
 };
 
-const DEFAULT_CATEGORIES: Category[] = [
-  {
-    id: "company-os",
-    name: "Company OS",
-    icon: Building2,
-    color: "text-amber-700",
-    bgColor: "bg-amber-100",
-    description: "Company-wide processes and operations",
-  },
-  {
-    id: "product",
-    name: "Product",
-    icon: Target,
-    color: "text-blue-700",
-    bgColor: "bg-blue-100",
-    description: "Product development and strategy",
-  },
-  {
-    id: "engineering",
-    name: "Engineering",
-    icon: Code,
-    color: "text-red-700",
-    bgColor: "bg-red-100",
-    description: "Technical discussions and architecture",
-  },
-  {
-    id: "marketing",
-    name: "Marketing",
-    icon: Megaphone,
-    color: "text-orange-700",
-    bgColor: "bg-orange-100",
-    description: "Marketing campaigns and strategies",
-  },
-  {
-    id: "design",
-    name: "Design",
-    icon: Palette,
-    color: "text-purple-700",
-    bgColor: "bg-purple-100",
-    description: "Design systems and creative work",
-  },
-  {
-    id: "roadmap",
-    name: "Roadmap",
-    icon: MapPin,
-    color: "text-indigo-700",
-    bgColor: "bg-indigo-100",
-    description: "Strategic planning and roadmaps",
-  },
-  {
-    id: "docs",
-    name: "Documentation",
-    icon: FileText,
-    color: "text-slate-700",
-    bgColor: "bg-slate-100",
-    description: "Technical and process documentation",
-  },
-  {
-    id: "operations",
-    name: "Operations",
-    icon: Settings,
-    color: "text-emerald-700",
-    bgColor: "bg-emerald-100",
-    description: "Business operations and workflows",
-  },
-  {
-    id: "meetings",
-    name: "Meetings",
-    icon: Calendar,
-    color: "text-cyan-700",
-    bgColor: "bg-cyan-100",
-    description: "Meeting notes and collaborative sessions",
-  },
-  {
-    id: "data",
-    name: "Data & Analytics",
-    icon: Database,
-    color: "text-pink-700",
-    bgColor: "bg-pink-100",
-    description: "Data analysis and reporting",
-  },
-];
 
 const PHASES: Phase[] = [
   {
@@ -320,9 +234,11 @@ export default function CreatePage() {
     null
   );
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
-  const [customCategoryName, setCustomCategoryName] = useState("");
   const [isCreatingCustomCategory, setIsCreatingCustomCategory] =
     useState(false);
+  const [categorySearch, setCategorySearch] = useState("");
+  const [categoryBusy, setCategoryBusy] = useState(false);
+  const [categoryErr, setCategoryErr] = useState<string | null>(null);
 
   const [selectedPhase, setSelectedPhase] = useState<Phase | null>(null);
   const [isPhaseModalOpen, setIsPhaseModalOpen] = useState(false);
@@ -344,7 +260,17 @@ export default function CreatePage() {
   const [editing, setEditing] = useState<any>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
-  const [customCategories, setCustomCategories] = useState<Category[]>([]);
+  // The workspace's categories (shared list; archived ones hidden here).
+  const cats = useCategories();
+  const catsRef = useRef(cats);
+  catsRef.current = cats;
+  /** A category id as the picker shows it, from the workspace list. */
+  const uiCat = (id: string, name?: string): Category => {
+    const info = catsRef.current.info(id);
+    const known = catsRef.current.all.some((c) => c.id === info.id);
+    return { ...toUiCategory(known || !name ? info : { ...info, name }), isCustom: !!info.createdBy };
+  };
+  const isRoadmapCat = (id?: string | null) => !!id && catsRef.current.info(id).phaseModel === "roadmap";
   const [lockModalOpen, setLockModalOpen] = useState(false);
   const [allowedMemberIds, setAllowedMemberIds] = useState<number[]>([]);
   const [orgId, setOrgId] = useState<number | null>(null);
@@ -446,7 +372,7 @@ export default function CreatePage() {
   type ActiveOrg = { id: number; name: string; slug: string } | null;
 
   // is the currently chosen category "roadmap"?
-  const isRoadmap = (selectedCategory?.id ?? "").toLowerCase() === "roadmap";
+  const isRoadmap = !!selectedCategory && cats.info(selectedCategory.id).phaseModel === "roadmap";
 
   // UI list in the Phase modal: buckets for roadmap, full phases otherwise
   const UI_PHASES_FOR_MODAL: Array<{
@@ -491,17 +417,16 @@ export default function CreatePage() {
     return () => clearInterval(id);
   }, [user]);
 
-  useEffect(() => {
-    setCustomCategories(hydrateForUI(getSavedCustomCats(), Tag));
-  }, []);
-
+  // Explore's selected category (any workspace category, not just defaults).
   useEffect(() => {
     const selectedData = localStorage.getItem("selectedCategory");
-    const category =
-      DEFAULT_CATEGORIES.filter((c) => c.id === selectedData)[0] || null;
-
-    setSelectedCategory(category);
+    if (selectedData && selectedData !== "all" && selectedData !== "uncategorized") setSelectedCategory(uiCat(selectedData));
   }, []);
+
+  // When the list arrives (or changes), show the chosen category's current name and look.
+  useEffect(() => {
+    setSelectedCategory((prev) => (prev ? uiCat(prev.id, prev.name) : prev));
+  }, [cats.all]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -531,20 +456,9 @@ export default function CreatePage() {
             setImageUrl(card.image ?? "");
           }
           const catId = card.category ? String(card.category) : "";
-          if (catId)
-            setSelectedCategory(
-              DEFAULT_CATEGORIES.find((c) => c.id === catId) ?? {
-                id: catId,
-                name: catId,
-                icon: Tag,
-                color: "text-indigo-700",
-                bgColor: "bg-indigo-100",
-                description: "Custom category",
-                isCustom: true,
-              }
-            );
+          if (catId) setSelectedCategory(uiCat(catId));
           if (card.phase) {
-            if (catId.toLowerCase() === "roadmap") {
+            if (isRoadmapCat(catId)) {
               const bucketId = backendToBucket(String(card.phase));
               if (bucketId)
                 setSelectedPhase({
@@ -585,20 +499,8 @@ export default function CreatePage() {
         if (draft.newSpace) {
           setStartsSuggestedSpace(true);
           const catId = draft.category ? String(draft.category) : "";
-          const isRoadmapDraft = catId.toLowerCase() === "roadmap";
-          if (catId) {
-            setSelectedCategory(
-              DEFAULT_CATEGORIES.find((c) => c.id === catId) ?? {
-                id: catId,
-                name: String(draft.categoryName || catId),
-                icon: Tag,
-                color: "text-indigo-700",
-                bgColor: "bg-indigo-100",
-                description: "Custom category",
-                isCustom: true,
-              }
-            );
-          }
+          const isRoadmapDraft = isRoadmapCat(catId);
+          if (catId) setSelectedCategory(uiCat(catId, draft.categoryName ? String(draft.categoryName) : undefined));
           if (draft.phase) {
             if (isRoadmapDraft) {
               const bucketId = backendToBucket(String(draft.phase));
@@ -634,28 +536,10 @@ export default function CreatePage() {
       setSelectedCard(card);
       setIsLockSelected(card.layer.isLocked || false);
       setIsPrivacySelected(card.privacy || false);
-      if (card.category) {
-        const match = DEFAULT_CATEGORIES.find(
-          (c) => c.id === String(card.category)
-        );
-        if (match) {
-          setSelectedCategory(match);
-        } else {
-          // fallback: treat it as a custom category
-          setSelectedCategory({
-            id: String(card.category),
-            name: String(card.category),
-            icon: Tag,
-            color: "text-indigo-700",
-            bgColor: "bg-indigo-100",
-            description: "Custom category",
-            isCustom: true,
-          });
-        }
-      }
+      if (card.category) setSelectedCategory(uiCat(String(card.category)));
       // Pre-fill phase and roleTypes if coming from an existing card
       if (card.phase) {
-        if ((card.category ?? "").toLowerCase() === "roadmap") {
+        if (isRoadmapCat(card.category)) {
           const bucketId = backendToBucket(card.phase);
           if (bucketId) {
             setSelectedPhase({
@@ -758,7 +642,8 @@ export default function CreatePage() {
         lock: !!isLockSelected,
         allowedMemberIds,
         privacy: selectedCard?.privacy || isPrivacySelected,
-        category: selectedCategory?.id || selectedCategory?.name || null,
+        category: selectedCategory?.id || null,
+        categoryName: selectedCategory?.name || null,
         phase: phaseIdForBackend || null, // <-- use mapped id
         roleTypes: selectedRoleTypes.map((rt) => rt.id),
       },
@@ -873,29 +758,32 @@ export default function CreatePage() {
     const cardElement = document.getElementById(`card-${cardId}`);
   };
 
-  const handleCategorySelect = (category: any) => {
-    setSelectedCategory(category);
+  const handleCategorySelect = (category: OrgCategory) => {
+    // Switching between thinking phases and roadmap buckets clears the phase.
+    if (cats.info(selectedCategory?.id).phaseModel !== category.phaseModel) setSelectedPhase(null);
+    setSelectedCategory(uiCat(category.id));
     setIsCategoryModalOpen(false);
     setIsCreatingCustomCategory(false);
-    setCustomCategoryName("");
+    setCategorySearch("");
   };
 
-  const handleCreateCustomCategory = () => {
-    const raw = customCategoryName.trim();
-    if (!raw) return;
-
-    const id = slugify(raw);
-    upsertSavedCustomCat(id, raw); // persist to cookie (and localStorage fallback)
-
-    const hydrated = hydrateForUI([{ id, name: raw }], Tag)[0];
-    setCustomCategories((prev) =>
-      prev.some((c) => c.id === id) ? prev : [...prev, hydrated]
-    );
-
-    setSelectedCategory(hydrated);
-    setIsCategoryModalOpen(false);
-    setIsCreatingCustomCategory(false);
-    setCustomCategoryName("");
+  // A new workspace category: everyone sees it straight away.
+  const handleCreateCategory = async (d: { name: string; description: string; icon: string; color: string; phaseModel: "phases" | "roadmap" }) => {
+    const orgId = getActiveOrgId();
+    if (!orgId) return;
+    setCategoryBusy(true);
+    setCategoryErr(null);
+    try {
+      const canStage = cats.role === "owner" || cats.role === "admin";
+      const r = await CategoriesApi.create(orgId, { ...d, ...(canStage ? {} : { phaseModel: undefined }) });
+      await cats.refresh();
+      handleCategorySelect(r.data);
+      toast.success(`Added "${r.data.name}" for everyone in this workspace`);
+    } catch (e) {
+      setCategoryErr(categoryError(e, "Couldn't add the category. Try again."));
+    } finally {
+      setCategoryBusy(false);
+    }
   };
 
   const handleRoleTypeToggle = (roleType: RoleType) => {
@@ -1384,109 +1272,88 @@ export default function CreatePage() {
           title="select://category"
           onClose={() => setIsCategoryModalOpen(false)}
         >
-          <div className="space-y-6 p-4 md:p-6">
-            {customCategories.length > 0 && (
+          <div className="space-y-4 p-4 md:p-6">
+            {isCreatingCustomCategory ? (
               <div>
-                <p className={`${tag} mb-2`}>Your Custom Categories</p>
-                <div className="overflow-hidden rounded-[4px] border border-[var(--mk-ink)]">
-                  {customCategories.map((category) => {
-                    const selected = selectedCategory?.id === category.id;
-                    const Icon = category.icon;
-                    return (
-                      <button
-                        key={category.id}
-                        onClick={() => handleCategorySelect(category)}
-                        aria-pressed={selected}
-                        className={optionRow(selected)}
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span className="flex-1 font-semibold">
-                          {category.name}
-                        </span>
-                        {selected && <Check className="h-4 w-4" />}
-                      </button>
-                    );
-                  })}
-                </div>
+                <p className={`${tag} mb-3`}>New category for this workspace</p>
+                <CategoryForm
+                  canSetPhaseModel={cats.role === "owner" || cats.role === "admin"}
+                  submitLabel="Add category"
+                  busy={categoryBusy}
+                  error={categoryErr}
+                  initial={{ name: categorySearch }}
+                  onSubmit={handleCreateCategory}
+                  onCancel={() => {
+                    setIsCreatingCustomCategory(false);
+                    setCategoryErr(null);
+                  }}
+                />
               </div>
-            )}
-
-            <div>
-              <p className={`${tag} mb-2`}>Default Categories</p>
-              <div className="overflow-hidden rounded-[4px] border border-[var(--mk-ink)]">
-                {DEFAULT_CATEGORIES.map((category) => {
-                  const selected = selectedCategory?.id === category.id;
-                  const Icon = category.icon;
-                  return (
-                    <button
-                      key={category.id}
-                      onClick={() => handleCategorySelect(category)}
-                      aria-pressed={selected}
-                      className={optionRow(selected)}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold">
-                          {category.name}
-                        </span>
-                        <span
-                          className={`block text-[13px] ${
-                            selected
-                              ? "text-white/75"
-                              : "text-[var(--mk-ink-2)]"
-                          }`}
-                        >
-                          {category.description}
-                        </span>
-                      </span>
-                      {selected && <Check className="h-4 w-4" />}
-                    </button>
+            ) : (
+              <>
+                <input
+                  id="category-search"
+                  value={categorySearch}
+                  onChange={(e) => setCategorySearch(e.target.value)}
+                  placeholder="Search categories"
+                  aria-label="Search categories"
+                  className={field}
+                  autoFocus
+                />
+                {(() => {
+                  const q = categorySearch.trim().toLowerCase();
+                  const shown = cats.categories.filter(
+                    (c) => !q || c.name.toLowerCase().includes(q) || (c.description ?? "").toLowerCase().includes(q),
                   );
-                })}
-              </div>
-            </div>
-
-            <div className="border-t border-[var(--mk-rule)] pt-5">
-              <p className={`${tag} mb-2`}>Create Custom Category</p>
-              {!isCreatingCustomCategory ? (
-                <button
-                  onClick={() => setIsCreatingCustomCategory(true)}
-                  className="flex w-full items-center justify-center gap-2 rounded-[4px] border border-dashed border-[var(--mk-ink)] bg-white px-3 py-3 text-[14px] font-semibold tracking-tight transition-colors hover:bg-[var(--mk-indigo-soft)]"
-                >
-                  <Plus className="h-4 w-4" />
-                  Create new category
-                </button>
-              ) : (
-                <div className="space-y-3">
-                  <input
-                    type="text"
-                    placeholder="Enter category name..."
-                    value={customCategoryName}
-                    onChange={(e) => setCustomCategoryName(e.target.value)}
-                    className={field}
-                    autoFocus
-                  />
-                  <div className="flex gap-2">
-                    <button
-                      onClick={handleCreateCustomCategory}
-                      disabled={!customCategoryName.trim()}
-                      className={`${btn.primary} flex-1 px-4 py-2 text-[14px] disabled:cursor-not-allowed`}
-                    >
-                      Create
-                    </button>
-                    <button
-                      onClick={() => {
-                        setIsCreatingCustomCategory(false);
-                        setCustomCategoryName("");
-                      }}
-                      className={`${btn.plain} px-4 py-2 text-[14px]`}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+                  return shown.length ? (
+                    <div className="max-h-[50vh] overflow-y-auto rounded-[4px] border border-[var(--mk-ink)]">
+                      {shown.map((c) => {
+                        const ui = toUiCategory(c);
+                        const Icon = ui.icon;
+                        const selected = selectedCategory?.id === c.id;
+                        return (
+                          <button
+                            key={c.id}
+                            onClick={() => handleCategorySelect(c)}
+                            className={`flex w-full items-center gap-3 border-b border-[var(--mk-rule)] px-3 py-2.5 text-left last:border-b-0 transition-colors ${
+                              selected ? "bg-[var(--mk-indigo-soft)]" : "bg-white hover:bg-[var(--mk-paper)]"
+                            }`}
+                          >
+                            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[4px] ${ui.bgColor}`}>
+                              <Icon className={`h-4 w-4 ${ui.color}`} />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[14.5px] font-semibold tracking-tight">{c.name}</span>
+                              {c.description && <span className="block truncate text-[12.5px] text-[var(--mk-ink-2)]">{c.description}</span>}
+                            </span>
+                            {c.phaseModel === "roadmap" && <span className={`${tag} shrink-0`}>Roadmap</span>}
+                            {typeof c.spaces === "number" && c.spaces > 0 && (
+                              <span className="shrink-0 text-[12px] tabular-nums text-[var(--mk-ink-2)]">
+                                {c.spaces} space{c.spaces === 1 ? "" : "s"}
+                              </span>
+                            )}
+                            {selected && <Check className="h-4 w-4 shrink-0 text-[var(--mk-indigo)]" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="rounded-[4px] border border-dashed border-[var(--mk-rule)] px-3 py-4 text-center text-[13.5px] text-[var(--mk-ink-2)]">
+                      No category matches &ldquo;{categorySearch.trim()}&rdquo;.
+                    </p>
+                  );
+                })()}
+                {cats.role !== "guest" && !cats.fallback && (
+                  <button
+                    onClick={() => setIsCreatingCustomCategory(true)}
+                    className="flex w-full items-center justify-center gap-2 rounded-[4px] border border-dashed border-[var(--mk-ink)] bg-white px-3 py-3 text-[14px] font-semibold tracking-tight transition-colors hover:bg-[var(--mk-indigo-soft)]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    {categorySearch.trim() ? `Add "${categorySearch.trim()}" as a new category` : "New category"}
+                  </button>
+                )}
+              </>
+            )}
           </div>
         </ModalShell>
       )}

@@ -35,11 +35,7 @@ import {
   DEFAULT_CATEGORIES,
   sortOptions,
 } from "@/utils/filters";
-import {
-  getSavedCustomCats,
-  ensureSaved,
-  hydrateForUI,
-} from "@/utils/customCategories";
+import { useCategories, toUiCategory } from "@/lib/categories";
 import { FolderOpen } from "lucide-react";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, btn } from "@/components/app/ui";
@@ -249,6 +245,7 @@ export default function ExplorePage() {
   const [selectedPhase, setSelectedPhase] = useState<string>("all");
   const [selectedRoleTypes, setSelectedRoleTypes] = useState<string[]>([]);
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
+  const cats = useCategories();
   const [unreadCount, setUnreadCount] = useState(0);
   // Inline "suggested new space" section; closes when the category changes.
   const [ideasOpen, setIdeasOpen] = useState(false);
@@ -270,45 +267,6 @@ export default function ExplorePage() {
   }, [selectedCategory]);
 
   // NEW helpers
-  const PALETTE = [
-    { color: "text-gray-700", bgColor: "bg-gray-100" },
-    { color: "text-emerald-700", bgColor: "bg-emerald-100" },
-    { color: "text-blue-700", bgColor: "bg-blue-100" },
-    { color: "text-indigo-700", bgColor: "bg-indigo-100" },
-    { color: "text-orange-700", bgColor: "bg-orange-100" },
-    { color: "text-purple-700", bgColor: "bg-purple-100" },
-    { color: "text-pink-700", bgColor: "bg-pink-100" },
-    { color: "text-cyan-700", bgColor: "bg-cyan-100" },
-    { color: "text-red-700", bgColor: "bg-red-100" },
-    { color: "text-amber-700", bgColor: "bg-amber-100" },
-    { color: "text-slate-700", bgColor: "bg-slate-100" },
-  ];
-
-  const hashCode = (str: string) => {
-    let h = 0;
-    for (let i = 0; i < str.length; i++) {
-      h = (h << 5) - h + str.charCodeAt(i);
-      h |= 0;
-    }
-    return Math.abs(h);
-  };
-
-  const toTitleCase = (id: string) =>
-    id.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-
-  const makeCustomCategory = (id: string): Category => {
-    const palette = PALETTE[hashCode(id) % PALETTE.length];
-    return {
-      id,
-      name: toTitleCase(id),
-      icon: FolderOpen,
-      color: palette.color,
-      bgColor: palette.bgColor,
-      description: "Custom category",
-      isCustom: true,
-      count: 0,
-    };
-  };
 
   type ActiveOrg = { id: number; name: string; slug: string } | null;
 
@@ -402,7 +360,7 @@ export default function ExplorePage() {
     const phases =
       selectedPhase === "all"
         ? undefined
-        : selectedCategory === "roadmap"
+        : cats.info(selectedCategory).phaseModel === "roadmap"
           ? // a roadmap bucket covers several phases
             Object.keys(PHASE_ID_TO_ROADMAP).filter(
               (id) => PHASE_ID_TO_ROADMAP[id] === selectedPhase
@@ -428,6 +386,7 @@ export default function ExplorePage() {
     customStart,
     customEnd,
     contentTypeFilter,
+    cats.info,
   ]);
 
   const feed = usePagedFeed<CardItem>(feedFilters, !!user, onSessionExpired);
@@ -458,62 +417,28 @@ export default function ExplorePage() {
     feed.items.length
   );
 
-  const DEFAULT_IDS = new Set<string>(
-    DEFAULT_CATEGORIES.map((c) => c.id).concat(["uncategorized"])
-  );
-
-  // Categories: defaults + saved custom ones + any the server reports,
-  // with counts over every card the user can see (not just loaded pages).
+  // Categories: the workspace's list in its order (empty ones too), with
+  // counts over every card the user can see (not just loaded pages).
+  // Archived categories show only while they still hold cards.
   useEffect(() => {
-    if (!categoryCounts) return;
-    const countOf = new Map(
-      categoryCounts.categories.map((c) => [c.id, c.count])
-    );
-    const idsFromServer = categoryCounts.categories.map((c) => c.id);
-
-    // Persist any *new* non-default ids (dedup handled inside helper)
-    const toSave = idsFromServer.filter((id) => id && !DEFAULT_IDS.has(id));
-    if (toSave.length) {
-      ensureSaved(toSave); // writes only what's missing
+    const countOf = new Map((categoryCounts?.categories ?? []).map((c) => [c.id, c.count]));
+    const allEntry = DEFAULT_CATEGORIES.find((c) => c.id === "all")!;
+    const list: Category[] = [{ ...allEntry, count: categoryCounts?.total ?? 0 }];
+    for (const c of cats.all) {
+      const n = countOf.get(c.id) ?? 0;
+      if (c.archived && !n) continue;
+      list.push({ ...toUiCategory(c), count: n });
     }
-
-    const savedCustomHydrated = hydrateForUI(getSavedCustomCats(), FolderOpen);
-
-    const dedup = new Map<string, Category>();
-    [...DEFAULT_CATEGORIES, ...savedCustomHydrated].forEach((c) =>
-      dedup.set(c.id, c)
-    );
-    const base = Array.from(dedup.values());
-
-    if (!base.some((c) => c.id === "uncategorized")) {
-      base.push({
-        id: "uncategorized",
-        name: "Uncategorized",
-        icon: FolderOpen,
-        color: "text-gray-700",
-        bgColor: "bg-gray-100",
-        description: "Items without a category",
-        count: 0,
-      });
+    // Ids the server counts that the list doesn't know (older backend).
+    for (const [id, n] of countOf) {
+      if (id === "uncategorized" || list.some((c) => c.id === id)) continue;
+      list.push({ ...toUiCategory(cats.info(id)), count: n });
     }
-
-    idsFromServer.forEach((id) => {
-      if (!base.some((c) => c.id === id)) {
-        base.push(makeCustomCategory(id));
-      }
-    });
-
-    const withCounts = base.map((cat) => ({
-      ...cat,
-      count: cat.id === "all" ? categoryCounts.total : countOf.get(cat.id) ?? 0,
-    }));
-
-    setCategories(withCounts);
-
-    if (!withCounts.some((c) => c.id === selectedCategory)) {
-      setSelectedCategory("all");
-    }
-  }, [categoryCounts, selectedCategory]);
+    const unc = countOf.get("uncategorized") ?? 0;
+    if (unc) list.push({ ...toUiCategory(cats.info("uncategorized")), description: "Items without a category", count: unc });
+    setCategories(list);
+    if (categoryCounts && cats.all.length && !list.some((c) => c.id === selectedCategory)) setSelectedCategory("all");
+  }, [categoryCounts, selectedCategory, cats.all, cats.info]);
 
 
   const toggleRoleType = (roleTypeId: string) => {
@@ -616,7 +541,7 @@ export default function ExplorePage() {
     contentTypeFilter !== "all" ? 1 : 0,
   ].reduce((a, b) => a + b, 0);
 
-  const isRoadmap = selectedCategory === "roadmap";
+  const isRoadmap = selectedCategory !== "all" && cats.info(selectedCategory).phaseModel === "roadmap";
   const PHASE_OPTIONS_FOR_UI = isRoadmap
     ? ROADMAP_PHASE_OPTIONS
     : PHASE_OPTIONS;
@@ -1152,7 +1077,7 @@ export default function ExplorePage() {
                       phaseId={item.phase ?? undefined}
                       roleTypeId={item.roleTypes ?? undefined}
                       phaseLabelOverride={
-                        item.category === "roadmap"
+                        cats.info(item.category).phaseModel === "roadmap"
                           ? PHASE_ID_TO_ROADMAP[item.phase ?? ""]
                           : undefined
                       }
