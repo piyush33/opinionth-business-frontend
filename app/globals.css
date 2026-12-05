@@ -320,3 +320,28 @@ body {
 @keyframes mkRipple { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(1.7); opacity: 0; } }
 @keyframes mkFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @keyframes mkDot { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+/* Card body text (components/CardBody.tsx): the details page's layout, compact. */
+.card-md > * + * { margin-top: 0.55em; }
+.card-md h2, .card-md h3, .card-md h4 { font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; color: var(--mk-ink); }
+.card-md h2 { font-size: 1.04em; margin-top: 0.85em; }
+.card-md h3 { font-size: 1em; margin-top: 0.75em; }
+.card-md h4 { font-size: 0.95em; margin-top: 0.7em; color: var(--mk-ink-2); }
+.card-md > :first-child { margin-top: 0; }
+.card-md ul, .card-md ol { padding-left: 1.25em; }
+.card-md ul { list-style: disc; }
+.card-md ol { list-style: decimal; }
+.card-md li { padding-left: 0.15em; }
+.card-md li + li { margin-top: 0.2em; }
+.card-md li::marker { color: var(--mk-ink-2); }
+.card-md blockquote { border-left: 2px solid var(--mk-rule); padding-left: 0.75em; color: var(--mk-ink-2); }
+.card-md code { font-size: 0.9em; background: var(--mk-paper); border: 1px solid var(--mk-rule); border-radius: 3px; padding: 0 0.25em; }
+.card-md pre { overflow-x: auto; background: var(--mk-paper); border: 1px solid var(--mk-rule); border-radius: 4px; padding: 0.5em 0.65em; font-size: 0.88em; }
+.card-md pre code { border: 0; padding: 0; background: none; }
+.card-md hr { border: 0; border-top: 1px solid var(--mk-rule); }
+.card-md a { color: var(--mk-indigo); text-decoration: underline; text-underline-offset: 2px; }
+.card-md strong { font-weight: 650; }
+.card-md .blk-ref { font-weight: 600; color: var(--mk-indigo); cursor: pointer; }
+.card-md .blk-user { font-weight: 500; color: var(--mk-cyan-deep, #08596c); cursor: pointer; }
+.card-md .blk-ref:hover, .card-md .blk-user:hover { text-decoration: underline; }
+.card-md-cut { -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }

@@ -15,6 +15,8 @@ import {
   Check,
 } from "lucide-react";
 import { getPhaseById, getRoleTypeById } from "@/lib/phases";
+import CardBody from "@/components/CardBody";
+import type { Block } from "@/lib/blocks";
 
 interface CardProps {
   id?: number;
@@ -22,6 +24,8 @@ interface CardProps {
   title: string;
   description: string;
   text?: string | null;
+  /** A hybrid doc's blocks, so its headings and lists show on the card. */
+  blocks?: Block[] | null;
   image?: string | null;
   picture?: string;
   selected?: boolean;
@@ -75,6 +79,7 @@ export default function Card({
   title,
   description,
   text,
+  blocks,
   image,
   picture,
   selected = false,
@@ -328,13 +333,8 @@ export default function Card({
                 ),
               )}
             </p>
-          ) : text && (
-            <p
-              className="mt-2.5 overflow-hidden text-ellipsis break-words text-[13.5px] leading-[1.6] tracking-[-0.01em] text-[var(--mk-ink)] sm:text-[14px]"
-              style={{ display: "-webkit-box", WebkitLineClamp: 36, WebkitBoxOrient: "vertical" }}
-            >
-              {parseAndRenderText(text, onUserTagClick, onCardTagClick)}
-            </p>
+          ) : (
+            <CardBody text={text} blocks={blocks} onCardRef={onCardTagClick} onUserRef={onUserTagClick} />
           )}
 
           {image && (

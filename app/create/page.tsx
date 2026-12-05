@@ -838,9 +838,11 @@ export default function CreatePage() {
       const homefeedId = homeRes.data?.id;
 
       localStorage.removeItem("selectedCard");
-      // Added to an existing collection: open the collection on the new
-      // card (selected and scrolled to), not on the card we came from.
-      if ((selectedCard || startsSuggestedSpace) && homefeedId) {
+      // Always land in the new card's space (selected and scrolled to), new
+      // or existing, whatever the category: never back where you came from.
+      if (homefeedId) {
+        const layerId = homeRes.data?.layer?.id;
+        if (layerId) localStorage.setItem("lastVisitedCardLayerid", String(layerId));
         router.replace(`/event/${homefeedId}`);
       } else {
         router.back();
@@ -1317,6 +1319,7 @@ export default function CreatePage() {
                     title={title || linkData.title || ""}
                     description={description || linkData.description || ""}
                     text={bodyText}
+                    blocks={hybrid ? bodyBlocks : null}
                     image={bodyImage}
                     picture={user.image}
                     onClick={() => {}}
