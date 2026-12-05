@@ -2,8 +2,8 @@
 
 // Converge: help a space reach agreement without a meeting. Shows the open
 // points (all, or one phase's), the positions on each with the cards behind
-// them, and the vote. A position converges once more than half of the people
-// who contributed to that phase back it; then anyone can draft the
+// them, and the vote. A position converges once more than half of the space's
+// members (plus anyone who posted a card there) back it; then anyone can draft the
 // convergence card, whose phase fits what it settles (not always Decision)
 // and which states the balance of the vote. While it's still split, a focused
 // 15-minute call agenda is on offer.
@@ -127,7 +127,7 @@ export default function ConvergePanel({
         .map((p, i) => {
           const t = tallyOf(p);
           return `${i + 1}. [${p.phase}] ${p.question}\n${p.positions
-            .map((x, k) => `   - "${x.stance}" (${x.cardIds.map((id) => `@${id}`).join(", ") || "no cards"}): ${t.counts[k]} of ${t.eligible.size} contributors back it`)
+            .map((x, k) => `   - "${x.stance}" (${x.cardIds.map((id) => `@${id}`).join(", ") || "no cards"}): ${t.counts[k]} of ${t.eligible.size} members back it`)
             .join("\n")}`;
         })
         .join("\n")}`
@@ -169,7 +169,7 @@ export default function ConvergePanel({
             {phase ? `Converging in ${phase}` : "Where this space needs to converge"}
           </h2>
           <p className="mt-2 max-w-xl text-[14.5px] leading-relaxed tracking-tight text-[var(--mk-ink-2)]">
-            Back the position you agree with. Once more than half of the people who contributed to {phase ? "this phase" : "the point's phase"} back one, anyone can draft the convergence card.
+            Back the position you agree with. Every member of this space can vote. Once more than half of them back one, anyone can draft the convergence card.
           </p>
           {stale && !analysing && (
             <p className="mt-3 text-[12.5px] text-[var(--mk-amber)]">
@@ -277,6 +277,7 @@ export default function ConvergePanel({
                                 </span>
                                 <button
                                   disabled={!t.canVote}
+                                  title={t.canVote ? undefined : "Only members of this space can vote. Ask a member to add you, or post a card here."}
                                   onClick={() => vote(point.id, mine ? null : k)}
                                   className={`ml-auto rounded-[3px] border px-1.5 py-0.5 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
                                     mine ? "border-[var(--mk-indigo)] bg-[var(--mk-indigo)] text-white" : "border-[var(--mk-ink)] bg-white hover:bg-[var(--mk-indigo-soft)]"
@@ -301,11 +302,11 @@ export default function ConvergePanel({
                       )}
                       <p className="text-[var(--mk-ink-2)]">
                         {converged
-                          ? `Converged: ${t.counts[t.winner!]} of ${t.eligible.size} contributors back “${point.positions[t.winner!].stance}”.`
-                          : `${t.voted} of ${t.eligible.size} contributors have voted. A position needs ${t.need} to converge${
+                          ? `Converged: ${t.counts[t.winner!]} of ${t.eligible.size} members back “${point.positions[t.winner!].stance}”.`
+                          : `${t.voted} of ${t.eligible.size} members have voted. A position needs ${t.need} to converge${
                               remaining && t.voted ? ` (${remaining} more for the leader)` : ""
                             }.`}
-                        {!t.canVote && " Only people who contributed to this phase vote."}
+                        {!t.canVote && " Only members of this space can vote: ask a member to add you, or post a card here."}
                       </p>
                     </div>
 
