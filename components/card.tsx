@@ -220,7 +220,7 @@ export default function Card({
   ].filter(Boolean) as { key: string; label: string; title: string; color: string }[];
 
   const actionBtn = (on: boolean) =>
-    `grid h-9 w-9 place-items-center rounded-[4px] border border-[var(--mk-ink)] transition-colors ${
+    `grid h-9 w-9 shrink-0 place-items-center rounded-[4px] border border-[var(--mk-ink)] transition-colors ${
       on ? "bg-[var(--mk-ink)] text-white" : "bg-white text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
     }`;
 
@@ -384,7 +384,7 @@ export default function Card({
             )}
             <button
               onClick={handleUserClick}
-              className="truncate font-semibold text-[var(--mk-ink)] hover:text-[var(--mk-indigo)]"
+              className="min-w-[5ch] truncate font-semibold text-[var(--mk-ink)] hover:text-[var(--mk-indigo)]"
               title={`@${user}`}
             >
               @{user}
@@ -395,7 +395,8 @@ export default function Card({
                 <span className="hidden sm:inline">reposted</span>
               </span>
             )}
-            {cardData?.id != null && <span className="shrink-0 tabular-nums">· No. {cardData.id}</span>}
+            {/* With actions shown, the @id chip below already carries the number. */}
+            {cardData?.id != null && !showActions && <span className="shrink-0 tabular-nums">· No. {cardData.id}</span>}
             {(edited ?? !!cardData?.editedAt) && (
               <span className="shrink-0 italic" title={cardData?.editedAt ? `Edited ${new Date(cardData.editedAt).toLocaleString()}` : "Edited"}>
                 · edited
@@ -411,7 +412,7 @@ export default function Card({
 
           {/* Actions (space page) */}
           {showActions && (
-            <div className="mt-3 flex items-center gap-2 border-t border-dashed border-[var(--mk-rule)] pt-3">
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-dashed border-[var(--mk-rule)] pt-3">
               <button onClick={(e) => { e.stopPropagation(); if (onLike && cardData) onLike(e, cardData); }} className={actionBtn(isLiked)} aria-label="Like" aria-pressed={isLiked}>
                 <Heart className={`h-4 w-4 ${isLiked ? "fill-current" : ""}`} />
               </button>
@@ -450,7 +451,7 @@ export default function Card({
               ) : null}
               {cardData?.id != null && (
                 <span
-                  className="ml-auto rounded-[3px] border border-[var(--mk-ink)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--mk-ink)]"
+                  className="ml-auto shrink-0 whitespace-nowrap rounded-[3px] border border-[var(--mk-ink)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--mk-ink)]"
                   title={`Link this card with @${cardData.id}`}
                 >
                   @{cardData.id}
