@@ -89,6 +89,23 @@ export default function InboxPopup({
     setView("thread");
   };
 
+  // On phones the keyboard covers the bottom of the page without resizing it.
+  // Pin the dialog to the visible area so the message box sits above the
+  // keyboard and nothing has to scroll the page to show it.
+  const [vv, setVv] = useState<{ top: number; height: number } | null>(null);
+  useEffect(() => {
+    const v = typeof window !== "undefined" ? window.visualViewport : null;
+    if (!isOpen || !v) return;
+    const update = () => setVv({ top: v.offsetTop, height: v.height });
+    update();
+    v.addEventListener("resize", update);
+    v.addEventListener("scroll", update);
+    return () => {
+      v.removeEventListener("resize", update);
+      v.removeEventListener("scroll", update);
+    };
+  }, [isOpen]);
+
   const shown = useMemo(() => {
     const t = filter.trim().toLowerCase();
     if (!inbox) return [];
@@ -98,7 +115,13 @@ export default function InboxPopup({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-label="Messages">
+    <div
+      className="fixed inset-x-0 top-0 z-50 h-full overflow-hidden"
+      style={vv ? { top: vv.top, height: vv.height } : undefined}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Messages"
+    >
       <div className="absolute inset-0 bg-[var(--mk-ink)]/40" onClick={onClose} />
       <Window title="inbox://messages" className="absolute inset-x-2 bottom-2 top-16 flex flex-col sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-20 sm:h-[600px] sm:w-[420px]">
         {view === "thread" && other && orgId ? (
@@ -274,7 +297,6 @@ function Thread({ orgId, other, onBack, onClose }: { orgId: number; other: Perso
   const [err, setErr] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -285,7 +307,13 @@ function Thread({ orgId, other, onBack, onClose }: { orgId: number; other: Perso
       setMessages((prev) => {
         // keep older pages already loaded
         const older = (prev ?? []).filter((m) => !m.pending && r.data.messages.length && m.id < r.data.messages[0].id);
-        return [...older, ...r.data.messages];
+        const next = [...older, ...r.data.messages];
+        // Polling every few seconds: keep the same list when nothing is new.
+        const same =
+          prev != null &&
+          prev.length === next.length &&
+          prev.every((m, i) => m.id === next[i].id && m.content === next[i].content && !m.pending);
+        return same ? prev : next;
       });
       setHasMore((h) => h || r.data.hasMore);
       setErr(null);
@@ -304,8 +332,22 @@ function Thread({ orgId, other, onBack, onClose }: { orgId: number; other: Perso
   }, [refresh]);
 
   useEffect(() => {
-    if (atBottom.current) endRef.current?.scrollIntoView({ block: "end" });
+    // Scroll only the message list. scrollIntoView also scrolls the page,
+    // which on phones pushes the message box under the keyboard.
+    const el = scroller.current;
+    if (atBottom.current && el) el.scrollTop = el.scrollHeight;
   }, [messages]);
+
+  // When the keyboard opens the list gets shorter; stay on the newest message.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (atBottom.current) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const older = async () => {
     if (!messages?.length) return;
@@ -377,7 +419,6 @@ function Thread({ orgId, other, onBack, onClose }: { orgId: number; other: Perso
             </div>
           ))
         )}
-        <div ref={endRef} />
       </div>
       <form
         onSubmit={(e) => {
