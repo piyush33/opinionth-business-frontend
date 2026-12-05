@@ -9,6 +9,7 @@ import { ArrowLeft, MessageCircle, PenSquare, Search, Send, X } from "lucide-rea
 import { toast } from "sonner";
 import { Window, btn, field, tag } from "@/components/app/ui";
 import { MembersApi, MessagesApi, apiError, type DirectMessage, type InboxItem, type Member, type Person } from "@/utils/api";
+import LinkifiedText from "@/components/LinkifiedText";
 import { MESSAGES_READ, currentOrgId, currentUser, timeAgo } from "@/lib/session";
 
 const Avatar = ({ p, size = 40 }: { p: Person; size?: number }) => (
@@ -411,7 +412,7 @@ function Thread({ orgId, other, onBack, onClose }: { orgId: number; other: Perso
           messages.map((m) => (
             <div key={m.id} className={`flex ${m.fromMe ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[80%] rounded-[5px] border border-[var(--mk-ink)] px-3 py-2 ${m.fromMe ? "bg-[var(--mk-indigo)] text-white" : "bg-white"} ${m.pending ? "opacity-60" : ""}`}>
-                <p className="whitespace-pre-wrap break-words text-[14px] tracking-tight">{m.content}</p>
+                <p className="whitespace-pre-wrap break-words text-[14px] tracking-tight"><LinkifiedText text={m.content} onNavigate={onClose} /></p>
                 <span className={`mt-0.5 block text-right text-[11px] ${m.fromMe ? "text-white/75" : "text-[var(--mk-ink-2)]"}`} title={new Date(m.createdAt).toLocaleString()}>
                   {m.pending ? "Sending…" : timeAgo(m.createdAt)}
                 </span>
