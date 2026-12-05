@@ -63,6 +63,7 @@ import {
 import SpacesStrip from "@/components/explore/SpacesStrip";
 
 interface CardItem {
+  blocks?: import("@/lib/blocks").Block[] | null;
   id: number;
   title: string;
   description: string;
@@ -1142,6 +1143,7 @@ export default function ExplorePage() {
                       title={item.title}
                       description={item.description}
                       text={item.text}
+                      blocks={item.blocks}
                       image={item.image}
                       picture={item.picture}
                       onClick={() => handleCardClick(item)}

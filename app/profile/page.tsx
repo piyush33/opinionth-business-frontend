@@ -26,6 +26,7 @@ import ProfileActions, { ProfileAbout } from "@/components/profile/ProfileAction
 import { latestFirst } from "@/lib/latestFirst";
 
 interface CardItem {
+  blocks?: import("@/lib/blocks").Block[] | null;
   actedAt?: string | null;
   editedAt?: string | null;
   space?: { layerId: number; topic: string | null; tagline: string | null } | null;
@@ -511,6 +512,7 @@ export default function ProfilePage() {
                   title={item.title}
                   description={item.description}
                   text={item.text}
+                  blocks={item.blocks}
                   image={item.image}
                   picture={item.picture}
                   reposted={item.reposted}

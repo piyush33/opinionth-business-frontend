@@ -195,6 +195,7 @@ export default function HomePage() {
                     title={item.title}
                     description={item.description}
                     text={item.text}
+                    blocks={item.blocks}
                     image={item.image}
                     picture={item.picture}
                     reposted={item.reposted}
