@@ -734,6 +734,8 @@ export default function Landing() {
               <a href="#ai" className="hover:text-[#8fe3f3]">AI</a>
               <a href="#point-of-action" className="hover:text-[#8fe3f3]">Thesis</a>
               <a href={MEDIUM} target="_blank" rel="noopener noreferrer" className="hover:text-[#8fe3f3]">Essays on Medium</a>
+              <Link href="/terms" className="hover:text-[#8fe3f3]">Terms</Link>
+              <Link href="/privacy-policy" className="hover:text-[#8fe3f3]">Privacy</Link>
             </div>
           </div>
           <div className="text-[12.5px] leading-relaxed tracking-tight text-white/60">
