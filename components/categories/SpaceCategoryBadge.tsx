@@ -1,7 +1,8 @@
 "use client";
 // The space's category, as a badge that opens "Move to category": the space
 // and all its cards go to the chosen category (server checks who may).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown, FolderInput } from "lucide-react";
 import { toast } from "sonner";
 import { tag } from "@/components/app/ui";
@@ -24,12 +25,37 @@ export default function SpaceCategoryBadge({
   const [busy, setBusy] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const box = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  // The menu is drawn over the page (the header box clips what overflows it):
+  // under the badge, or above it when there isn't room below.
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number; maxH: number } | null>(null)
   const info = toUiCategory(cats.info(current));
   const Icon = info.icon;
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = box.current?.getBoundingClientRect();
+      if (!r) return;
+      const W = 288, gap = 6, margin = 8;
+      const left = Math.max(margin, Math.min(r.left, window.innerWidth - W - margin));
+      const below = window.innerHeight - r.bottom - gap - margin;
+      const above = r.top - gap - margin;
+      if (below >= 260 || below >= above) setPos({ left, top: r.bottom + gap, maxH: below });
+      else setPos({ left, bottom: window.innerHeight - r.top + gap, maxH: above });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
-    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && !menu.current?.contains(e.target as Node) && setOpen(false);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
@@ -75,8 +101,13 @@ export default function SpaceCategoryBadge({
         {info.name}
         {canMove && <ChevronDown className="h-3.5 w-3.5 text-[var(--mk-ink-2)]" />}
       </button>
-      {open && (
-        <div role="menu" className="mk-hard-sm absolute left-0 top-full z-40 mt-1.5 w-72 overflow-hidden rounded-[5px] bg-white">
+      {open && pos && createPortal(
+        <div
+          ref={menu}
+          role="menu"
+          className="mk-hard-sm fixed z-[70] flex w-72 flex-col overflow-hidden rounded-[5px] bg-white"
+          style={{ left: pos.left, top: pos.top, bottom: pos.bottom, maxHeight: Math.max(180, pos.maxH) }}
+        >
           <div className="border-b border-[var(--mk-rule)] px-3 py-2">
             <p className={`${tag} mb-1.5 flex items-center gap-1.5`}>
               <FolderInput className="h-3.5 w-3.5" /> Move this space to
@@ -91,7 +122,7 @@ export default function SpaceCategoryBadge({
               autoFocus
             />
           </div>
-          <div className="max-h-72 overflow-y-auto py-1">
+          <div className="min-h-0 flex-1 overflow-y-auto py-1">
             {shown.map((c) => {
               const u = toUiCategory(c);
               const I = u.icon;
@@ -115,7 +146,8 @@ export default function SpaceCategoryBadge({
             })}
             {!shown.length && <p className="px-3 py-3 text-[13px] text-[var(--mk-ink-2)]">No category matches.</p>}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
