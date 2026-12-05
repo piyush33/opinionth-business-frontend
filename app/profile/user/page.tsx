@@ -27,8 +27,10 @@ import axios from "axios";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
 import ProfileActions, { ProfileAbout } from "@/components/profile/ProfileActions";
+import { latestFirst } from "@/lib/latestFirst";
 
 interface CardItem {
+  actedAt?: string | null;
   editedAt?: string | null;
   space?: { layerId: number; topic: string | null; tagline: string | null } | null;
   id: number;
@@ -104,10 +106,9 @@ export default function ProfileUserPage() {
   };
 
   // Combined opinion posts (created + reposted)
-  const opinionPosts = [...createdPosts, ...repostedPosts].sort((a, b) => {
-    // Sort by creation date if available, otherwise by id
-    return b.id - a.id;
-  });
+  // Your cards and your reposts, by when each happened (a repost of an old
+  // card goes on top when you repost it).
+  const opinionPosts = [...createdPosts, ...repostedPosts].sort(latestFirst);
 
   async function refreshUnread() {
     const orgId = getActiveOrgId();

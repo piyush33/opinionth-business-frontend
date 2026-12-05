@@ -23,8 +23,10 @@ import PeopleModal from "@/components/people/PeopleModal";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
 import ProfileActions, { ProfileAbout } from "@/components/profile/ProfileActions";
+import { latestFirst } from "@/lib/latestFirst";
 
 interface CardItem {
+  actedAt?: string | null;
   editedAt?: string | null;
   space?: { layerId: number; topic: string | null; tagline: string | null } | null;
   id: number;
@@ -72,10 +74,9 @@ export default function ProfilePage() {
   const [unreadCount, setUnreadCount] = useState(0);
 
   // Combined opinion posts (created + reposted)
-  const opinionPosts = [...createdPosts, ...repostedPosts].sort((a, b) => {
-    // Sort by creation date if available, otherwise by id
-    return b.id - a.id;
-  });
+  // Your cards and your reposts, by when each happened (a repost of an old
+  // card goes on top when you repost it).
+  const opinionPosts = [...createdPosts, ...repostedPosts].sort(latestFirst);
 
   const handleUnauthorized = () => {
     toast.error("Session expired. Please sign in again.");
@@ -253,10 +254,9 @@ export default function ProfilePage() {
       saved: savedPosts,
     };
 
-    let data = allData[activeTab as keyof typeof allData] || [];
-
-    // Sort by id descending
-    data = data.sort((a, b) => b.id - a.id);
+    // Liked and Saved arrive newest first (by when you liked or saved);
+    // Opinion is merged in that order above. Keep it.
+    const data = allData[activeTab as keyof typeof allData] || [];
 
     return data.filter((item) => {
       return (
