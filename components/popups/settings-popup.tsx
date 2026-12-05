@@ -140,24 +140,28 @@ export default function SettingsPopup({ isOpen, onClose }: SettingsPopupProps) {
                 {section.category}
               </h4>
               <div>
-                {section.items.map((option, index) => (
-                  <button
-                    key={index}
-                    className="group flex w-full items-center justify-between border-b border-[var(--mk-rule)] px-4 py-2.5 text-left transition-colors hover:bg-[var(--mk-indigo-soft)]"
-                    onClick={() => {
-                      if (option.live) router.push(option.href);
-                      onClose();
-                    }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <option.icon className="h-4 w-4 text-[var(--mk-ink-2)] group-hover:text-[var(--mk-ink)]" />
-                      <span className="text-[14px] tracking-tight text-[var(--mk-ink)]">
-                        {option.label}
-                      </span>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-[var(--mk-ink-2)]" />
-                  </button>
-                ))}
+                {section.items.map((option, index) =>
+                  option.live ? (
+                    <button
+                      key={index}
+                      className="group flex w-full items-center justify-between border-b border-[var(--mk-rule)] px-4 py-2.5 text-left transition-colors hover:bg-[var(--mk-indigo-soft)]"
+                      onClick={() => {
+                        router.push(option.href);
+                        onClose();
+                      }}
+                    >
+                      <div className="flex items-center gap-3">
+                        <option.icon className="h-4 w-4 text-[var(--mk-ink-2)] group-hover:text-[var(--mk-ink)]" />
+                        <span className="text-[14px] tracking-tight text-[var(--mk-ink)]">
+                          {option.label}
+                        </span>
+                      </div>
+                      <ChevronRight className="h-4 w-4 text-[var(--mk-ink-2)]" />
+                    </button>
+                  ) : (
+                    <SoonRow key={index} icon={option.icon} label={option.label} />
+                  ),
+                )}
               </div>
             </div>
           ))}
@@ -168,24 +172,8 @@ export default function SettingsPopup({ isOpen, onClose }: SettingsPopupProps) {
               More
             </h4>
             <div>
-              <button className="group flex w-full items-center justify-between border-b border-[var(--mk-rule)] px-4 py-2.5 text-left transition-colors hover:bg-[var(--mk-indigo-soft)]">
-                <div className="flex items-center gap-3">
-                  <Settings className="h-4 w-4 text-[var(--mk-ink-2)] group-hover:text-[var(--mk-ink)]" />
-                  <span className="text-[14px] tracking-tight text-[var(--mk-ink)]">
-                    Install Chrome app
-                  </span>
-                </div>
-                <ChevronRight className="h-4 w-4 text-[var(--mk-ink-2)]" />
-              </button>
-              <button className="group flex w-full items-center justify-between border-b border-[var(--mk-rule)] px-4 py-2.5 text-left transition-colors hover:bg-[var(--mk-indigo-soft)]">
-                <div className="flex items-center gap-3">
-                  <Settings className="h-4 w-4 text-[var(--mk-ink-2)] group-hover:text-[var(--mk-ink)]" />
-                  <span className="text-[14px] tracking-tight text-[var(--mk-ink)]">
-                    Be a beta tester
-                  </span>
-                </div>
-                <ChevronRight className="h-4 w-4 text-[var(--mk-ink-2)]" />
-              </button>
+              <SoonRow icon={Settings} label="Install Chrome app" />
+              <SoonRow icon={Settings} label="Be a beta tester" />
             </div>
           </div>
         </div>
@@ -201,6 +189,25 @@ export default function SettingsPopup({ isOpen, onClose }: SettingsPopupProps) {
           </button>
         </div>
       </Window>
+    </div>
+  );
+}
+
+/** A settings entry that isn't built yet: says so, instead of a tap that does nothing. */
+function SoonRow({ icon: Icon, label }: { icon: typeof User; label: string }) {
+  return (
+    <div
+      className="flex w-full cursor-default items-center justify-between border-b border-[var(--mk-rule)] px-4 py-2.5"
+      aria-disabled="true"
+      title={`${label} is coming soon`}
+    >
+      <div className="flex items-center gap-3">
+        <Icon className="h-4 w-4 text-[var(--mk-ink-2)] opacity-60" />
+        <span className="text-[14px] tracking-tight text-[var(--mk-ink-2)]">{label}</span>
+      </div>
+      <span className="rounded-[3px] border border-[var(--mk-rule)] bg-[var(--mk-paper)] px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--mk-ink-2)]">
+        Coming soon
+      </span>
     </div>
   );
 }

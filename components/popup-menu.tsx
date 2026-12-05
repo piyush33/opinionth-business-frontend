@@ -40,7 +40,7 @@ export function PopupMenu({ position, onClose, onDelete, canDelete, onShare }: P
         <div className="fixed inset-0 z-50">
             <div
                 ref={menuRef}
-                className="mk-hard-sm absolute min-w-[160px] overflow-hidden rounded-[5px] bg-white py-1"
+                className="mk-hard-sm absolute min-w-[180px] overflow-hidden rounded-[5px] bg-white py-1"
                 style={{
                     left: Math.min(position.x, window.innerWidth - 180),
                     top: Math.min(position.y, window.innerHeight - 200),
@@ -65,14 +65,13 @@ export function PopupMenu({ position, onClose, onDelete, canDelete, onShare }: P
                         <span>Share</span>
                     </button>
 
-                    <button
-                        className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium tracking-tight text-[var(--mk-ink)] transition-colors hover:bg-[var(--mk-indigo-soft)]"
-                        onClick={() => {
-                            // Handle report
-                            onClose()
-                        }}
+                    {/* Reporting isn't built yet: say so instead of a tap that does nothing. */}
+                    <div
+                        className="flex w-full cursor-default items-center gap-3 px-4 py-2.5 text-left text-sm font-medium tracking-tight text-[var(--mk-ink-2)]"
+                        aria-disabled="true"
+                        title="Reporting is coming soon"
                     >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-4 h-4 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
@@ -81,7 +80,10 @@ export function PopupMenu({ position, onClose, onDelete, canDelete, onShare }: P
                             />
                         </svg>
                         <span>Report</span>
-                    </button>
+                        <span className="ml-auto rounded-[3px] border border-[var(--mk-rule)] bg-[var(--mk-paper)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]">
+                            Soon
+                        </span>
+                    </div>
 
                     {canDelete && (
                         <>
