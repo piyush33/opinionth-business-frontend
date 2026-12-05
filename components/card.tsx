@@ -220,7 +220,7 @@ export default function Card({
   ].filter(Boolean) as { key: string; label: string; title: string; color: string }[];
 
   const actionBtn = (on: boolean) =>
-    `grid h-9 w-9 place-items-center rounded-[4px] border border-[var(--mk-ink)] transition-colors ${
+    `grid h-9 w-9 shrink-0 place-items-center rounded-[4px] border border-[var(--mk-ink)] transition-colors ${
       on ? "bg-[var(--mk-ink)] text-white" : "bg-white text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
     }`;
 
@@ -368,7 +368,7 @@ export default function Card({
           )}
 
           {/* Footer: who, and the card's number */}
-          <div className="mt-4 flex items-center gap-2 border-t border-[var(--mk-rule)] pt-3 text-[12.5px] tracking-tight text-[var(--mk-ink-2)] sm:text-[13px]">
+          <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--mk-rule)] pt-3 text-[12.5px] tracking-tight text-[var(--mk-ink-2)] sm:text-[13px]">
             {picture ? (
               <Image
                 src={picture}
@@ -384,7 +384,7 @@ export default function Card({
             )}
             <button
               onClick={handleUserClick}
-              className="truncate font-semibold text-[var(--mk-ink)] hover:text-[var(--mk-indigo)]"
+              className="min-w-[5ch] max-w-full truncate font-semibold text-[var(--mk-ink)] hover:text-[var(--mk-indigo)]"
               title={`@${user}`}
             >
               @{user}
@@ -411,7 +411,7 @@ export default function Card({
 
           {/* Actions (space page) */}
           {showActions && (
-            <div className="mt-3 flex items-center gap-2 border-t border-dashed border-[var(--mk-rule)] pt-3">
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-dashed border-[var(--mk-rule)] pt-3">
               <button onClick={(e) => { e.stopPropagation(); if (onLike && cardData) onLike(e, cardData); }} className={actionBtn(isLiked)} aria-label="Like" aria-pressed={isLiked}>
                 <Heart className={`h-4 w-4 ${isLiked ? "fill-current" : ""}`} />
               </button>
@@ -448,14 +448,6 @@ export default function Card({
                   <MessageCircle className="h-3.5 w-3.5" /> {commentCount}
                 </span>
               ) : null}
-              {cardData?.id != null && (
-                <span
-                  className="ml-auto rounded-[3px] border border-[var(--mk-ink)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--mk-ink)]"
-                  title={`Link this card with @${cardData.id}`}
-                >
-                  @{cardData.id}
-                </span>
-              )}
             </div>
           )}
         </div>
