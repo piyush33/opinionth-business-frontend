@@ -27,8 +27,8 @@ export const ROADMAP_BUCKETS: Record<
   "in-progress": {
     label: "In Progress",
     backendIds: [
-      "specs-solutioning",
       "decision",
+      "specs-solutioning",
       "task-execution",
     ],
     primary: "decision",

@@ -69,7 +69,7 @@ const PRIMITIVES = [
   {
     k: "Phases",
     t: "A visible arc from question to decision",
-    d: "Seed, discovery, hypothesis, specs, decision, artifacts, execution and retro. You can always see where an idea stands and how it got there.",
+    d: "Seed, discovery, hypothesis, decision, specs, artifacts, execution and retro. You can always see where an idea stands and how it got there.",
   },
   {
     k: "Links",
@@ -97,7 +97,7 @@ const COMPARE = [
 
 const FAQ = [
   { q: "How is a space different from a document or a chat thread?", a: "A thread orders messages by time and a document holds the finished version. A space holds the discussion itself, as cards. Each card does one job (a question, claim, piece of evidence, risk or decision) and links to the cards it responds to, so anyone can follow a line of reasoning from the first question to the decision. The final spec can be linked from the decision card." },
-  { q: "What goes on a card?", a: "A title, a short description and the body, with an optional image or web link. Each card carries a phase, from Seed and Discovery through Hypothesis, Specs and Decision to Execution and Retro, and one or more roles, such as question, claim, counter-claim, evidence, risk or mitigation. Type @ and a card's number to reference it, including cards in other spaces." },
+  { q: "What goes on a card?", a: "A title, a short description and the body, with an optional image or web link. Each card carries a phase, from Seed and Discovery through Hypothesis, Decision and Specs to Execution and Retro, and one or more roles, such as question, claim, counter-claim, evidence, risk or mitigation. Type @ and a card's number to reference it, including cards in other spaces." },
   { q: "What does the AI do in a space?", a: "It summarises the space: it names the emergent topic, says where the discussion stands and what is still open in each phase. On any card it can suggest the next one, such as a counter-claim, missing evidence or a mitigation, which you edit before posting. From Explore it can suggest a new space when cards across categories point to a question nobody has opened yet. Nothing is posted without a person." },
   { q: "How does someone catch up on a discussion that's been running for days?", a: "Open the summary for where it stands, then read the cards it points to. Cards are grouped by phase and linked to what they answer, so a newcomer can enter through any card and follow the thread in either direction, instead of scrolling back through days of messages." },
   { q: "When does a discussion still need a meeting?", a: "When one specific disagreement remains after the evidence is in. The space shows exactly which cards are in dispute, so the meeting starts from that context and covers only that point. The outcome goes back into the space as a decision card." },

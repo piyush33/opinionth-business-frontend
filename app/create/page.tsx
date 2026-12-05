@@ -103,15 +103,15 @@ const PHASES: Phase[] = [
   },
 
   {
-    id: "specs-solutioning",
-    name: "Specs / Solutioning",
-    description: "Defining specifications and solutions",
+    id: "decision",
+    name: "Decision",
+    description: "Choosing between the options, with the reasoning",
     roadmapBucket: "In Progress",
   },
   {
-    id: "decision",
-    name: "Decision",
-    description: "Making key decisions",
+    id: "specs-solutioning",
+    name: "Specs / Solutioning",
+    description: "Working out how to build what was decided",
     roadmapBucket: "In Progress",
   },
   {
