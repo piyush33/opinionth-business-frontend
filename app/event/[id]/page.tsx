@@ -10,6 +10,8 @@ import { useParams, useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { FileText, FolderOpen } from "lucide-react";
 import { toast } from "sonner";
+import { CategoriesApi, toUiCategory, useCategories, type OrgCategory } from "@/lib/categories";
+import SpaceCategoryBadge from "@/components/categories/SpaceCategoryBadge";
 import Link from "next/link";
 import {
   ExternalLink,
@@ -356,14 +358,31 @@ export default function EventPage() {
     { id: "status-update", name: "Status Update" },
   ];
 
-  // Pick the category from the selected card; if missing, fall back to the first card with a category.
+  // The space's own category (from the server); before it arrives, or on
+  // an older server, the category its cards carry.
+  const cats = useCategories();
+  const [spaceCategory, setSpaceCategory] = useState<OrgCategory | null>(null);
+  // The space this page shows, once the card in the URL has been looked up
+  // (the stored id may be a space from another workspace).
+  const [resolvedLayerId, setResolvedLayerId] = useState<number | null>(null);
+  useEffect(() => {
+    if (!orgId || !layerId || resolvedLayerId !== layerId) return;
+    let live = true;
+    CategoriesApi.ofSpace(orgId, layerId)
+      .then((r) => live && setSpaceCategory(r.data.category))
+      .catch(() => live && setSpaceCategory(null));
+    return () => {
+      live = false;
+    };
+  }, [orgId, layerId, resolvedLayerId]);
   const collectionCategory = useMemo(() => {
+    if (spaceCategory) return toUiCategory(cats.info(spaceCategory.id));
     const fromSelected = selectedCard?.category;
     const fromAny = homeFeed.find((c) => c.category)?.category;
-    return getCategoryMeta(fromSelected || fromAny || "");
-  }, [selectedCard?.category, homeFeed]);
+    const raw = fromSelected || fromAny || "";
+    return raw ? toUiCategory(cats.info(raw)) : getCategoryMeta("");
+  }, [spaceCategory, cats, selectedCard?.category, homeFeed]);
 
-  const CategoryIcon = collectionCategory.icon;
 
   const scrollToCard = (id: number, behavior: ScrollBehavior = "smooth") => {
     if (typeof window === "undefined") return;
@@ -486,6 +505,7 @@ export default function EventPage() {
         if (layerId) {
           localStorage.setItem("lastVisitedCardLayerid", layerId);
           setLayerId(Number(layerId));
+          setResolvedLayerId(Number(layerId));
         }
 
         const response = await fetch(
@@ -873,7 +893,8 @@ export default function EventPage() {
     return { totalCards, contributors, hasWeblinks, isLocked };
   };
 
-  const isRoadmap = collectionCategory.id === "roadmap";
+  // Roadmap buckets or thinking phases: the category decides.
+  const isRoadmap = cats.info(collectionCategory.id).phaseModel === "roadmap";
 
   const PHASE_OPTIONS_FOR_UI = isRoadmap
     ? ROADMAP_PHASE_OPTIONS
@@ -1271,10 +1292,15 @@ export default function EventPage() {
                     <button onClick={() => setShowInvite(true)} className={`${btn.primary} px-3.5 py-1.5 text-[14px]`} title="Who's in this space, invite people, lock it">
                       {spaceLocked ? <Lock className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />} Members
                     </button>
-                    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--mk-ink)] px-2 py-1 text-[13px] font-semibold tracking-tight">
-                      <CategoryIcon className="h-3.5 w-3.5 text-[var(--mk-indigo)]" />
-                      {collectionCategory.name}
-                    </span>
+                    <SpaceCategoryBadge
+                      orgId={orgId}
+                      layerId={layerId || null}
+                      current={collectionCategory.id}
+                      onMoved={(c) => {
+                        setSpaceCategory(c);
+                        setHomeFeed((cards) => cards.map((card) => ({ ...card, category: c.id })));
+                      }}
+                    />
                     {contributors.length > 0 && (
                       <span className="flex items-center gap-1 pl-1">
                         {contributors.slice(0, 8).map((username, index) => (
@@ -1709,13 +1735,7 @@ export default function EventPage() {
                             onUserClick={handleUserClick}
                             phaseId={item.phase ?? undefined}
                             roleTypeId={item.roleTypes ?? undefined}
-                            phaseLabelOverride={
-                              (item.category
-                                ? normalizeCategoryId(item.category)
-                                : collectionCategory.id) === "roadmap"
-                                ? PHASE_ID_TO_ROADMAP[item.phase ?? ""]
-                                : undefined
-                            }
+                            phaseLabelOverride={isRoadmap ? PHASE_ID_TO_ROADMAP[item.phase ?? ""] : undefined}
                           />
                         </div>
                       ))}

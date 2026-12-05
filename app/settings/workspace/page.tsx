@@ -11,6 +11,7 @@ import StandardNav from "@/components/app/StandardNav";
 import { PixelLabel, Window, btn, field, tag } from "@/components/app/ui";
 import { InviteApi, MembersApi, apiError, type Member, type OrgSettings, type Role } from "@/utils/api";
 import { readAuth } from "@/lib/ai/client";
+import CategoriesSettings from "@/components/categories/CategoriesSettings";
 
 type Invite = { id: number; email: string; role?: string | null; status: string; expiresAt: string; scope: string };
 const ROLE_LABEL: Record<Role, string> = { owner: "Owner", admin: "Admin", member: "Member", guest: "Guest" };
@@ -252,6 +253,8 @@ export default function WorkspaceSettingsPage() {
               </form>
             </Window>
           )}
+
+          {me && orgId && <CategoriesSettings orgId={orgId} me={{ username: me.username, role: me.role }} />}
 
           {me && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[5px] border border-dashed border-[#b6b8c2] bg-white px-4 py-3">
