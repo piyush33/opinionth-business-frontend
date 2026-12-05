@@ -6,7 +6,7 @@
 // title, description, phase and role types from what the doc says. Every
 // change can be undone.
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, BarChart3, ImagePlus, Paperclip, Undo2, Sparkles, Wand2, WandSparkles, X } from "lucide-react";
+import { ArrowUp, BarChart3, ImagePlus, Paperclip, Undo2, Sparkles, Wand2, X } from "lucide-react";
 import { btn, field, tag } from "@/components/app/ui";
 import { askAI, type ChatMsg } from "@/lib/ai/think";
 import type { Block } from "@/lib/blocks";
@@ -78,7 +78,7 @@ export default function ComposeAI({
 }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
-  const [busy, setBusy] = useState<null | "chat" | "fill">(null);
+  const [busy, setBusy] = useState<null | "chat">(null);
   const [err, setErr] = useState<string | null>(null);
   const [attached, setAttached] = useState<Attachment[]>([]);
   const [dropping, setDropping] = useState(false);
@@ -164,24 +164,6 @@ export default function ComposeAI({
     }
   };
 
-  const fill = async () => {
-    if (busy) return;
-    setErr(null);
-    setStages(FILL_STAGES);
-    setBusy("fill");
-    abort.current = new AbortController();
-    try {
-      const r = await askAI<ComposeResult>("compose", { ...ctx(), action: "autofill", doc: getDoc() }, abort.current.signal);
-      const base = turns.map((t) => ({ ...t, undoable: false }));
-      finish(r, [...base, { role: "user", text: "Fill in the details from the doc" }], "Filled in the details from the doc.");
-    } catch (e) {
-      if ((e as { name?: string })?.name === "AbortError") return;
-      setErr(e instanceof Error ? e.message : "The AI request failed.");
-    } finally {
-      setBusy(null);
-    }
-  };
-
   const undo = () => {
     onUndo();
     setTurns((ts) => ts.map((t) => (t.undoable ? { ...t, undoable: false, note: `${t.note ? `${t.note} · ` : ""}undone` } : t)));
@@ -212,21 +194,12 @@ export default function ComposeAI({
         <span className="inline-flex items-center gap-1.5 text-[13.5px] font-bold tracking-tight">
           <Sparkles className="h-3.5 w-3.5 text-[var(--mk-indigo)]" /> Write with AI
         </span>
-        <button
-          type="button"
-          onClick={fill}
-          disabled={!!busy}
-          className={`${btn.plain} px-2.5 py-1 text-[12.5px]`}
-          title="Fill in the title, description, phase and role types from the doc"
-        >
-          <WandSparkles className="h-3.5 w-3.5" /> {busy === "fill" ? "Filling…" : "Fill in details"}
-        </button>
       </div>
 
       <div className="max-h-[42vh] space-y-2.5 overflow-y-auto px-3 py-3">
         {turns.length === 0 && (
           <p className="text-[13px] leading-relaxed tracking-tight text-[var(--mk-ink-2)]">
-            Ask for a section, a chart from real numbers, an image or an interactive block, and it goes straight into the doc. Paste or drop your own images here to have them placed. It also fills in the title, description, phase and roles while they're empty.
+            Ask for a section, a chart from real numbers, an image or an interactive block, and it goes straight into the doc. Paste or drop your own images here to have them placed, or ask about any image in the doc; it can see them. It also fills in the title, description, phase and roles while they're empty.
           </p>
         )}
         {turns.map((t, i) =>
