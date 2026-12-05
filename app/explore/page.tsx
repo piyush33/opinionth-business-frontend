@@ -35,7 +35,8 @@ import {
   DEFAULT_CATEGORIES,
   sortOptions,
 } from "@/utils/filters";
-import { useCategories, toUiCategory } from "@/lib/categories";
+import { useCategories, toUiCategory, type OrgCategory } from "@/lib/categories";
+import NewCategoryDialog from "@/components/categories/NewCategoryDialog";
 import { FolderOpen } from "lucide-react";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, btn } from "@/components/app/ui";
@@ -234,6 +235,7 @@ export default function ExplorePage() {
     useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [newCategoryOpen, setNewCategoryOpen] = useState(false);
 
   // Filter states
   const [dateFilter, setDateFilter] = useState<
@@ -246,6 +248,8 @@ export default function ExplorePage() {
   const [selectedRoleTypes, setSelectedRoleTypes] = useState<string[]>([]);
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
   const cats = useCategories();
+  // Guests can't add categories, and an older server has no list to add to.
+  const canAddCategory = cats.role !== "guest" && !cats.fallback;
   const [unreadCount, setUnreadCount] = useState(0);
   // Inline "suggested new space" section; closes when the category changes.
   const [ideasOpen, setIdeasOpen] = useState(false);
@@ -606,9 +610,29 @@ export default function ExplorePage() {
                   </div>
                 );
               })}
+              {canAddCategory && (
+                <button
+                  onClick={() => setNewCategoryOpen(true)}
+                  className="flex w-full items-center gap-3 border-t border-dashed border-[var(--mk-rule)] px-5 py-4 text-left text-[15px] font-semibold tracking-tight text-[var(--mk-indigo)] hover:bg-[var(--mk-indigo-soft)]"
+                >
+                  <Plus className="h-4 w-4 shrink-0" /> New category
+                </button>
+              )}
             </div>
           </div>
         </div>
+      )}
+
+      {newCategoryOpen && (
+        <NewCategoryDialog
+          orgId={getActiveOrgId()}
+          onClose={() => setNewCategoryOpen(false)}
+          onCreated={(c: OrgCategory) => {
+            setNewCategoryOpen(false);
+            setIsMobileSidebarOpen(false);
+            setSelectedCategory(c.id);
+          }}
+        />
       )}
 
       {/* Main Layout with Sidebar */}
@@ -654,6 +678,19 @@ export default function ExplorePage() {
                 </div>
               );
             })}
+            {canAddCategory && (
+              <button
+                onClick={() => setNewCategoryOpen(true)}
+                title="New category"
+                aria-label="New category"
+                className={`flex w-full items-center gap-3 border-t border-dashed border-[var(--mk-rule)] py-3.5 text-left text-[15px] font-semibold tracking-tight text-[var(--mk-indigo)] transition-colors hover:bg-[var(--mk-indigo-soft)] ${
+                  isCategorySidebarOpen ? "px-5" : "justify-center px-2"
+                }`}
+              >
+                <Plus className="h-4 w-4 shrink-0" />
+                {isCategorySidebarOpen && "New category"}
+              </button>
+            )}
           </div>
           {isCategorySidebarOpen && (
             <div className="p-5">
