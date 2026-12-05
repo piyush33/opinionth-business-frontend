@@ -70,8 +70,8 @@ export default function SettingsPopup({ isOpen, onClose }: SettingsPopupProps) {
       items: [
         { icon: Settings, label: "Help Centre", href: "/help" },
         { icon: Shield, label: "Reports and Violations", href: "/reports" },
-        { icon: Settings, label: "Terms of Service", href: "/terms" },
-        { icon: Shield, label: "Privacy Policy", href: "/privacy-policy" },
+        { icon: Settings, label: "Terms of Service", href: "/terms", live: true },
+        { icon: Shield, label: "Privacy Policy", href: "/privacy-policy", live: true },
       ],
     },
   ];
