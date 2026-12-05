@@ -2,9 +2,9 @@
 
 // Converge, shared by the space header, each phase and the summary: the open
 // points the AI found in a space (each tagged with its phase), the votes on
-// their positions, and who may vote. A position converges once more than half
-// of the people who contributed to that phase back it ("Across phases"
-// points: everyone who contributed to the space).
+// their positions, and who may vote. Every member of the space votes, plus
+// anyone who has posted a card there; a position converges once more than
+// half of them back it.
 //
 // State lives on the backend (think module): the open points of the latest
 // reading, one vote per person per point (from the login), and timers. The
@@ -12,6 +12,8 @@
 // through re-reads until they converge.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { askAI, convergeApi } from "@/lib/ai/think";
+import { currentOrgId } from "@/lib/session";
+import { SpaceApi } from "@/utils/api";
 import type { SummaryCardInput } from "@/components/modals/SpaceSummaryModal";
 
 export const ACROSS = "Across phases";
@@ -157,23 +159,29 @@ export function useConvergence({
     analyse(state.analysis ? "update" : "fresh");
   }, [loaded, layerId, cards.length, analysing, state.analysis, signature, analyse]);
 
-  // Who contributed where: they are the voters for that phase's points.
-  const participants = useMemo(() => {
-    const byPhase = new Map<string, Set<string>>();
-    const all = new Set<string>();
-    for (const c of cards) {
-      if (!c.username) continue;
-      all.add(c.username);
-      if (!byPhase.has(c.phase)) byPhase.set(c.phase, new Set());
-      byPhase.get(c.phase)!.add(c.username);
-    }
-    return { byPhase, all };
-  }, [cards]);
+  // Who votes: every member of the space, plus anyone who has posted a card
+  // here (open spaces don't list every author as a member).
+  const [members, setMembers] = useState<string[]>([]);
+  useEffect(() => {
+    const orgId = currentOrgId();
+    if (!layerId || !orgId) return;
+    let live = true;
+    SpaceApi.members(orgId, layerId)
+      .then((r) => live && setMembers(r.data.map((m) => m.username)))
+      .catch(() => live && setMembers([]));
+    return () => {
+      live = false;
+    };
+  }, [layerId]);
 
-  const eligibleFor = useCallback(
-    (point: ConvergePoint) => (point.phase !== ACROSS && participants.byPhase.get(point.phase)) || participants.all,
-    [participants],
-  );
+  const voters = useMemo(() => {
+    const all = new Set<string>(members);
+    for (const c of cards) if (c.username) all.add(c.username);
+    return all;
+  }, [members, cards]);
+
+  // Same voters for every point, whatever its phase.
+  const eligibleFor = useCallback((_point: ConvergePoint) => voters, [voters]);
 
   /** Votes per position (eligible voters only), and whether one has a majority. */
   const tallyOf = useCallback(
