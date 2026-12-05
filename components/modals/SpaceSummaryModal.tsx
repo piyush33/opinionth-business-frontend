@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { runAiJob, signatureOf } from "@/lib/ai/client";
 import AskAI from "@/components/ai/AskAI";
+import AiWorking from "@/components/ai/AiWorking";
 import SectionBox from "@/components/ai/SectionBox";
 import ConvergeButton from "@/components/ai/ConvergeButton";
 import type { CardSuggestion } from "@/components/ai/CardSuggestionHover";
@@ -536,14 +537,14 @@ export default function SpaceSummaryModal({
 function SummarySkeleton({ cards, phases }: { cards: number; phases: number }) {
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-2 text-sm text-[var(--mk-ink)]">
-        <span className="ai-dots">
-          <i />
-          <i />
-          <i />
-        </span>
-        Reading {cards} cards across {phases} phases…
-      </div>
+      <AiWorking
+        stages={[
+          { label: `Reading ${cards} card${cards === 1 ? "" : "s"} across ${phases} phase${phases === 1 ? "" : "s"}`, secs: 3 },
+          { label: "Finding the threads that connect them", secs: 4 },
+          { label: "Noting what's decided and what's still open", secs: 4 },
+          { label: "Writing the summary", secs: 0 },
+        ]}
+      />
       <div className="space-y-2">
         <div className="ai-shimmer h-7 w-2/3 rounded-[3px]" />
         <div className="ai-shimmer h-4 w-5/6 rounded-[3px]" />

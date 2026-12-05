@@ -7,6 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { Sparkles, X, Shuffle, Compass, PenLine, Tag } from "lucide-react";
 import AskAI from "@/components/ai/AskAI";
+import AiWorking from "@/components/ai/AiWorking";
 import SectionBox from "@/components/ai/SectionBox";
 import { getRoleTypeById } from "@/lib/phases";
 import { runAiJob, signatureOf } from "@/lib/ai/client";
@@ -402,18 +403,19 @@ export default function CardSuggestionHover({
         {!s && (
           <div className="min-h-0 flex-1 overflow-y-auto pb-2">
             {(loading || (!data && !error)) && (
-              <div className="space-y-2.5 px-4 pb-4 pt-1" aria-live="polite">
-                <div className="ai-shimmer h-3 w-full rounded-[3px]" />
-                <div className="ai-shimmer h-3 w-11/12 rounded-[3px]" />
-                <div className="ai-shimmer h-3 w-3/4 rounded-[3px]" />
-                <div className="ai-shimmer mt-3 h-5 w-2/3 rounded-[3px]" />
-                <div className="flex items-center gap-2 pt-1 text-xs text-[var(--mk-ink-2)]">
-                  <span className="ai-dots">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                  Reading the space…
+              <div className="space-y-3 px-4 pb-4 pt-1">
+                <AiWorking
+                  stages={[
+                    { label: "Reading the space", secs: 3 },
+                    { label: "Seeing what this card leaves open", secs: 4 },
+                    { label: "Drafting the next card", secs: 0 },
+                  ]}
+                />
+                <div className="space-y-2" aria-hidden>
+                  <div className="ai-shimmer h-5 w-2/3 rounded-[3px]" />
+                  <div className="ai-shimmer h-3 w-full rounded-[3px]" />
+                  <div className="ai-shimmer h-3 w-11/12 rounded-[3px]" />
+                  <div className="ai-shimmer h-3 w-3/4 rounded-[3px]" />
                 </div>
               </div>
             )}

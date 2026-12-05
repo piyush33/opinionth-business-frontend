@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp, PenLine, SquarePlus, ExternalLink, Sparkles } from "lucide-react";
 import SectionBox from "@/components/ai/SectionBox";
+import AiWorking, { type AiStage } from "@/components/ai/AiWorking";
 import { askAI, type ChatMsg } from "@/lib/ai/think";
 import { fetchOrgCards, fetchCardsByIds, mentionedIds } from "@/lib/ai/orgCards";
 import { withCardRefs } from "@/components/ai/cardRefs";
@@ -72,6 +73,28 @@ type Turn = ChatMsg & {
   card?: CardSuggestion | null;
   making?: boolean;
 };
+
+// Roughly what the AI goes through for each kind of question, so the wait
+// reads as progress (the same tracker as Write with AI).
+const MAKE_CARD_STAGES: AiStage[] = [
+  { label: "Reading the answer", secs: 2 },
+  { label: "Shaping it into a card", secs: 0 },
+];
+function stagesFor(scope: AskScope, cards: number): AiStage[] {
+  const read = `Reading ${cards} card${cards === 1 ? "" : "s"} in this space`;
+  switch (scope) {
+    case "card":
+      return [{ label: "Reading the suggested card", secs: 2 }, { label: read, secs: 3 }, { label: "Weighing it against the space", secs: 3 }, { label: "Writing the reply", secs: 0 }];
+    case "space":
+      return [{ label: read, secs: 3 }, { label: "Connecting the threads", secs: 3 }, { label: "Writing the answer", secs: 0 }];
+    case "org":
+      return [{ label: "Gathering cards from your spaces", secs: 3 }, { label: "Reading across them", secs: 4 }, { label: "Writing the answer", secs: 0 }];
+    case "web":
+      return [{ label: "Searching the web", secs: 4 }, { label: "Reading the sources", secs: 4 }, { label: "Writing the answer with sources", secs: 0 }];
+    default:
+      return [{ label: "Thinking it through", secs: 3 }, { label: "Writing the answer", secs: 0 }];
+  }
+}
 
 export default function AskAI({
   initialScope,
@@ -149,6 +172,8 @@ export default function AskAI({
   const [turns, setTurns] = useState<Turn[]>([]);
   const [ask, setAsk] = useState("");
   const [thinking, setThinking] = useState(false);
+  const [stages, setStages] = useState<AiStage[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const inSpace = new Set(cards.map((c) => c.id));
@@ -182,6 +207,9 @@ export default function AskAI({
     setAsk("");
     setThinking(true);
     setErr(null);
+    setStages(stagesFor(scope, cards.length));
+    const ac = new AbortController();
+    abortRef.current = ac;
     try {
       const refCards = await refCardsFor(next);
       let turn: Turn;
@@ -195,10 +223,10 @@ export default function AskAI({
           messages: plain(next),
           refCards,
           note,
-        });
+        }, ac.signal);
         turn = { role: "ai", text: r.reply, scope, card: r.card ?? null };
       } else if (scope === "space" || scope === "card") {
-        const r = await askAI<{ reply: string; cardIds: number[] }>("chat-space", { layerId, category, topic, cards, messages: plain(next), refCards, note });
+        const r = await askAI<{ reply: string; cardIds: number[] }>("chat-space", { layerId, category, topic, cards, messages: plain(next), refCards, note }, ac.signal);
         turn = { role: "ai", text: r.reply, scope, cardIds: r.cardIds };
       } else {
         // All spaces: the workspace is the point. Web / General: only what the
@@ -218,15 +246,18 @@ export default function AskAI({
           messages: plain(next),
           refCards,
           note,
-        });
+        }, ac.signal);
         // Plain text in the panel: drop markdown emphasis the web model sometimes adds.
         turn = { role: "ai", text: r.reply.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[*]\s+/gm, "- "), scope, cardIds: r.cardIds, sources: r.sources };
       }
       setTurns([...next, turn]);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "The AI couldn't reply.");
+      // Stopped: keep the question, say nothing went wrong.
+      if ((e as { name?: string })?.name === "AbortError") setErr("Stopped. Ask again whenever you like.");
+      else setErr(e instanceof Error ? e.message : "The AI couldn't reply.");
     } finally {
       setThinking(false);
+      abortRef.current = null;
     }
   };
 
@@ -338,16 +369,26 @@ export default function AskAI({
       <div className="space-y-2.5">
         {turns.map((t, i) =>
           t.role === "user" ? (
-            <p key={i} className={`ml-8 rounded-[4px] bg-[var(--mk-ink)] px-2.5 py-1.5 ${size.text} leading-snug text-white`}>
+            <p key={i} className={`ml-8 rounded-[5px] bg-[var(--mk-indigo-soft)] px-3 py-2 ${size.text} leading-snug tracking-tight text-[var(--mk-ink)]`}>
               {t.text}
             </p>
           ) : (
-            <div key={i}>
-              <p className="mb-1 text-[9.5px] font-semibold uppercase tracking-[0.09em] text-[var(--mk-indigo)]">
+            <div key={i} className="mr-4">
+              <p className="mb-1 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--mk-indigo)]">
+                <Sparkles className="h-3 w-3" />
                 {SCOPE_LABEL[t.scope]}
                 {t.scope === "general" && !!t.sources?.length && " · searched the web"}
               </p>
-              <p className={`whitespace-pre-line ${size.text} leading-relaxed text-[var(--mk-ink)]`}>{refs(t.text)}</p>
+              <div className={`space-y-2 ${size.text} leading-relaxed tracking-tight text-[var(--mk-ink)]`}>
+                {t.text
+                  .split(/\n{2,}/)
+                  .filter((para) => para.trim())
+                  .map((para, k) => (
+                    <p key={k} className="whitespace-pre-line">
+                      {refs(para)}
+                    </p>
+                  ))}
+              </div>
               {!!t.sources?.length && (
                 <ul className="mt-2 space-y-0.5 border-l-2 border-[var(--mk-cyan)] pl-2">
                   <li className="text-[9.5px] font-semibold uppercase tracking-[0.09em] text-[var(--mk-ink-2)]">Sources</li>
@@ -366,17 +407,20 @@ export default function AskAI({
                   ))}
                 </ul>
               )}
-              {!t.card && (onDraft || onUseCard) && (
-                <button
-                  type="button"
-                  disabled={t.making}
-                  onClick={() => makeCard(i)}
-                  className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-tight text-[var(--mk-indigo)] hover:underline disabled:opacity-60"
-                >
-                  <SquarePlus className="h-3.5 w-3.5" />
-                  {t.making ? "Shaping a card…" : "Turn into card"}
-                </button>
-              )}
+              {!t.card && (onDraft || onUseCard) &&
+                (t.making ? (
+                  <div className="mt-2">
+                    <AiWorking stages={MAKE_CARD_STAGES} />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => makeCard(i)}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-[3px] border border-[var(--mk-rule)] px-2 py-1 text-[12px] font-semibold tracking-tight text-[var(--mk-indigo)] transition-colors hover:border-[var(--mk-indigo)] hover:bg-[var(--mk-indigo-soft)]"
+                  >
+                    <SquarePlus className="h-3.5 w-3.5" /> Turn into card
+                  </button>
+                ))}
               {t.card && (
                 <div className="mt-2 rounded-[4px] border border-[var(--mk-ink)] bg-white p-2.5 shadow-[2px_2px_0_var(--mk-ink)]">
                   {(t.card.phase || t.card.roleTypes.length > 0) && (
@@ -411,17 +455,8 @@ export default function AskAI({
             </div>
           ),
         )}
-        {thinking && (
-          <div className="flex items-center gap-2 text-[11.5px] text-[var(--mk-ink-2)]" aria-live="polite">
-            <span className="ai-dots">
-              <i />
-              <i />
-              <i />
-            </span>
-            {scope === "web" ? "Searching the web…" : scope === "org" ? "Reading across your spaces…" : "Thinking…"}
-          </div>
-        )}
-        {err && !thinking && <p className="text-[11.5px] text-[var(--mk-amber)]">{err}</p>}
+        {thinking && <AiWorking stages={stages} onStop={() => abortRef.current?.abort()} />}
+        {err && !thinking && <p className="text-[12.5px] text-[var(--mk-amber)]">{err}</p>}
         <div ref={endRef} />
       </div>
     </>
