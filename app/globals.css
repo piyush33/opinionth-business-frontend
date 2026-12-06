@@ -345,3 +345,17 @@ body {
 .card-md .blk-user { font-weight: 500; color: var(--mk-cyan-deep, #08596c); cursor: pointer; }
 .card-md .blk-ref:hover, .card-md .blk-user:hover { text-decoration: underline; }
 .card-md-cut { -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
+
+/* Rich text editor (components/RichTextEditor): reads like the card. */
+.rte .rte-body { min-height: var(--rte-min, 120px); padding: 0.7rem 0.85rem; font-size: 15px; line-height: 1.65; letter-spacing: -0.01em; color: var(--mk-ink); outline: none; overflow-wrap: anywhere; }
+.rte .rte-body > :last-child { margin-bottom: 0; }
+.rte .rte-body > :first-child { margin-top: 0; }
+.rte .rte-body p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: #8a8ea0; pointer-events: none; white-space: pre-line; }
+.rte .rte-body li > p { margin: 0; }
+.rte .rte-body a { cursor: text; }
+.rte .rte-body .rte-user { color: var(--mk-cyan-deep, #08596c); font-weight: 500; }
+.rte .rte-body .rte-ref { color: var(--mk-indigo); font-weight: 600; }
+.rte .rte-body hr.ProseMirror-selectednode { outline: 2px solid var(--mk-indigo); }
+.card-md li > ul, .card-md li > ol { margin-top: 0.2em; }
+.card-md ul ul { list-style: circle; }
+.card-md del, .blk-text del { color: var(--mk-ink-2); }

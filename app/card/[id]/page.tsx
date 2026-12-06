@@ -759,9 +759,9 @@ export default function CardExpansionPage() {
                       <>
                         <PixelLabel>CONTENT</PixelLabel>
                         <div className="mt-4 rounded-[5px] border border-[var(--mk-rule)] bg-white px-7 py-6">
-                          <p className="whitespace-pre-wrap text-[16.5px] leading-relaxed tracking-[-0.01em] text-[var(--mk-ink)]">
-                            {card.text}
-                          </p>
+                          <div className="text-[16.5px] leading-relaxed tracking-[-0.01em] text-[var(--mk-ink)]">
+                            <BlockView blocks={[{ id: "text", type: "text", md: card.text }]} />
+                          </div>
                         </div>
                       </>
                     )}
@@ -788,9 +788,9 @@ export default function CardExpansionPage() {
                         {card.description}
                       </p>
                       {!hybrid && card.image && card.text && (
-                        <p className="text-[14px] tracking-[-0.01em]">
-                          {card.text}
-                        </p>
+                        <div className="text-[14px] tracking-[-0.01em]">
+                            <BlockView blocks={[{ id: "text", type: "text", md: card.text }]} />
+                          </div>
                       )}
                     </div>
                     <button
@@ -875,14 +875,14 @@ export default function CardExpansionPage() {
                 </div>
               ) : card.text &&
                 (card.image ? (
-                  <p className="text-[14px] leading-relaxed tracking-[-0.01em]">
-                    {card.text}
-                  </p>
+                  <div className="text-[14px] leading-relaxed tracking-[-0.01em]">
+                            <BlockView blocks={[{ id: "text", type: "text", md: card.text }]} />
+                          </div>
                 ) : (
                   <div className="rounded-[5px] border border-[var(--mk-rule)] bg-[var(--mk-paper)] p-4">
-                    <p className="m-0 whitespace-pre-wrap text-[15px] leading-relaxed tracking-[-0.01em]">
-                      {card.text}
-                    </p>
+                    <div className="text-[15px] leading-relaxed tracking-[-0.01em]">
+                            <BlockView blocks={[{ id: "text", type: "text", md: card.text }]} />
+                          </div>
                   </div>
                 ))}
             </div>

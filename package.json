@@ -10,6 +10,11 @@
   },
   "dependencies": {
     "@react-oauth/google": "^0.12.2",
+    "@tiptap/extensions": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/react": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
+    "@tiptap/suggestion": "3.35.1",
     "axios": "^1.9.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.515.0",

@@ -13,7 +13,7 @@ import { currentOrgId } from "@/lib/session";
 
 // One fetch per workspace per page load, shared by every input.
 const cache = new Map<number, Promise<Member[]>>();
-const loadMembers = (orgId: number) => {
+export const loadMembers = (orgId: number) => {
   let p = cache.get(orgId);
   if (!p) {
     p = MembersApi.list(orgId)
@@ -35,6 +35,18 @@ const tokenAt = (text: string, caret: number) => {
   if (/^\d+$/.test(query)) return null; // @123 is a card link, not a person
   return { start: caret - query.length - 1, query };
 };
+
+/** People matching "@query": username/name prefix matches first, then anything containing it. */
+export function matchMembers(members: Member[], query: string): Member[] {
+  const q = query.toLowerCase();
+  const list = members.filter((m) => !m.isMe);
+  if (!q) return list;
+  const starts = (s?: string | null) => !!s && s.toLowerCase().startsWith(q);
+  const has = (s?: string | null) => !!s && s.toLowerCase().includes(q);
+  return list
+    .filter((m) => has(m.username) || has(m.name))
+    .sort((a, b) => Number(starts(b.username) || starts(b.name)) - Number(starts(a.username) || starts(a.name)));
+}
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 type Props = Omit<React.InputHTMLAttributes<HTMLInputElement> & React.TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange" | "onKeyDown"> & {
@@ -72,18 +84,7 @@ const MentionInput = forwardRef<Field, Props>(function MentionInput(
     }
   };
 
-  const matches = useMemo(() => {
-    if (!tok || !members) return [];
-    const q = tok.query.toLowerCase();
-    const list = members.filter((m) => !m.isMe);
-    if (!q) return list;
-    const starts = (s?: string | null) => !!s && s.toLowerCase().startsWith(q);
-    const has = (s?: string | null) => !!s && s.toLowerCase().includes(q);
-    // Username/name prefix matches first, then anything containing it.
-    return list
-      .filter((m) => has(m.username) || has(m.name))
-      .sort((a, b) => Number(starts(b.username) || starts(b.name)) - Number(starts(a.username) || starts(a.name)));
-  }, [tok, members]);
+  const matches = useMemo(() => (tok && members ? matchMembers(members, tok.query) : []), [tok, members]);
 
   const open = !!tok && matches.length > 0;
 

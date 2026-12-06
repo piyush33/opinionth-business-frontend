@@ -68,7 +68,8 @@ export function plainText(blocks: Block[]): string {
     )
     .filter(Boolean)
     .join("\n\n")
-    .replace(/[#*`>]+/g, "")
+    .replace(/\\([\\`*_{}\[\]()#+\-.!>~|@])/g, "$1")
+    .replace(/[#*`>]+|~~/g, "")
     // underscores as emphasis only, so "@jane_doe" keeps its name
     .replace(/(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])/g, "")
     .trim();
@@ -101,7 +102,13 @@ const safeHref = (raw: string) => {
 
 export type RefMode = "link" | "text";
 
+// Backslash escapes (\*, \#, 1\. …) show the character itself. They are
+// swapped for placeholders first so no formatting rule sees them.
+const ESCAPABLE = /\\([\\`*_{}\[\]()#+\-.!>~|@])/g;
+
 function inline(src: string, refs: RefMode): string {
+  const held: string[] = [];
+  src = src.replace(ESCAPABLE, (_m, c: string) => `\uE000${held.push(c) - 1}\uE001`);
   // Code spans first, so nothing inside them is formatted.
   return src
     .split(/(`[^`]+`)/g)
@@ -112,15 +119,55 @@ function inline(src: string, refs: RefMode): string {
         const href = safeHref(url.replace(/&amp;/g, "&"));
         return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${text}</a>` : text;
       });
-      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/\*\*(?!\s)(.+?)(?<!\s)\*\*/g, "<strong>$1</strong>");
       s = s.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
-      s = s.replace(/(^|\s)_([^_\s][^_]*)_(?=\s|$|[.,;:!?])/g, "$1<em>$2</em>");
+      // _italic_ only at word edges, so "@jane_doe" and snake_case stay as written
+      s = s.replace(/(^|[^\w])_(?!\s)([^_]+?)(?<!\s)_(?![\w])/g, "$1<em>$2</em>");
+      s = s.replace(/~~(?!\s)(.+?)(?<!\s)~~/g, "<del>$1</del>");
       s = s.replace(/(^|[^\w/])@(\d{1,9})\b/g, (_m, pre: string, id: string) =>
         refs === "link" ? `${pre}<button type="button" class="blk-ref" data-ref="${id}">@${id}</button>` : `${pre}<span class="blk-ref">@${id}</span>`,
       );
       return s;
     })
-    .join("");
+    .join("")
+    .replace(/\uE000(\d+)\uE001/g, (_m, i: string) => esc(held[Number(i)]));
+}
+
+// ---------- lists ----------
+// Numbered lists keep their numbers (a list that starts at 3 shows 3, and a
+// blank line between items doesn't restart it), and indented items nest.
+
+const LIST_LINE = /^(\s*)([-*•+]|\d{1,9}[.)])\s+(.*)$/;
+type ListItem = { indent: number; ordered: boolean; num: number; lines: string[] };
+const indentOf = (ws: string) => ws.replace(/\t/g, "    ").length;
+
+function renderList(items: ListItem[], refs: RefMode): string {
+  let i = 0;
+  const level = (): string => {
+    const depth = items[i].indent;
+    let html = "";
+    let open: "ul" | "ol" | null = null;
+    while (i < items.length && items[i].indent >= depth) {
+      if (items[i].indent > depth) {
+        html += level(); // deeper item with no parent here: nest under the last
+        continue;
+      }
+      const it = items[i++];
+      const tag = it.ordered ? "ol" : "ul";
+      if (open !== tag) {
+        if (open) html += `</${open}>`;
+        html += tag === "ol" && it.num !== 1 ? `<ol start="${it.num}">` : `<${tag}>`;
+        open = tag;
+      }
+      const child = i < items.length && items[i].indent > depth ? level() : "";
+      html += `<li>${it.lines.map((l) => inline(l, refs)).join("<br>")}${child}</li>`;
+    }
+    if (open) html += `</${open}>`;
+    return html;
+  };
+  let out = "";
+  while (i < items.length) out += level();
+  return out;
 }
 
 /** A small, safe markdown subset: headings, lists, quotes, code, rules, emphasis, links and @card refs. */
@@ -128,7 +175,7 @@ export function mdToHtml(md: string, refs: RefMode = "link"): string {
   const lines = md.replace(/\r\n?/g, "\n").split("\n");
   const out: string[] = [];
   let para: string[] = [];
-  let list: { tag: "ul" | "ol"; items: string[] } | null = null;
+  let list: ListItem[] | null = null;
   let quote: string[] = [];
 
   const flushPara = () => {
@@ -136,7 +183,7 @@ export function mdToHtml(md: string, refs: RefMode = "link"): string {
     para = [];
   };
   const flushList = () => {
-    if (list) out.push(`<${list.tag}>${list.items.map((i) => `<li>${inline(i, refs)}</li>`).join("")}</${list.tag}>`);
+    if (list?.length) out.push(renderList(list, refs));
     list = null;
   };
   const flushQuote = () => {
@@ -171,18 +218,28 @@ export function mdToHtml(md: string, refs: RefMode = "link"): string {
       out.push("<hr>");
       continue;
     }
-    const ul = /^\s*[-*•]\s+(.*)$/.exec(line);
-    const ol = /^\s*\d+[.)]\s+(.*)$/.exec(line);
-    if (ul || ol) {
+    const li = LIST_LINE.exec(line);
+    if (li) {
       flushPara();
       flushQuote();
-      const tag = ul ? "ul" : "ol";
-      if (!list || list.tag !== tag) {
-        flushList();
-        list = { tag, items: [] };
-      }
-      list.items.push((ul ?? ol)![1]);
+      const ordered = /\d/.test(li[2]);
+      (list ??= []).push({ indent: indentOf(li[1]), ordered, num: ordered ? parseInt(li[2], 10) : 1, lines: [li[3]] });
       continue;
+    }
+    if (list?.length) {
+      // Inside a list: an indented line continues the last item, and a blank
+      // line only ends the list if what follows isn't more of it.
+      if (!line.trim()) {
+        let j = i + 1;
+        while (j < lines.length && !lines[j].trim()) j++;
+        if (j < lines.length && (LIST_LINE.test(lines[j]) || /^\s{2,}\S/.test(lines[j]))) {
+          i = j - 1;
+          continue;
+        }
+      } else if (/^\s{2,}\S/.test(line)) {
+        list[list.length - 1].lines.push(line.trim());
+        continue;
+      }
     }
     const q = /^>\s?(.*)$/.exec(line);
     if (q) {
@@ -384,6 +441,8 @@ export const BLOCK_CSS = `
 .blk-text ul{list-style:disc}
 .blk-text ol{list-style:decimal}
 .blk-text li{margin:.2em 0}
+.blk-text li>ul,.blk-text li>ol{margin:.2em 0 0}
+.blk-text ul ul{list-style:circle}
 .blk-text blockquote{margin:0 0 .85em;padding-left:.9em;border-left:3px solid #4f50ef;color:#4a4e62}
 .blk-text pre{background:#f1f2f6;border:1px solid #e1e3ea;border-radius:5px;padding:.75em .9em;overflow-x:auto;font-size:.88em}
 .blk-text code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:#eef0f6;padding:.05em .3em;border-radius:3px}
