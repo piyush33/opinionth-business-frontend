@@ -38,6 +38,7 @@ import CategoryForm from "@/components/categories/CategoryForm";
 import LayerLockModal from "@/components/modals/LayerLockModal";
 import BlockEditor, { dragHasFiles, imageFilesOf } from "@/components/blocks/BlockEditor";
 import MentionInput from "@/components/MentionInput";
+import RichTextEditor from "@/components/RichTextEditor";
 import ComposeAI, { type ComposeDoc, type ComposeFields, type ComposeResult } from "@/components/blocks/ComposeAI";
 import { cleanBlocks, firstImage, newBlock, plainText, type Block } from "@/lib/blocks";
 import {
@@ -1254,13 +1255,14 @@ export default function CreatePage() {
         >
           <div className="flex h-full flex-col p-4 md:p-6">
             <PixelLabel>ADD TEXT</PixelLabel>
-            <MentionInput
-              multiline
+            <RichTextEditor
               value={modalText}
-              onValueChange={setModalText}
-              placeholder="Share your thoughts, ideas, or story... (@ to mention someone)"
-              wrapperClassName="relative mt-3 flex flex-1 flex-col"
-              className="w-full flex-1 resize-none border-0 bg-transparent text-[16px] leading-relaxed tracking-tight text-[var(--mk-ink)] placeholder:text-[#8a8ea0] focus:outline-none md:text-[17px]"
+              onChange={setModalText}
+              autoFocus
+              minHeight="14rem"
+              label="Card text"
+              placeholder="Share your thoughts, ideas, or story. Use the toolbar for headings and lists; @ mentions someone."
+              className="mt-3 flex-1"
             />
           </div>
         </ModalShell>

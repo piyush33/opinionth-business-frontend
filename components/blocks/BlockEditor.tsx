@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { ArrowDown, ArrowUp, BarChart3, Code2, Eye, ImagePlus, PenLine, Trash2, Type } from "lucide-react";
 import BlockView from "@/components/blocks/BlockView";
-import MentionInput from "@/components/MentionInput";
+import RichTextEditor from "@/components/RichTextEditor";
 import { btn, field, tag } from "@/components/app/ui";
 import {
   chartSvg,
@@ -223,7 +223,7 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <div className="p-3">
+              <div className={b.type === "text" ? "" : "p-3"}>
                 {b.type === "text" && <TextEdit md={b.md} onChange={(md) => set(i, { ...b, md })} />}
                 {b.type === "image" && <ImageEdit block={b} uploading={uploading[b.id]} onChange={(nb) => set(i, nb)} />}
                 {b.type === "chart" && <ChartEdit block={b} onChange={(nb) => set(i, nb)} />}
@@ -247,25 +247,16 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
 }
 
 function TextEdit({ md, onChange }: { md: string; onChange: (s: string) => void }) {
-  const ref = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.max(96, el.scrollHeight)}px`;
-  }, [md]);
   return (
     <>
-      <MentionInput
-        multiline
-        ref={ref}
+      <RichTextEditor
         value={md}
-        onValueChange={onChange}
-        placeholder={"## A heading\nWrite in plain text or markdown: **bold**, *italic*, - lists, [links](https://…), @name to mention someone, and @123 to cite a card."}
-        wrapperClassName="relative"
-        className={`${field} resize-none font-[inherit] text-[14.5px] leading-relaxed`}
+        onChange={onChange}
+        bare
+        minHeight={96}
+        label="Text block"
+        placeholder={"Write here. Use the toolbar, or type - for a list, 1. for numbers, ## for a heading. @ mentions someone, @123 cites a card."}
       />
-      <p className="mt-1 text-[11.5px] text-[#8a8ea0]">Markdown: ## heading, **bold**, *italic*, - list, 1. list, &gt; quote, `code`, @name, @card</p>
     </>
   );
 }
