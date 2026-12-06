@@ -90,7 +90,7 @@ export const convergeApi = {
     if (!token) throw new Error("Please sign in again.");
     return call(this.url(layerId), undefined, token);
   },
-  async post<T>(layerId: number, path: "/vote" | "/timer", body: Record<string, unknown>): Promise<T> {
+  async post<T>(layerId: number, path: "/vote" | "/timer" | "/decide" | "/reopen", body: Record<string, unknown>): Promise<T> {
     const { token } = readAuth();
     if (!token) throw new Error("Please sign in again.");
     return call(this.url(layerId, path), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, token);

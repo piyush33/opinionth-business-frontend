@@ -97,7 +97,7 @@ export const MembersApi = {
 };
 
 export type SpaceAccess = { isLocked: boolean; isMember: boolean; canManage: boolean; canInvite: boolean };
-export type SpaceMember = { username: string; name: string | null; image: string | null; isCreator: boolean; orgRole: Role; isMe: boolean };
+export type SpaceMember = { username: string; name: string | null; image: string | null; isCreator: boolean; orgRole: Role; isMe: boolean; /** Named a decider for convergence calls. */ canDecide?: boolean };
 
 export const SpaceApi = {
   access: (orgId: number, layerId: number) => api.get<SpaceAccess>(`/orgs/${orgId}/homefeed/layers/${layerId}/access`),
@@ -105,6 +105,8 @@ export const SpaceApi = {
   add: (orgId: number, layerId: number, username: string) => api.post<SpaceMember[]>(`/orgs/${orgId}/homefeed/layers/${layerId}/members`, { username }),
   remove: (orgId: number, layerId: number, username: string) =>
     api.delete(`/orgs/${orgId}/homefeed/layers/${layerId}/members/${encodeURIComponent(username)}`),
+  setDecider: (orgId: number, layerId: number, username: string, canDecide: boolean) =>
+    api.patch<SpaceMember[]>(`/orgs/${orgId}/homefeed/layers/${layerId}/members/${encodeURIComponent(username)}/decider`, { canDecide }),
   setLocked: (orgId: number, layerId: number, locked: boolean) => api.patch<SpaceAccess>(`/orgs/${orgId}/homefeed/layers/${layerId}/lock`, { locked }),
 };
 

@@ -4,7 +4,7 @@
 // the workspace or invite by email; the space's creator and workspace
 // admins can lock or unlock it and remove people; anyone can leave.
 import { useEffect, useMemo, useState } from "react";
-import { Lock, LogOut, Mail, Search, Unlock, UserMinus, UserPlus, X } from "lucide-react";
+import { Gavel, Lock, LogOut, Mail, Search, Unlock, UserMinus, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { btn, field, tag } from "@/components/app/ui";
 import { InviteApi, MembersApi, SpaceApi, apiError, type Member, type SpaceAccess, type SpaceMember } from "@/utils/api";
@@ -196,6 +196,37 @@ export default function SpaceMembersModal({
                       {m.orgRole === "guest" ? " · guest" : ""}
                     </span>
                   </span>
+                  {(() => {
+                    // The creator and workspace owners/admins always decide; others when named.
+                    const always = m.isCreator || m.orgRole === "owner" || m.orgRole === "admin";
+                    const decides = always || !!m.canDecide;
+                    if (access.canManage && !always && m.orgRole !== "guest")
+                      return (
+                        <button
+                          type="button"
+                          disabled={!!busy}
+                          aria-pressed={decides}
+                          onClick={() =>
+                            run(
+                              `dec:${m.username}`,
+                              () => SpaceApi.setDecider(orgId, layerId, m.username, !decides),
+                              decides ? `@${m.username} no longer makes calls here` : `@${m.username} can now make the call on convergence points`,
+                            )
+                          }
+                          title="Can close convergence points with a call, giving a reason"
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-[3px] border px-2 py-1 text-[11.5px] font-semibold tracking-tight transition-colors ${
+                            decides ? "border-[var(--mk-ink)] bg-[var(--mk-ink)] text-white" : "border-[var(--mk-rule)] text-[var(--mk-ink-2)] hover:border-[var(--mk-ink)] hover:text-[var(--mk-ink)]"
+                          }`}
+                        >
+                          <Gavel className="h-3 w-3" /> {decides ? "Decides" : "Can decide"}
+                        </button>
+                      );
+                    return decides ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-[3px] border border-[var(--mk-rule)] px-2 py-1 text-[11.5px] font-semibold tracking-tight text-[var(--mk-ink-2)]" title={always ? "Space creators and workspace admins can always make the call" : "Can make the call on convergence points"}>
+                        <Gavel className="h-3 w-3" /> Decides
+                      </span>
+                    ) : null;
+                  })()}
                   {access.canManage && !m.isMe && (
                     <button type="button" disabled={!!busy} onClick={() => run(`rm:${m.username}`, () => SpaceApi.remove(orgId, layerId, m.username), `Removed @${m.username}`)} className="grid h-8 w-8 place-items-center rounded-[4px] text-[var(--mk-ink-2)] hover:bg-[var(--mk-indigo-soft)] hover:text-[var(--mk-ink)]" aria-label={`Remove @${m.username} from this space`} title="Remove from this space">
                       <UserMinus className="h-4 w-4" />

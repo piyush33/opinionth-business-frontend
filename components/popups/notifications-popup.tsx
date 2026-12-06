@@ -5,7 +5,7 @@
 // highlighted until you close it). Each one links to what it's about.
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AtSign, Bell, Heart, Layers, MessageCircle, Repeat2, Reply, UserPlus, X } from "lucide-react";
+import { AtSign, Bell, Gavel, Heart, Layers, MessageCircle, Repeat2, Reply, UserPlus, X } from "lucide-react";
 import { Window, btn, tag } from "@/components/app/ui";
 import { NotificationsApi, apiError, type NotificationItem } from "@/utils/api";
 import { currentOrgId, currentUser, timeAgo } from "@/lib/session";
@@ -28,11 +28,16 @@ const KIND: Record<string, { icon: typeof Bell; tone: string; verb: (n: Notifica
     tone: "bg-[var(--mk-green-soft)]",
     verb: (n) => (n.space?.topic ? `added you to “${n.space.topic}”` : "added you to a space"),
   },
+  converge_decided: {
+    icon: Gavel,
+    tone: "bg-[var(--mk-indigo-soft)]",
+    verb: (n) => (n.space?.topic ? `made the call in “${n.space.topic}”` : "made the call on a point you weighed in on"),
+  },
 };
 
 const hrefFor = (n: NotificationItem) => {
   if (n.type === "followed" && n.actor) return `/profile/user?u=${encodeURIComponent(n.actor.username)}`;
-  if (n.type === "space_added" && n.space?.cardId) return `/event/${n.space.cardId}`;
+  if ((n.type === "space_added" || n.type === "converge_decided") && n.space?.cardId) return `/event/${n.space.cardId}`;
   if (n.card) return `/card/${n.card.id}`;
   if (n.actor) return `/profile/user?u=${encodeURIComponent(n.actor.username)}`;
   return "#";
@@ -161,7 +166,7 @@ export default function NotificationsPopup({ isOpen, onClose, onAllRead }: Notif
                       <span className="block text-[13.5px] leading-snug tracking-tight">
                         <span className="font-semibold">{who}</span> {k.verb(n)}
                       </span>
-                      {n.card?.title && n.type !== "space_added" && <span className="mt-0.5 block truncate text-[12.5px] text-[var(--mk-ink-2)]">{n.card.title}</span>}
+                      {n.card?.title && n.type !== "space_added" && n.type !== "converge_decided" && <span className="mt-0.5 block truncate text-[12.5px] text-[var(--mk-ink-2)]">{n.card.title}</span>}
                       {n.snippet && n.type !== "mentioned" && <span className="mt-0.5 line-clamp-2 block text-[12.5px] italic text-[var(--mk-ink-2)]">“{n.snippet}”</span>}
                       {n.snippet && n.type === "mentioned" && !n.card?.title && <span className="mt-0.5 line-clamp-2 block text-[12.5px] text-[var(--mk-ink-2)]">{n.snippet}</span>}
                     </span>
