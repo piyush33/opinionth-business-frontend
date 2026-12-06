@@ -8,7 +8,8 @@
 // and which states the balance of the vote. While it's still split, a focused
 // 15-minute call agenda is on offer.
 import { useEffect, useState } from "react";
-import { X, RefreshCw, PenLine, Copy, Check, GitMerge, Phone, Lock } from "lucide-react";
+import { X, RefreshCw, PenLine, Copy, Check, GitMerge, Phone, Lock, Gavel, RotateCcw } from "lucide-react";
+import MakeTheCall from "@/components/ai/MakeTheCall";
 import { askAI } from "@/lib/ai/think";
 import { withCardRefs } from "@/components/ai/cardRefs";
 import type { CardSuggestion } from "@/components/ai/CardSuggestionHover";
@@ -31,6 +32,8 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   leaning: { label: "Leaning", cls: "border-[var(--mk-green)] bg-[var(--mk-green-soft)] text-[var(--mk-green)]" },
   open: { label: "Open", cls: "border-[var(--mk-ink-2)] bg-white text-[var(--mk-ink-2)]" },
   converged: { label: "Converged", cls: "border-[var(--mk-indigo)] bg-[var(--mk-indigo)] text-white" },
+  decided: { label: "Decided", cls: "border-[var(--mk-ink)] bg-[var(--mk-ink)] text-white" },
+  deferred: { label: "Deferred", cls: "border-[var(--mk-amber)] bg-[var(--mk-amber-soft)] text-[var(--mk-amber)]" },
 };
 
 export default function ConvergePanel({
@@ -56,7 +59,9 @@ export default function ConvergePanel({
   /** Open Create with the convergence card in the phase it belongs to. */
   onDraft: (anchorId: number, card: CardSuggestion, phase?: string) => void;
 }) {
-  const { points: all, analysing, error, analyse, vote, tallyOf, stale, timers, timer } = convergence;
+  const { points: all, analysing, error, analyse, vote, tallyOf, stale, timers, timer, decide, reopen, canDecide, deciders } = convergence;
+  const [calling, setCalling] = useState<string | null>(null);
+  const [reopenErr, setReopenErr] = useState<Record<string, string>>({});
   const [outcomes, setOutcomes] = useState<Record<string, Outcome | "loading" | "agenda-loading" | string>>({});
   const [copied, setCopied] = useState<string | null>(null);
   // Two boxes: the open points, and one Ask AI chat for all of them. One is
@@ -91,6 +96,10 @@ export default function ConvergePanel({
         choice: t.winner != null ? point.positions[t.winner].stance : undefined,
         votes: point.positions.map((p, i) => ({ stance: p.stance, voters: t.voters[i] })),
         participants: t.eligible.size,
+        call:
+          t.decision && t.decision.position !== null
+            ? { by: t.decision.decidedBy, reason: t.decision.reason, voted: t.decision.tally.voted, eligible: t.decision.tally.eligible }
+            : undefined,
       });
       setOutcomes((o) => ({ ...o, [point.id]: res }));
     } catch (e) {
@@ -169,7 +178,7 @@ export default function ConvergePanel({
             {phase ? `Converging in ${phase}` : "Where this space needs to converge"}
           </h2>
           <p className="mt-2 max-w-xl text-[14.5px] leading-relaxed tracking-tight text-[var(--mk-ink-2)]">
-            Back the position you agree with. Every member of this space can vote. Once more than half of them back one, anyone can draft the convergence card.
+            Back the position you agree with. Every member of this space can vote. Once more than half of them back one, or one of the space&rsquo;s deciders makes the call, anyone can draft the convergence card.
           </p>
           {stale && !analysing && (
             <p className="mt-3 text-[12.5px] text-[var(--mk-amber)]">
@@ -224,7 +233,14 @@ export default function ConvergePanel({
               {points.map((point, i) => {
                 const t = tallyOf(point);
                 const converged = t.winner != null;
-                const st = converged ? STATUS.converged : STATUS[point.status] ?? STATUS.open;
+                const decided = t.decision;
+                const st = decided
+                  ? decided.position === null
+                    ? STATUS.deferred
+                    : STATUS.decided
+                  : converged
+                    ? STATUS.converged
+                    : STATUS[point.status] ?? STATUS.open;
                 const out = outcomes[point.id];
                 const remaining = Math.max(0, t.need - Math.max(...t.counts, 0));
                 return (
@@ -238,8 +254,8 @@ export default function ConvergePanel({
                       <span className={`rounded-[3px] border px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.09em] ${st.cls}`}>{st.label}</span>
                     </div>
 
-                    {/* Timer: converge by a deadline. Gone once converged. */}
-                    {!converged && (
+                    {/* Timer: converge by a deadline. Gone once converged or decided. */}
+                    {!converged && !decided && (
                       <div className="mt-4">
                         <TimerControl timer={timers[point.id]} onTimer={(op, ms) => timer(point.id, op, ms)} />
                       </div>
@@ -300,15 +316,74 @@ export default function ConvergePanel({
                           {refs(point.missing)}
                         </p>
                       )}
+                      {decided && (
+                        <div className="rounded-[4px] border-l-[3px] border-[var(--mk-ink)] bg-[var(--mk-paper)] px-3 py-2">
+                          <p className="font-semibold tracking-tight text-[var(--mk-ink)]">
+                            <Gavel className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" />
+                            {decided.position === null ? "Deferred" : "Decided"} by @{decided.decidedBy}
+                            {decided.position !== null && <span className="font-normal">{`: “${point.positions[decided.position]?.stance ?? ""}”`}</span>}
+                          </p>
+                          <p className="mt-0.5 italic text-[var(--mk-ink)]">&ldquo;{refs(decided.reason)}&rdquo;</p>
+                          <p className="mt-1 text-[12px] text-[var(--mk-ink-2)]">
+                            A call, not a vote: {decided.tally.voted} of {decided.tally.eligible} had voted
+                            {decided.position !== null ? `, ${decided.tally.counts[decided.position] ?? 0} backed this` : ""}
+                            {(() => {
+                              // Where the vote stands now, when it points elsewhere.
+                              if (decided.position === null) return "";
+                              if (t.voteWinner != null && t.voteWinner !== decided.position)
+                                return `; a majority backs "${point.positions[t.voteWinner].stance}"`;
+                              const top = Math.max(...t.counts, 0);
+                              const leaders = t.counts.map((c, k) => (c === top ? k : -1)).filter((k) => k >= 0);
+                              return top > 0 && leaders.length === 1 && leaders[0] !== decided.position
+                                ? `; the vote so far leans to "${point.positions[leaders[0]].stance}"`
+                                : "";
+                            })()}
+                            .
+                          </p>
+                          {canDecide && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const e = await reopen(point.id);
+                                setReopenErr((m) => ({ ...m, [point.id]: e ?? "" }));
+                              }}
+                              className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--mk-indigo)] hover:underline"
+                            >
+                              <RotateCcw className="h-3 w-3" /> Reopen for voting
+                            </button>
+                          )}
+                          {reopenErr[point.id] && <p className="mt-1 text-[12px] text-[var(--mk-amber)]">{reopenErr[point.id]}</p>}
+                        </div>
+                      )}
                       <p className="text-[var(--mk-ink-2)]">
-                        {converged
+                        {decided
+                          ? ""
+                          : converged
                           ? `Converged: ${t.counts[t.winner!]} of ${t.eligible.size} members back “${point.positions[t.winner!].stance}”.`
                           : `${t.voted} of ${t.eligible.size} members have voted. A position needs ${t.need} to converge${
                               remaining && t.voted ? ` (${remaining} more for the leader)` : ""
                             }.`}
-                        {!t.canVote && " Only members of this space can vote: ask a member to add you, or post a card here."}
+                        {!t.canVote && !decided && " Only members of this space can vote: ask a member to add you, or post a card here."}
+                        {!decided && !converged && !canDecide && deciders.length > 0 && (
+                          <> {deciders.slice(0, 3).map((u) => `@${u}`).join(", ")}{deciders.length > 3 ? ` and ${deciders.length - 3} more` : ""} can make the call.</>
+                        )}
                       </p>
                     </div>
+
+                    {calling === point.id && !decided && (
+                      <MakeTheCall
+                        point={point}
+                        voted={t.voted}
+                        eligible={t.eligible.size}
+                        counts={t.counts}
+                        onCancel={() => setCalling(null)}
+                        onSubmit={async (position, reason) => {
+                          const e = await decide(point.id, position, reason);
+                          if (!e) setCalling(null);
+                          return e;
+                        }}
+                      />
+                    )}
 
                     {(out === undefined || typeof out === "string") && out !== "loading" && out !== "agenda-loading" && (
                       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -316,11 +391,16 @@ export default function ConvergePanel({
                           onClick={() => run(point, "draft")}
                           disabled={!converged}
                           className={`${btn.primary} px-3.5 py-2 text-[13.5px] disabled:cursor-not-allowed`}
-                          title={converged ? "Draft the convergence card" : "Unlocks when a position has a majority"}
+                          title={converged ? "Draft the convergence card" : "Unlocks when a position has a majority, or a decider makes the call"}
                         >
                           {converged ? <GitMerge className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
                           Draft the convergence card
                         </button>
+                        {!converged && !decided && canDecide && calling !== point.id && (
+                          <button onClick={() => setCalling(point.id)} className={`${btn.plain} px-3 py-2 text-[13.5px]`}>
+                            <Gavel className="h-4 w-4" /> Make the call
+                          </button>
+                        )}
                         {!converged && (
                           <button onClick={() => run(point, "agenda")} className={`${btn.plain} px-3 py-2 text-[13.5px]`}>
                             <Phone className="h-4 w-4" /> Still split? Plan a 15-min call

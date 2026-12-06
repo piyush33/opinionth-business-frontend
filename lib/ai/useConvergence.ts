@@ -29,10 +29,23 @@ export type ConvergePoint = {
   leaning: string;
 };
 export type ConvergeTimer = { deadline: number | null; remaining: number | null; running: boolean; setBy: string };
+/** A call made by a decider: the chosen position (null = deferred), why, and the vote then. */
+export type ConvergeDecision = {
+  position: number | null;
+  reason: string;
+  decidedBy: string;
+  decidedAt: string;
+  tally: { counts: number[]; voted: number; eligible: number };
+};
 type State = {
   analysis: { points: ConvergePoint[]; generatedAt: string; signature: string } | null;
   votes: Record<string, Record<string, number>>;
   timers?: Record<string, ConvergeTimer>;
+  decisions?: Record<string, ConvergeDecision>;
+  /** You can make the call in this space. */
+  canDecide?: boolean;
+  /** Everyone who can. */
+  deciders?: string[];
 };
 
 /** Time left on a timer, in ms (0 when it's up). */
@@ -139,6 +152,34 @@ export function useConvergence({
     [layerId, username, fetchState],
   );
 
+  /** Make the call on a point (deciders): a position, or null to defer, with a reason. Returns an error message, or null. */
+  const decide = useCallback(
+    async (pointId: string, position: number | null, reason: string): Promise<string | null> => {
+      if (!layerId) return "No space";
+      try {
+        setState(await convergeApi.post<State>(layerId, "/decide", { pointId, position, reason }));
+        return null;
+      } catch (e) {
+        return e instanceof Error ? e.message : "Couldn't make the call.";
+      }
+    },
+    [layerId],
+  );
+
+  /** Reopen a decided point: back to voting, earlier votes intact. */
+  const reopen = useCallback(
+    async (pointId: string): Promise<string | null> => {
+      if (!layerId) return "No space";
+      try {
+        setState(await convergeApi.post<State>(layerId, "/reopen", { pointId }));
+        return null;
+      } catch (e) {
+        return e instanceof Error ? e.message : "Couldn't reopen it.";
+      }
+    },
+    [layerId],
+  );
+
   // Load, keep votes in sync, and read the space once if it has never been read.
   useEffect(() => {
     setLoaded(false);
@@ -191,19 +232,25 @@ export function useConvergence({
       const voters = point.positions.map((_, i) => Object.entries(votes).filter(([u, p]) => p === i && eligible.has(u)).map(([u]) => u));
       const counts = voters.map((v) => v.length);
       const need = Math.floor(eligible.size / 2) + 1; // more than half
-      const winner = counts.findIndex((n) => n >= need);
+      const majority = counts.findIndex((n) => n >= need);
+      // A decider's call closes the point whatever the vote: its position wins
+      // (none when deferred). Otherwise the majority does.
+      const decision = state.decisions?.[point.id] ?? null;
       return {
         eligible,
         voters,
         counts,
         need,
         voted: counts.reduce((a, b) => a + b, 0),
-        winner: winner >= 0 ? winner : null,
+        winner: decision ? decision.position : majority >= 0 ? majority : null,
+        /** The vote's own winner, if any (for "the vote went the other way"). */
+        voteWinner: majority >= 0 ? majority : null,
+        decision,
         mine: username != null && votes[username] !== undefined ? votes[username] : null,
-        canVote: !!username && eligible.has(username),
+        canVote: !!username && eligible.has(username) && !decision,
       };
     },
-    [eligibleFor, state.votes, username],
+    [eligibleFor, state.votes, state.decisions, username],
   );
 
   tallyRef.current = tallyOf;
@@ -230,6 +277,10 @@ export function useConvergence({
     analyse,
     vote,
     tallyOf,
+    decide,
+    reopen,
+    canDecide: !!state.canDecide,
+    deciders: state.deciders ?? [],
   };
 }
 
