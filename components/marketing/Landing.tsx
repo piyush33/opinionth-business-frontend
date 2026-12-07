@@ -241,7 +241,7 @@ export default function Landing() {
                 </p>
               </div>
             </div>
-            <div data-swing className="self-start">
+            <div className="self-start">
               <div className="border border-[var(--mk-ink)] bg-[var(--mk-paper)] p-5 sm:p-6">
                 <LayersDiagram />
               </div>
@@ -251,7 +251,7 @@ export default function Landing() {
               </p>
             </div>
           </div>
-          <div data-reveal="stagger" className="mt-16 grid border-y border-[var(--mk-ink)] sm:grid-cols-3">
+          <div className="mt-16 grid border-y border-[var(--mk-ink)] sm:grid-cols-3">
             {(
               [
                 [<CountUp key="n" to={61} suffix="%" />, "of managers say most of their decision-making time is used ineffectively.", "1"],
@@ -295,7 +295,7 @@ export default function Landing() {
                 </p>
               </div>
             </div>
-            <div data-swing className="border border-white/20 bg-black/30 p-4 sm:p-6">
+            <div className="border border-white/20 bg-black/30 p-4 sm:p-6">
               <LinkedCardsScreen className="block w-full" />
               <div className="mk-pixel mt-4 flex items-center justify-between text-[10px] text-white/50">
                 <span>cards · links · phases</span>
@@ -308,7 +308,7 @@ export default function Landing() {
 
         {/* Pillars */}
         <Section>
-          <div data-reveal="stagger" className="grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-4">
             {PILLARS.map((p) => (
               <div key={p.title} data-tilt className="mk-tile group border-b border-r border-[var(--mk-ink)] bg-white p-6">
                 <PixelIcon name={p.icon} color="var(--mk-indigo)" className="mk-hop h-8 w-8" />
@@ -330,7 +330,7 @@ export default function Landing() {
             </p>
           </div>
           <div className="mt-14 grid gap-12 lg:grid-cols-[1fr_1fr]">
-            <ol data-reveal="stagger" className="grid content-start border-t border-[var(--mk-ink)]">
+            <ol className="grid content-start border-t border-[var(--mk-ink)]">
               {PRIMITIVES.map((p, i) => (
                 <li key={p.k} className="grid grid-cols-[3.5rem_1fr] gap-2 border-b border-[var(--mk-ink)] py-6">
                   <span className="mk-display text-[2.2rem] tabular-nums text-[var(--mk-indigo)]">{i + 1}</span>
@@ -342,11 +342,11 @@ export default function Landing() {
                 </li>
               ))}
             </ol>
-            <div data-swing>
+            <div>
               <DecisionFlow />
             </div>
           </div>
-          <div data-reveal="stagger" className="mt-16 grid border border-[var(--mk-ink)] sm:grid-cols-3">
+          <div className="mt-16 grid border border-[var(--mk-ink)] sm:grid-cols-3">
             {[
               ["Chat", "Now", "presence and pulse"],
               ["Docs", "Know", "policy, spec and record"],
@@ -379,7 +379,7 @@ export default function Landing() {
               </p>
             </div>
 
-            <div data-swing className="mt-12">
+            <div className="mt-12">
               <PointOfActionDemo />
             </div>
 
@@ -416,7 +416,7 @@ export default function Landing() {
               continuity in today&apos;s tools.
             </p>
           </div>
-          <div data-reveal="stagger" className="mt-12 grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-3">
             {USE_CASES.map((u, i) => (
               <div key={u.t} data-tilt className="mk-tile group flex flex-col border-b border-r border-[var(--mk-ink)] p-6">
                 <div className="flex items-start justify-between gap-3">
@@ -457,7 +457,7 @@ export default function Landing() {
               final spec and the tickets from the decision card, so the reasoning stays one click away.
             </p>
           </div>
-          <div data-swing className="mt-12 overflow-x-auto border border-[var(--mk-ink)] bg-white">
+          <div className="mt-12 overflow-x-auto border border-[var(--mk-ink)] bg-white">
             <table className="w-full min-w-[760px] border-collapse text-left text-[14.5px] tracking-tight">
               <thead>
                 <tr className="border-b border-[var(--mk-ink)]">
@@ -532,7 +532,7 @@ export default function Landing() {
                 </Link>
               </p>
             </div>
-            <div data-swing className="relative">
+            <div className="relative">
               <DesignPartnerForm />
             </div>
           </div>
@@ -558,7 +558,7 @@ export default function Landing() {
               All essays on Medium <ArrowUpRight className="h-4 w-4" />
             </a>
           </div>
-          <div data-reveal="stagger" className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {ESSAYS.map((e) => (
               <a
                 key={e.href}
@@ -587,7 +587,7 @@ export default function Landing() {
               <Label>Questions</Label>
               <h2 className={`${h2} mt-4`}>What teams ask first.</h2>
             </div>
-            <div data-reveal="stagger" className="border-t border-[var(--mk-ink)]">
+            <div className="border-t border-[var(--mk-ink)]">
               {FAQ.map((f) => (
                 <details key={f.q} className="group border-b border-[var(--mk-ink)] py-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-semibold tracking-[-0.02em]">

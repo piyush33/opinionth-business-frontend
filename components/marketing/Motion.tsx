@@ -24,9 +24,6 @@ function onceVisible(el: Element, fn: () => void, threshold = 0.35) {
 
 /**
  * Page-wide motion, mounted once:
- * - `[data-reveal]` rises in when scrolled to (only if it starts below the
- *   fold, so nothing on screen at load ever blinks out). `[data-reveal=stagger]`
- *   reveals its children one after another.
  * - `.mk-grid` sections light their dot grid around the pointer.
  */
 export function LandingMotion() {
@@ -35,27 +32,6 @@ export function LandingMotion() {
     if (!root || reduced()) return;
     root.classList.add("mk-anim");
 
-    const vh = window.innerHeight;
-    const io = new IntersectionObserver(
-      (es) =>
-        es.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.replace("mk-wait", "mk-in");
-            io.unobserve(e.target);
-          }
-        }),
-      { rootMargin: "0px 0px -12% 0px" },
-    );
-    root.querySelectorAll<HTMLElement>("[data-reveal]").forEach((el) => {
-      if (el.getBoundingClientRect().top < vh * 0.92) return;
-      if (el.dataset.reveal === "stagger") {
-        [...el.children].forEach((c, i) => (c as HTMLElement).style.setProperty("--mk-d", `${Math.min(i, 8) * 70}ms`));
-      }
-      el.classList.add("mk-wait");
-      io.observe(el);
-    });
-
-    // Pointer spotlight on the plotter-paper grid.
     // The pointer's position goes on its own empty layer, not on the section,
     // so moving the mouse restyles that layer only.
     const grids = [...root.querySelectorAll<HTMLElement>(".mk-grid")];
@@ -98,34 +74,6 @@ export function LandingMotion() {
       el.addEventListener("pointerleave", untilt);
     });
 
-    // Diagrams swing up out of the page as they scroll in (3D, scroll-linked).
-    // Written as the element's own transform, never as an inherited CSS
-    // variable, so a scroll frame restyles one box, not everything inside it.
-    // All reads happen before any write, so the browser lays out once.
-    const swings = [...root.querySelectorAll<HTMLElement>("[data-swing]")];
-    const last = swings.map(() => -1);
-    let raf = 0;
-    const swing = () => {
-      raf = 0;
-      const h = window.innerHeight;
-      const tops = swings.map((el) => el.getBoundingClientRect());
-      swings.forEach((el, i) => {
-        const r = tops[i];
-        if (r.bottom < -100 || r.top > h + 100) return;
-        const p = Math.min(1, Math.max(0, (h - r.top) / (h * 0.55)));
-        const v = Math.round((1 - p) ** 2 * 200) / 200;
-        if (v === last[i]) return;
-        last[i] = v;
-        el.style.transform = v ? `perspective(1500px) rotateX(${(v * 26).toFixed(2)}deg) translateY(${(v * 46).toFixed(1)}px) scale(${(1 - v * 0.05).toFixed(4)})` : "";
-        el.style.opacity = v ? (1 - v * 0.75).toFixed(3) : "";
-      });
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(swing);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    swing();
-
     // Sections off screen pause their decorative loops (see .mk-pause).
     const blocks = [...root.querySelectorAll<HTMLElement>("main > section, footer")];
     const pio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("mk-pause", !e.isIntersecting)), {
@@ -151,11 +99,8 @@ export function LandingMotion() {
     });
 
     return () => {
-      io.disconnect();
       kio.disconnect();
       pio.disconnect();
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", onScroll);
       grids.forEach((g) => {
         g.removeEventListener("pointermove", move);
         g.removeEventListener("pointerleave", leave);
