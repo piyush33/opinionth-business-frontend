@@ -57,6 +57,44 @@ export function LandingMotion() {
       g.addEventListener("pointerleave", leave);
     });
 
+    // Boxes move in depth as they cross the screen: they rise up out of the
+    // page as they scroll in (zooming in from behind it) and move out toward
+    // the viewer as they scroll away, in both directions. While a box sits in
+    // the middle of the screen it is flat and still (so hover works as usual).
+    // Each box gets its own transform, all reads before writes, and only
+    // when the value changes, so scrolling stays light.
+    const zs = [...root.querySelectorAll<HTMLElement>("[data-z]")];
+    const zLast = zs.map(() => "");
+    let zRaf = 0;
+    const depth = () => {
+      zRaf = 0;
+      const h = window.innerHeight;
+      const rects = zs.map((el) => el.getBoundingClientRect());
+      zs.forEach((el, i) => {
+        const r = rects[i];
+        if (r.bottom < -200 || r.top > h + 200) return;
+        // Where the box's centre is on screen: 1 at the bottom edge, 0 at the top.
+        const c = (r.top + Math.min(r.height, h) / 2) / h;
+        const inn = Math.min(1, Math.max(0, (c - 0.72) / 0.36)); // entering from below
+        const out = Math.min(1, Math.max(0, (0.24 - c) / 0.36)); // leaving at the top
+        const ei = inn * inn;
+        const eo = out * out;
+        const z = Math.round(-320 * ei + 140 * eo);
+        const o = Math.round((1 - 0.85 * ei - 0.8 * eo) * 100) / 100;
+        const v = z || o < 1 ? `perspective(1200px) translateZ(${z}px)|${o}` : "";
+        if (v === zLast[i]) return;
+        zLast[i] = v;
+        el.style.transform = v ? `perspective(1200px) translateZ(${z}px)` : "";
+        el.style.opacity = v ? String(o) : "";
+      });
+    };
+    const onZ = () => {
+      if (!zRaf) zRaf = requestAnimationFrame(depth);
+    };
+    window.addEventListener("scroll", onZ, { passive: true });
+    window.addEventListener("resize", onZ);
+    depth();
+
     // Sections off screen pause their decorative loops (see .mk-pause).
     const blocks = [...root.querySelectorAll<HTMLElement>("main > section, footer")];
     const pio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("mk-pause", !e.isIntersecting)), {
@@ -82,6 +120,9 @@ export function LandingMotion() {
     });
 
     return () => {
+      cancelAnimationFrame(zRaf);
+      window.removeEventListener("scroll", onZ);
+      window.removeEventListener("resize", onZ);
       kio.disconnect();
       pio.disconnect();
       grids.forEach((g) => {
