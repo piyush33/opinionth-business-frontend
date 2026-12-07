@@ -247,7 +247,22 @@ export function LinkedCardsScreen({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 40" className={className} shapeRendering="crispEdges" aria-hidden>
       {edges.flatMap(([a, b], i) =>
-        line(a, b).map(([x, y], j) => (j % 2 === 0 ? <rect key={`${i}-${j}`} x={x} y={y} width={1} height={1} fill="#5fd3e8" opacity={0.7} /> : null)),
+        // Each link carries a packet of light from card to card.
+        line(a, b).map(([x, y], j) =>
+          j % 2 === 0 ? (
+            <rect
+              key={`${i}-${j}`}
+              x={x}
+              y={y}
+              width={1}
+              height={1}
+              fill="#5fd3e8"
+              opacity={0.7}
+              className="mk-pkt"
+              style={{ ["--mk-d" as string]: `${i * 530 + j * 45}ms` }}
+            />
+          ) : null,
+        ),
       )}
       {nodes.map((n, i) => (
         <g key={i}>

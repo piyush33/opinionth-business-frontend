@@ -10,6 +10,8 @@ import DesignPartnerForm from "./DesignPartnerForm";
 import { HeroSpace, LayersDiagram, DecisionFlow, ModesDiagram } from "./Visuals";
 import { DitherBand, LinkedCardsScreen, LogoBitmap, PixelIcon } from "./Bitmap";
 import PointOfActionDemo from "./PointOfActionDemo";
+import Thread from "./Thread";
+import { CountUp, GrainSteps, LandingMotion } from "./Motion";
 
 const wrap = "mx-auto w-full max-w-6xl px-4 sm:px-6";
 const h2 = "mk-display text-[2.4rem] sm:text-[3.4rem]";
@@ -18,7 +20,7 @@ const lede = "text-[17px] leading-[1.6] tracking-[-0.01em] text-[var(--mk-ink-2)
 function Label({ children, tone = "ink" }: { children: React.ReactNode; tone?: "ink" | "light" }) {
   return (
     <p className={`mk-bit flex items-center gap-2 ${tone === "light" ? "text-[#8fe3f3]" : "text-[var(--mk-indigo)]"}`}>
-      <span aria-hidden className={`inline-block h-2 w-2 ${tone === "light" ? "bg-[#8fe3f3]" : "bg-[var(--mk-indigo)]"}`} />
+      <span aria-hidden data-thread className={`inline-block h-2 w-2 ${tone === "light" ? "bg-[#8fe3f3]" : "bg-[var(--mk-indigo)]"}`} />
       {children}
     </p>
   );
@@ -170,7 +172,9 @@ const STAGES = [
 
 export default function Landing() {
   return (
-    <div className="mk min-h-screen overflow-x-hidden">
+    <div className="mk relative min-h-screen overflow-x-hidden">
+      <Thread />
+      <LandingMotion />
       <MarketingNav />
 
       <main>
@@ -240,7 +244,7 @@ export default function Landing() {
                 </p>
               </div>
             </div>
-            <div className="self-start">
+            <div data-reveal className="self-start">
               <div className="border border-[var(--mk-ink)] bg-[var(--mk-paper)] p-5 sm:p-6">
                 <LayersDiagram />
               </div>
@@ -250,12 +254,14 @@ export default function Landing() {
               </p>
             </div>
           </div>
-          <div className="mt-16 grid border-y border-[var(--mk-ink)] sm:grid-cols-3">
-            {[
-              ["61%", "of managers say most of their decision-making time is used ineffectively.", "1"],
-              ["~1/3", "of business decisions studied were never implemented.", "2"],
-              ["2.8h", "a week the average knowledge worker spends looking for or asking for information.", "3"],
-            ].map(([n, t, fn], i) => (
+          <div data-reveal="stagger" className="mt-16 grid border-y border-[var(--mk-ink)] sm:grid-cols-3">
+            {(
+              [
+                [<CountUp key="n" to={61} suffix="%" />, "of managers say most of their decision-making time is used ineffectively.", "1"],
+                ["~1/3", "of business decisions studied were never implemented.", "2"],
+                [<CountUp key="n" to={2.8} decimals={1} suffix="h" />, "a week the average knowledge worker spends looking for or asking for information.", "3"],
+              ] as const
+            ).map(([n, t, fn], i) => (
               <div key={fn} className={`py-6 sm:px-6 ${i ? "border-t border-[var(--mk-ink)] sm:border-l sm:border-t-0" : "sm:pl-0"}`}>
                 <div className="mk-display text-[3.4rem] tabular-nums">{n}</div>
                 <p className="mt-2 max-w-[18rem] text-[14px] leading-snug tracking-tight text-[var(--mk-ink-2)]">
@@ -272,7 +278,7 @@ export default function Landing() {
         </Section>
 
         {/* 1968 */}
-        <section className="mk-scan relative overflow-hidden bg-[var(--mk-ink)] text-white">
+        <section data-dark className="mk-scan relative overflow-hidden bg-[var(--mk-ink)] text-white">
           <DitherBand color="var(--mk-ink)" flip className="bg-white" />
           <div className={`${wrap} grid items-center gap-12 py-20 sm:py-24 lg:grid-cols-[1fr_1fr]`}>
             <div>
@@ -305,10 +311,10 @@ export default function Landing() {
 
         {/* Pillars */}
         <Section>
-          <div className="grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-4">
+          <div data-reveal="stagger" className="grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-4">
             {PILLARS.map((p) => (
-              <div key={p.title} className="border-b border-r border-[var(--mk-ink)] bg-white p-6">
-                <PixelIcon name={p.icon} color="var(--mk-indigo)" className="h-8 w-8" />
+              <div key={p.title} className="mk-tile group border-b border-r border-[var(--mk-ink)] bg-white p-6">
+                <PixelIcon name={p.icon} color="var(--mk-indigo)" className="mk-hop h-8 w-8" />
                 <h3 className="mt-6 text-[1.3rem] font-bold leading-tight tracking-[-0.035em]">{p.title}</h3>
                 <p className="mt-3 text-[14.5px] leading-relaxed tracking-tight text-[var(--mk-ink-2)]">{p.body}</p>
               </div>
@@ -327,7 +333,7 @@ export default function Landing() {
             </p>
           </div>
           <div className="mt-14 grid gap-12 lg:grid-cols-[1fr_1fr]">
-            <ol className="grid content-start border-t border-[var(--mk-ink)]">
+            <ol data-reveal="stagger" className="grid content-start border-t border-[var(--mk-ink)]">
               {PRIMITIVES.map((p, i) => (
                 <li key={p.k} className="grid grid-cols-[3.5rem_1fr] gap-2 border-b border-[var(--mk-ink)] py-6">
                   <span className="mk-display text-[2.2rem] tabular-nums text-[var(--mk-indigo)]">{i + 1}</span>
@@ -343,7 +349,7 @@ export default function Landing() {
               <DecisionFlow />
             </div>
           </div>
-          <div className="mt-16 grid border border-[var(--mk-ink)] sm:grid-cols-3">
+          <div data-reveal="stagger" className="mt-16 grid border border-[var(--mk-ink)] sm:grid-cols-3">
             {[
               ["Chat", "Now", "presence and pulse"],
               ["Docs", "Know", "policy, spec and record"],
@@ -376,7 +382,7 @@ export default function Landing() {
                 <ModesDiagram />
               </div>
             </div>
-            <div className="grid content-start gap-4">
+            <div data-reveal="stagger" className="grid content-start gap-4">
               {[
                 {
                   k: "Consolidation",
@@ -394,7 +400,7 @@ export default function Landing() {
                   d: "On Explore, Collabrr reads every space and card you can see, across all categories, and proposes new spaces for open threads, cross-team signals and unresolved tensions, each with the opening card to start it.",
                 },
               ].map((f) => (
-                <div key={f.k} className="mk-hard-sm rounded-[5px] bg-white p-5">
+                <div key={f.k} className="mk-hard-sm mk-lift rounded-[5px] bg-white p-5">
                   <div className="mk-pixel flex items-center gap-2 text-[10px] text-[var(--mk-indigo)]">
                     <PixelIcon name="spark" color="var(--mk-indigo)" className="h-3 w-3" />
                     {f.k}
@@ -409,7 +415,7 @@ export default function Landing() {
         </Section>
 
         {/* Thesis: thinking at the point of action */}
-        <section id="point-of-action" className="mk-scan relative scroll-mt-16 overflow-hidden bg-[var(--mk-ink)] text-white">
+        <section id="point-of-action" data-dark className="mk-scan relative scroll-mt-16 overflow-hidden bg-[var(--mk-ink)] text-white">
           <DitherBand color="var(--mk-ink)" flip className="bg-[var(--mk-paper)]" />
           <div className={`${wrap} py-20 sm:py-24`}>
             <div className="max-w-3xl">
@@ -429,14 +435,7 @@ export default function Landing() {
             <div className="mt-16 grid gap-10 border-t border-white/15 pt-12 lg:grid-cols-[1fr_1fr] lg:items-start">
               <div>
                 <p className="mk-pixel text-[10px] text-white/50">Start at the grain, then build outward</p>
-                <ol className="mt-4 flex flex-wrap items-center gap-2 text-[14px] font-semibold tracking-tight">
-                  {["This card", "This space", "Every space", "The world"].map((t, i) => (
-                    <li key={t} className="flex items-center gap-2">
-                      {i > 0 && <ArrowRight aria-hidden className="h-4 w-4 text-white/40" />}
-                      <span className="rounded-[4px] border border-white/30 bg-white/5 px-3 py-1.5">{t}</span>
-                    </li>
-                  ))}
-                </ol>
+                <GrainSteps steps={["This card", "This space", "Every space", "The world"]} />
                 <p className="mt-5 max-w-md text-[15px] leading-relaxed tracking-tight text-white/60">
                   Every answer starts from the card in front of you and widens only when you ask: the space, every space your team
                   can see, then the web.
@@ -466,9 +465,9 @@ export default function Landing() {
               continuity in today&apos;s tools.
             </p>
           </div>
-          <div className="mt-12 grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-3">
+          <div data-reveal="stagger" className="mt-12 grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-3">
             {USE_CASES.map((u, i) => (
-              <div key={u.t} className="flex flex-col border-b border-r border-[var(--mk-ink)] p-6">
+              <div key={u.t} className="mk-tile flex flex-col border-b border-r border-[var(--mk-ink)] p-6">
                 <div className="flex items-start justify-between gap-3">
                   <span className="mk-pixel text-[10px] tabular-nums text-[var(--mk-ink-2)]">{String(i + 1).padStart(2, "0")}</span>
                   {u.tag && (
@@ -507,7 +506,7 @@ export default function Landing() {
               final spec and the tickets from the decision card, so the reasoning stays one click away.
             </p>
           </div>
-          <div className="mt-12 overflow-x-auto border border-[var(--mk-ink)] bg-white">
+          <div data-reveal className="mt-12 overflow-x-auto border border-[var(--mk-ink)] bg-white">
             <table className="w-full min-w-[760px] border-collapse text-left text-[14.5px] tracking-tight">
               <thead>
                 <tr className="border-b border-[var(--mk-ink)]">
@@ -520,7 +519,7 @@ export default function Landing() {
               </thead>
               <tbody>
                 {COMPARE.map((r) => (
-                  <tr key={r.tool} className="border-b border-[var(--mk-rule)] align-top">
+                  <tr key={r.tool} className="border-b border-[var(--mk-rule)] align-top transition-colors hover:bg-[var(--mk-paper)]">
                     <td className="px-5 py-4 font-bold">{r.tool}</td>
                     <td className="px-5 py-4 text-[var(--mk-ink-2)]">{r.object}</td>
                     <td className="px-5 py-4 text-[var(--mk-ink-2)]">{r.good}</td>
@@ -555,7 +554,7 @@ export default function Landing() {
                 </p>
               </div>
             </div>
-            <div className="self-start overflow-x-auto border border-[var(--mk-ink)]">
+            <div data-reveal className="self-start overflow-x-auto border border-[var(--mk-ink)]">
               <table className="w-full min-w-[520px] border-collapse text-left text-[14.5px] tracking-tight">
                 <thead>
                   <tr className="border-b border-[var(--mk-ink)] bg-[var(--mk-paper)]">
@@ -648,7 +647,7 @@ export default function Landing() {
               All essays on Medium <ArrowUpRight className="h-4 w-4" />
             </a>
           </div>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div data-reveal="stagger" className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {ESSAYS.map((e) => (
               <a
                 key={e.href}
@@ -676,7 +675,7 @@ export default function Landing() {
               <Label>Questions</Label>
               <h2 className={`${h2} mt-4`}>What teams ask first.</h2>
             </div>
-            <div className="border-t border-[var(--mk-ink)]">
+            <div data-reveal="stagger" className="border-t border-[var(--mk-ink)]">
               {FAQ.map((f) => (
                 <details key={f.q} className="group border-b border-[var(--mk-ink)] py-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-semibold tracking-[-0.02em]">
@@ -691,11 +690,14 @@ export default function Landing() {
         </Section>
 
         {/* Closing */}
-        <section className="mk-scan relative overflow-hidden bg-[var(--mk-ink)] text-white">
+        <section data-dark className="mk-scan relative overflow-hidden bg-[var(--mk-ink)] text-white">
           <DitherBand color="var(--mk-ink)" flip className="bg-[var(--mk-paper)]" />
           <div className={`${wrap} grid items-center gap-12 py-20 sm:py-24 lg:grid-cols-[1.3fr_0.7fr]`}>
             <div>
-              <p className="mk-bit text-[#8fe3f3]">&gt; thread.replies = 63</p>
+              <p className="mk-bit flex items-center gap-2 text-[#8fe3f3]">
+                <span aria-hidden data-thread className="inline-block h-2 w-2 bg-[#8fe3f3]" />
+                &gt; thread.replies = <CountUp to={63} ms={1800} />
+              </p>
               <h2 className="mk-display mt-5 text-[2.4rem] sm:text-[3.6rem]">
                 Don&apos;t ask who can jump on a call. Ask where this thinking should live
                 <span className="mk-cursor" aria-hidden />
@@ -720,7 +722,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="bg-[var(--mk-ink)] text-white">
+      <footer data-dark className="bg-[var(--mk-ink)] text-white">
         <div className={`${wrap} grid gap-10 border-t border-white/15 py-12 sm:grid-cols-[1.3fr_1fr]`}>
           <div>
             <Logo size={24} inverted />

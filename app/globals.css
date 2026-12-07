@@ -321,6 +321,110 @@ body {
 @keyframes mkFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @keyframes mkDot { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 
+/* ───────────── Marketing motion: the page comes alive ─────────────
+   The thread (Thread.tsx) runs down the margin and lights each section's
+   label square; illustrations play their story; the dot grid answers the
+   pointer. Everything here is decoration over a page that reads fine still. */
+.mk .mk-grid { position: relative; isolation: isolate; }
+.mk .mk-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(var(--mk-indigo) 1.3px, transparent 1.3px);
+  background-size: 16px 16px;
+  -webkit-mask-image: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), #000 0%, transparent 72%);
+  mask-image: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), #000 0%, transparent 72%);
+  opacity: var(--mo, 0);
+  transition: opacity 0.45s ease;
+}
+.mk-thread .mk-thread-dot { fill: var(--mk-indigo); }
+.mk-thread .mk-thread-halo { fill: none; stroke: var(--mk-indigo); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; }
+.mk-thread [data-dark="1"] .mk-thread-dot { fill: #8fe3f3; }
+.mk-thread [data-dark="1"] .mk-thread-halo { stroke: #8fe3f3; }
+.mk-thread [data-k="tip"] { transition: opacity 0.3s ease; }
+.mk-thread [data-k="spurs"] path { transition: stroke-dashoffset 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.mk-thread [data-k="spurs"] circle { transition: opacity 0.3s ease; }
+
+.mk .mk-mini { transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.25s ease; }
+.mk .mk-hot { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--mk-indigo) !important; }
+.mk .mk-arc path { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-width 0.2s ease; }
+.mk .mk-arc.is-hot path { stroke-width: 2.4; }
+.mk .mk-tile { transition: box-shadow 0.25s ease, background-color 0.25s ease; }
+.mk .mk-tile:hover { box-shadow: inset 0 3px 0 var(--mk-indigo); background-color: #fbfbff; }
+.mk .mk-caret {
+  display: inline-block;
+  width: 0.45em;
+  height: 0.95em;
+  margin-left: 1px;
+  vertical-align: -0.12em;
+  background: var(--mk-cyan-deep);
+}
+.mk .mk-run > i { top: -2.5px; left: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk .mk-thread-halo { animation: mkHalo 1.8s ease-out infinite; }
+
+  /* Stations wait hollow until the thread reaches them. */
+  .mk.mk-anim [data-thread] { transition: background-color 0.3s ease, box-shadow 0.3s ease; }
+  .mk.mk-anim [data-thread]:not([data-lit]) { background-color: transparent !important; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .mk.mk-anim [data-thread][data-lit] { animation: mkLit 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+  /* Reveal on scroll. fill-mode backwards, so hover effects still work after. */
+  .mk.mk-anim .mk-wait[data-reveal]:not([data-reveal="stagger"]),
+  .mk.mk-anim .mk-wait[data-reveal="stagger"] > * { opacity: 0; }
+  .mk.mk-anim .mk-in[data-reveal]:not([data-reveal="stagger"]),
+  .mk.mk-anim .mk-in[data-reveal="stagger"] > * { animation: mkRise 0.85s cubic-bezier(0.22, 1.25, 0.36, 1) var(--mk-d, 0ms) backwards; }
+
+  .mk .mk-pop { animation: mkPop 0.75s cubic-bezier(0.3, 1.5, 0.5, 1) var(--mk-d, 0ms) backwards; }
+  .mk .mk-arc path { stroke-dashoffset: 1; transition: stroke-dashoffset 0.9s cubic-bezier(0.6, 0, 0.2, 1) var(--mk-d, 0ms), stroke-width 0.2s ease; }
+  .mk .mk-arc circle { opacity: 0; transition: opacity 0.3s ease var(--mk-d, 0ms); }
+  .mk .mk-arc.is-on path { stroke-dashoffset: 0; }
+  .mk .mk-arc.is-on circle { opacity: 1; }
+  .mk .mk-live { animation: mkLive 1.6s ease-in-out infinite; }
+  .mk .mk-ping { animation: mkPing 1.1s ease-out both; }
+  .mk .mk-fade { animation: mkFade 0.45s ease both; }
+  .mk .mk-tick { animation: mkTick 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  .mk .mk-caret { animation: mk-blink 0.8s steps(1) infinite; }
+  .mk .mk-sheen {
+    background-image: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.85) 50%, transparent 62%);
+    background-size: 260% 100%;
+    background-repeat: no-repeat;
+    animation: mkSheen 5s ease-in-out 2s infinite;
+  }
+  .mk .mk-twinkle { animation: mkTwinkle 3.2s steps(1) infinite; }
+  .mk .mk-run > i { animation: mkRunH 1.9s cubic-bezier(0.6, 0, 0.4, 1) var(--mk-d, 0ms) infinite alternate; }
+  .mk .mk-squeeze { animation: mkSqueeze 3.6s cubic-bezier(0.3, 1.4, 0.5, 1) infinite; }
+  .mk .mk-glow { animation: mkGlow 2.8s ease-in-out infinite; }
+  .mk .mk-flash { animation: mkFlash 0.9s ease-out; }
+  .mk .mk-stamp { animation: mkStamp 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  .mk .mk-rise { animation: mkBob 3.4s ease-in-out infinite; }
+  .mk .mk-tile:hover .mk-rise { animation-duration: 1.2s; }
+  .mk .mk-lane[data-on] > i { animation: mkLane 0.6s cubic-bezier(0.6, 0, 0.3, 1) both; }
+  .mk .mk-pkt { animation: mkPkt 3.2s linear var(--mk-d, 0ms) infinite; }
+  .mk .mk-hop { transition: transform 0.2s steps(2); }
+  .mk .group:hover .mk-hop { transform: translateY(-3px); }
+}
+@keyframes mkHalo { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes mkLit { 0% { transform: scale(1); } 45% { transform: scale(1.9); box-shadow: 0 0 0 4px rgba(79, 80, 239, 0.22); } 100% { transform: scale(1); } }
+@keyframes mkRise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes mkPop { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes mkLive { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes mkPing { 0% { transform: scale(0.9); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes mkFade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes mkTick { 0% { transform: translateY(-5px); color: var(--mk-indigo); } 60% { color: var(--mk-indigo); } 100% { transform: none; } }
+@keyframes mkSheen { 0% { background-position: 130% 0; } 35%, 100% { background-position: -30% 0; } }
+@keyframes mkTwinkle { 0%, 86%, 100% { opacity: 1; } 90% { opacity: 0.25; } 94% { opacity: 1; } 97% { opacity: 0.5; } }
+@keyframes mkRunH { from { left: 0; } to { left: calc(100% - 6px); } }
+@keyframes mkSqueeze { 0%, 55%, 100% { transform: none; } 68% { transform: scale(0.93, 1.07); } 80% { transform: scale(1.02, 0.98); } }
+@keyframes mkGlow { 0%, 100% { box-shadow: 2px 2px 0 var(--mk-ink), 0 0 0 0 rgba(79, 80, 239, 0); } 50% { box-shadow: 2px 2px 0 var(--mk-ink), 0 0 0 7px rgba(79, 80, 239, 0.14); } }
+@keyframes mkFlash { 0% { box-shadow: 0 0 0 0 rgba(184, 92, 10, 0.45); } 100% { box-shadow: 0 0 0 10px rgba(184, 92, 10, 0); } }
+@keyframes mkStamp { from { opacity: 0; transform: scale(1.8) rotate(-14deg); } to { opacity: 1; transform: rotate(-5deg); } }
+@keyframes mkBob { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
+@keyframes mkLane { 0% { left: 0; opacity: 1; } 90% { opacity: 1; } 100% { left: calc(100% - 6px); opacity: 0; } }
+@keyframes mkPkt { 0% { opacity: 0.2; } 6% { opacity: 1; } 18%, 100% { opacity: 0.2; } }
+
 /* Card body text (components/CardBody.tsx): the details page's layout, compact. */
 .card-md > * + * { margin-top: 0.55em; }
 .card-md h2, .card-md h3, .card-md h4 { font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; color: var(--mk-ink); }
