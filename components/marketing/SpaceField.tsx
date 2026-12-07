@@ -11,9 +11,10 @@
 // section is on screen, and with reduced motion a single still frame is drawn.
 import { useEffect, useRef } from "react";
 
-type Theme = "light" | "dark";
+type Theme = "light" | "paper" | "dark";
 const THEMES = {
   light: { fog: 0xf3f4f7, card: 0xffffff, edge: 0x0d0e18, shadow: 0x0d0e18, title: 0x4f50ef, text: 0xc5c8d4, link: 0x4f50ef, flash: 0x4f50ef, thread: 0x4f50ef },
+  paper: { fog: 0xffffff, card: 0xffffff, edge: 0x0d0e18, shadow: 0x0d0e18, title: 0x4f50ef, text: 0xc5c8d4, link: 0x4f50ef, flash: 0x4f50ef, thread: 0x4f50ef },
   dark: { fog: 0x0d0e18, card: 0x141631, edge: 0x5fd3e8, shadow: 0x0d0e18, title: 0x8f90ff, text: 0x2b3050, link: 0x5fd3e8, flash: 0xf4fbfd, thread: 0x8fe3f3 },
 } as const;
 
@@ -55,7 +56,7 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
       renderer.domElement.style.display = "block";
 
       const scene = new THREE.Scene();
-      scene.fog = new THREE.Fog(C.fog, theme === "light" ? 7 : 9, theme === "light" ? 32 : 40);
+      scene.fog = new THREE.Fog(C.fog, theme === "dark" ? 9 : 7, theme === "dark" ? 40 : 32);
       const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 100);
       camera.position.set(0, 0, 8);
 
@@ -82,7 +83,7 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
         const g = new THREE.Group();
         const shadow = new THREE.Mesh(plane, shadowMat);
         shadow.position.set(0.07, -0.07, -0.01);
-        if (theme === "light") g.add(shadow);
+        if (theme !== "dark") g.add(shadow);
         g.add(new THREE.Mesh(plane, cardMat));
         const edge = keep(new THREE.LineBasicMaterial({ color: C.edge }));
         const outline = new THREE.LineSegments(edges, edge);
@@ -121,7 +122,7 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
       // Links: each card to its nearest neighbours, as gentle curves.
       type Link = { a: number; b: number; curve: import("three").QuadraticBezierCurve3 };
       const links: Link[] = [];
-      const linkMat = keep(new THREE.LineBasicMaterial({ color: C.link, transparent: true, opacity: theme === "light" ? 0.38 : 0.45 }));
+      const linkMat = keep(new THREE.LineBasicMaterial({ color: C.link, transparent: true, opacity: theme === "dark" ? 0.45 : 0.38 }));
       const seen = new Set<string>();
       cards.forEach((c, i) => {
         const near = cards
