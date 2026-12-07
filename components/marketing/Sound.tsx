@@ -287,7 +287,7 @@ export function SoundToggle() {
   // Bars follow the analyser while playing; otherwise CSS idles them.
   useEffect(() => {
     if (!live) {
-      bars.current.forEach((b) => b && (b.style.height = ""));
+      bars.current.forEach((b) => b && (b.style.transform = ""));
       return;
     }
     const lv = new Float32Array(5);
@@ -296,8 +296,9 @@ export function SoundToggle() {
       sound.levels(lv);
       bars.current.forEach((b, i) => {
         if (!b) return;
-        const h = 3 + Math.round((lv[i] * 15) / 2) * 2; // pixel steps
-        b.style.height = `${h}px`;
+        const h = 3 + Math.round((lv[i] * 13) / 2) * 2; // pixel steps, 3–16px
+        // Scaled, not resized: no layout, so the music never costs a scroll frame.
+        b.style.transform = `scaleY(${(h / 16).toFixed(3)})`;
       });
       raf = requestAnimationFrame(tick);
     };

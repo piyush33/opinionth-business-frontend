@@ -168,7 +168,7 @@ const ESSAYS = [
 
 export default function Landing() {
   return (
-    <div className="mk relative min-h-screen overflow-x-hidden">
+    <div className="mk relative min-h-screen overflow-x-clip">
       <Thread />
       <LandingMotion />
       <SoundToggle />
