@@ -233,13 +233,14 @@ export function HeroSpace() {
           if (side === "l") {
             const sx = a.x - 3;
             const ex = b.x - 3;
-            const bx = Math.min(sx, ex) - 13;
-            return { d: `M${sx},${sy} C${bx},${sy} ${bx},${ey} ${ex},${ey}`, sx, sy };
+            const bx = Math.min(sx, ex) - 10;
+            // An elbow, like the boxes: out, up, straight in.
+            return { d: `M${sx},${sy} H${bx} V${ey} H${ex}`, sx, sy };
           }
           const sx = a.x + a.w + 3;
           const ex = b.x + b.w + 4;
-          const bx = Math.max(sx, ex) + 13;
-          return { d: `M${sx},${sy} C${bx},${sy} ${bx},${ey} ${ex},${ey}`, sx, sy };
+          const bx = Math.max(sx, ex) + 10;
+          return { d: `M${sx},${sy} H${bx} V${ey} H${ex}`, sx, sy };
         }),
       );
     measure();
@@ -593,18 +594,18 @@ export function HeroSpace() {
               {arcs.map((a, i) =>
                 a && prog[i] > 0 ? (
                   <g key={i} className={isHot(i) ? "mk-arc-hot" : ""}>
-                    <path d={a.d} pathLength={1} fill="none" stroke="var(--mk-indigo)" strokeOpacity="0.16" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${prog[i]} 1`} />
+                    <path d={a.d} pathLength={1} fill="none" stroke="var(--mk-indigo)" strokeOpacity="0.16" strokeWidth="7" strokeLinecap="butt" strokeLinejoin="miter" strokeDasharray={`${prog[i]} 1`} />
                     <path
                       d={a.d}
                       pathLength={1}
                       fill="none"
                       stroke="var(--mk-indigo)"
                       strokeWidth="2"
-                      strokeLinecap="round"
+                      strokeLinecap="butt" strokeLinejoin="miter"
                       strokeDasharray={`${prog[i]} 1`}
                       markerEnd={prog[i] >= 1 ? "url(#mk-arrow)" : undefined}
                     />
-                    <circle cx={a.sx} cy={a.sy} r="3" fill="var(--mk-indigo)" />
+                    <rect x={a.sx - 3} y={a.sy - 3} width="6" height="6" fill="var(--mk-indigo)" />
                   </g>
                 ) : null,
               )}
@@ -614,7 +615,7 @@ export function HeroSpace() {
                 <span
                   key={i}
                   aria-hidden
-                  className="mk-rider pointer-events-none absolute left-0 top-0 z-30 h-[11px] w-[11px] rounded-full border-2 border-white bg-[var(--mk-indigo)]"
+                  className="mk-rider pointer-events-none absolute left-0 top-0 z-30 h-[10px] w-[10px] border-2 border-white bg-[var(--mk-indigo)]"
                   style={{ offsetPath: `path('${a.d}')`, offsetDistance: `${prog[i] * 100}%` } as React.CSSProperties}
                 />
               ) : null,
