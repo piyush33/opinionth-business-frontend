@@ -11,10 +11,9 @@
 // section is on screen, and with reduced motion a single still frame is drawn.
 import { useEffect, useRef } from "react";
 
-type Theme = "light" | "paper" | "dark";
+type Theme = "light" | "dark";
 const THEMES = {
   light: { fog: 0xf3f4f7, card: 0xffffff, edge: 0x0d0e18, shadow: 0x0d0e18, title: 0x4f50ef, text: 0xc5c8d4, link: 0x4f50ef, flash: 0x4f50ef, thread: 0x4f50ef },
-  paper: { fog: 0xffffff, card: 0xffffff, edge: 0x0d0e18, shadow: 0x0d0e18, title: 0x4f50ef, text: 0xc5c8d4, link: 0x4f50ef, flash: 0x4f50ef, thread: 0x4f50ef },
   dark: { fog: 0x0d0e18, card: 0x141631, edge: 0x5fd3e8, shadow: 0x0d0e18, title: 0x8f90ff, text: 0x2b3050, link: 0x5fd3e8, flash: 0xf4fbfd, thread: 0x8fe3f3 },
 } as const;
 
