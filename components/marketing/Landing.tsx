@@ -29,10 +29,9 @@ function Label({ children, tone = "ink" }: { children: React.ReactNode; tone?: "
   );
 }
 
-function Section({ id, children, className = "", backdrop }: { id?: string; children: React.ReactNode; className?: string; backdrop?: React.ReactNode }) {
+function Section({ id, children, className = "" }: { id?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section id={id} className={`scroll-mt-16 py-20 sm:py-28 ${backdrop ? "relative isolate overflow-hidden" : ""} ${className}`}>
-      {backdrop}
+    <section id={id} className={`scroll-mt-16 py-20 sm:py-28 ${className}`}>
       <div className={wrap}>{children}</div>
     </section>
   );
@@ -219,11 +218,7 @@ export default function Landing() {
         </section>
 
         {/* Problem */}
-        <Section
-          id="problem"
-          className="bg-white"
-          backdrop={<SpaceField theme="paper" className="pointer-events-none absolute inset-0 -z-[1] hidden sm:block" />}
-        >
+        <Section id="problem" className="bg-white">
           <div className="grid gap-14 lg:grid-cols-[1fr_1.05fr]">
             <div>
               <Label>The gap</Label>
