@@ -10,6 +10,7 @@ import DesignPartnerForm from "./DesignPartnerForm";
 import { HeroSpace, LayersDiagram, DecisionFlow } from "./Visuals";
 import { DitherBand, LinkedCardsScreen, PixelIcon } from "./Bitmap";
 import Mascot from "./Mascot";
+import SpaceField from "./SpaceField";
 import { SoundToggle } from "./Sound";
 import PointOfActionDemo from "./PointOfActionDemo";
 import Thread from "./Thread";
@@ -176,6 +177,7 @@ export default function Landing() {
       <main>
         {/* Hero */}
         <section className="mk-grid relative border-b border-[var(--mk-ink)] pb-16 pt-8 sm:pb-24 sm:pt-14">
+          <SpaceField className="pointer-events-none absolute inset-0 -z-[1] hidden sm:block" />
           <div className={`${wrap} grid items-center gap-14 lg:grid-cols-[1.05fr_1fr]`}>
             <div>
               <Label>A reasoning layer for distributed teams</Label>
@@ -601,7 +603,8 @@ export default function Landing() {
         </Section>
 
         {/* Closing */}
-        <section data-dark className="mk-scan relative overflow-hidden bg-[var(--mk-ink)] text-white">
+        <section data-dark className="mk-scan relative isolate overflow-hidden bg-[var(--mk-ink)] text-white">
+          <SpaceField theme="dark" seed={19} count={40} className="pointer-events-none absolute inset-0 -z-[1]" />
           <DitherBand color="var(--mk-ink)" flip className="bg-[var(--mk-paper)]" />
           <div className={`${wrap} grid items-center gap-12 py-20 sm:py-24 lg:grid-cols-[1.3fr_0.7fr]`}>
             <div>

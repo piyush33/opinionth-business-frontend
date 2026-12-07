@@ -417,6 +417,22 @@ body {
 @keyframes mkLane { 0% { left: 0; opacity: 1; } 90% { opacity: 1; } 100% { left: calc(100% - 6px); opacity: 0; } }
 @keyframes mkPkt { 0% { opacity: 0.2; } 6% { opacity: 1; } 18%, 100% { opacity: 0.2; } }
 
+.mk .mk-field {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 82%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 82%, transparent);
+}
+.mk .mk-field canvas { opacity: 0; transition: opacity 1.4s ease; }
+.mk .mk-field.is-ready canvas { opacity: 1; }
+.mk .mk-sbar { height: 3px; transition: height 0.07s linear, background-color 0.3s ease, opacity 0.3s ease; }
+.mk .mk-speaker[data-state="off"] .mk-sbar { background: var(--mk-ink-2); opacity: 0.35; }
+@media (prefers-reduced-motion: no-preference) {
+  .mk .mk-speaker[data-state="wait"] { animation: mkCall 2.2s ease-out infinite; }
+  .mk .mk-speaker[data-state="wait"] .mk-sbar { animation: mkEq 0.8s ease-in-out calc(var(--i) * -0.19s) infinite alternate; opacity: 0.7; }
+  .mk .mk-squish { animation: mkSquish 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+}
+@keyframes mkCall { 0% { box-shadow: 3px 3px 0 var(--mk-ink), 0 0 0 0 rgba(79, 80, 239, 0.5); } 70%, 100% { box-shadow: 3px 3px 0 var(--mk-ink), 0 0 0 12px rgba(79, 80, 239, 0); } }
+@keyframes mkSquish { 0% { transform: scale(0.8); } 100% { transform: none; } }
 /* ── Delight layer: 3D, the hero's story, the mascot, kinetic words, sound ── */
 .mk .mk-stage {
   transform: perspective(1300px) rotateX(calc(var(--ry, 0) * -7deg)) rotateY(calc(var(--rx, 0) * 9deg));
@@ -438,7 +454,6 @@ body {
 .mk .mk-eyes { transform-box: fill-box; transform-origin: center; transition: transform 0.08s steps(1); }
 .mk .mk-mascot:focus-visible { outline-offset: 6px; }
 .mk .mk-mouse { transform: translate(13px, 9px); transform-box: fill-box; transform-origin: 0 0; }
-.mk .mk-eq i { height: 3px; transition: height 0.2s ease; }
 .mk .mk-lost {
   background-image: linear-gradient(var(--mk-amber), var(--mk-amber));
   background-repeat: no-repeat;
@@ -469,7 +484,6 @@ body {
   .mk .mk-typing i:nth-child(3) { animation-delay: 0.3s; }
   .mk .mk-hop-once { animation: mkHop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
   .mk .mk-say { animation: mkSay 1.9s ease both; }
-  .mk .mk-eq.is-on i { animation: mkEq 0.9s ease-in-out calc(var(--i) * -0.23s) infinite alternate; }
   .mk .mk-bubble { opacity: 0; animation: mkBubble 2.6s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--i) * 140ms) both; }
   .mk .mk-nf { animation: mkNodeFlash 10s linear var(--mk-d, 0s) infinite; }
   .mk .mk-mouse { animation: mkMouse 10s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
