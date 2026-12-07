@@ -30,6 +30,10 @@ export default function Thread() {
     const clip = q<SVGClipPathElement>("clipPath");
     const spurs = q<SVGGElement>("[data-k=spurs]");
     const tip = q<SVGGElement>("[data-k=tip]");
+    const burstG = q<SVGGElement>("[data-k=burst]");
+    let maxLit = -1;
+    let ready = false;
+    let burst = false;
 
     let pts: Pt[] = [];
     let cum: number[] = [];
@@ -78,7 +82,6 @@ export default function Thread() {
       for (let i = 0; i < stations.length - 1; i++) {
         const a = stations[i];
         const b = stations[i + 1];
-        a.len = -1; // filled below
         const run = b.y - a.y;
         const n = Math.max(2, Math.ceil(run / SAMPLE));
         const room = Math.min(a.g, b.g) - 4;
@@ -188,8 +191,10 @@ export default function Thread() {
       if (!pts.length) return;
       for (const p of [solid, cyan]) p.style.strokeDashoffset = String(total - drawn);
       const spurEls = spurs.children;
+      let litN = -1;
       stations.forEach((s, i) => {
         const lit = drawn >= s.len - 1;
+        if (lit) litN = i;
         if (lit) s.el.setAttribute("data-lit", "");
         else s.el.removeAttribute("data-lit");
         if (i > 0 && i < stations.length - 1) {
@@ -199,9 +204,27 @@ export default function Thread() {
           if (dot) dot.setAttribute("opacity", lit ? "1" : "0");
         }
       });
+      // Tell the page (the soundtrack listens) when a new section is reached.
+      if (litN > maxLit) {
+        if (ready) for (let i = maxLit + 1; i <= litN; i++) window.dispatchEvent(new CustomEvent("mk:station", { detail: { i } }));
+        maxLit = litN;
+      }
       if (reduce) {
         tip.style.display = "none";
         return;
+      }
+      if (ready && !burst && drawn >= total - 1) {
+        burst = true;
+        const z = stations[stations.length - 1];
+        const cols = ["var(--mk-indigo)", "#8fe3f3", "#f4fbfd", "var(--mk-indigo-bright)"];
+        burstG.innerHTML = Array.from({ length: 22 }, (_, k) => {
+          const a = (k / 22) * Math.PI * 2 + Math.random() * 0.3;
+          const d = 30 + Math.random() * 60;
+          const sz = 3 + Math.round(Math.random() * 3);
+          return `<rect x="${z.x - sz / 2}" y="${z.y - sz / 2}" width="${sz}" height="${sz}" fill="${cols[k % 4]}" class="mk-spark" style="--dx:${(Math.cos(a) * d).toFixed(1)}px;--dy:${(Math.sin(a) * d).toFixed(1)}px;--r:${Math.round(Math.random() * 180)}deg"/>`;
+        }).join("");
+        window.dispatchEvent(new CustomEvent("mk:end"));
+        window.setTimeout(() => (burstG.innerHTML = ""), 1600);
       }
       const [x, y] = pointAt(drawn);
       tip.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
@@ -246,7 +269,10 @@ export default function Thread() {
     document.fonts?.ready.then(relayout);
     layout();
     kick();
+    // Stations already on screen at load don't count as "reached".
+    const readyT = window.setTimeout(() => (ready = true), 1500);
     return () => {
+      window.clearTimeout(readyT);
       ro.disconnect();
       window.removeEventListener("scroll", kick);
       window.removeEventListener("resize", relayout);
@@ -264,6 +290,7 @@ export default function Thread() {
       <path data-k="solid" fill="none" stroke="var(--mk-indigo)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       <path data-k="cyan" fill="none" stroke="#8fe3f3" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" clipPath="url(#mk-thread-dark)" />
       <g data-k="spurs" />
+      <g data-k="burst" />
       <g data-k="tip" style={{ opacity: 0 }}>
         <circle className="mk-thread-halo" r="5" />
         <circle className="mk-thread-dot" r="4.5" />

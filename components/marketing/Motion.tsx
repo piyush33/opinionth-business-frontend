@@ -69,15 +69,133 @@ export function LandingMotion() {
       g.addEventListener("pointermove", move);
       g.addEventListener("pointerleave", leave);
     });
+
+    // 3D tilt toward the pointer (mouse only), lifting the tile off the page.
+    const tilts = [...root.querySelectorAll<HTMLElement>("[data-tilt]")];
+    const tilt = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const el = e.currentTarget as HTMLElement;
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      const m = Number(el.dataset.tilt) || 7;
+      el.style.transform = `perspective(900px) rotateX(${(-y * m).toFixed(2)}deg) rotateY(${(x * m).toFixed(2)}deg) translateZ(14px)`;
+    };
+    const untilt = (e: PointerEvent) => ((e.currentTarget as HTMLElement).style.transform = "");
+    tilts.forEach((el) => {
+      el.addEventListener("pointermove", tilt);
+      el.addEventListener("pointerleave", untilt);
+    });
+
+    // Diagrams swing up out of the page as they scroll in (3D, scroll-linked).
+    const swings = [...root.querySelectorAll<HTMLElement>("[data-swing]")];
+    let raf = 0;
+    const swing = () => {
+      raf = 0;
+      const h = window.innerHeight;
+      for (const el of swings) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -100 || r.top > h + 100) continue;
+        const p = Math.min(1, Math.max(0, (h - r.top) / (h * 0.55)));
+        el.style.setProperty("--sw", (1 - p) ** 2 === 0 ? "0" : ((1 - p) ** 2).toFixed(3));
+      }
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(swing);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    swing();
+
+    // Kinetic words play when they come into view, and again on hover.
+    const kin = [...root.querySelectorAll<HTMLElement>("[data-kinetic]")];
+    const play = (el: Element) => {
+      el.classList.remove("mk-play");
+      void (el as HTMLElement).offsetWidth;
+      el.classList.add("mk-play");
+    };
+    const kio = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && play(e.target)), { threshold: 0.8 });
+    const replay = (e: Event) => {
+      const el = e.currentTarget as HTMLElement;
+      if (!el.getAnimations({ subtree: true }).some((a) => a.playState === "running")) play(el);
+    };
+    kin.forEach((el) => {
+      kio.observe(el);
+      el.addEventListener("pointerenter", replay);
+    });
+
     return () => {
       io.disconnect();
+      kio.disconnect();
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
       grids.forEach((g) => {
         g.removeEventListener("pointermove", move);
         g.removeEventListener("pointerleave", leave);
       });
+      tilts.forEach((el) => {
+        el.removeEventListener("pointermove", tilt);
+        el.removeEventListener("pointerleave", untilt);
+      });
+      kin.forEach((el) => el.removeEventListener("pointerenter", replay));
     };
   }, []);
   return null;
+}
+
+/** A word whose letters act out what it says: `forget` fades away, `stale`
+ *  greys and droops, `squeeze` compresses, `fall` drops. Plays inside a
+ *  `[data-kinetic]` block. Screen readers get the plain word. */
+export function Kinetic({ fx, children }: { fx: "forget" | "stale" | "squeeze" | "fall"; children: string }) {
+  let i = 0;
+  return (
+    <span className={`mk-k mk-k-${fx}`}>
+      <span className="sr-only">{children}</span>
+      <span aria-hidden>
+        {children.split(/(\s+)/).map((w, k) =>
+          /^\s+$/.test(w) ? (
+            w
+          ) : (
+            <span key={k} className="inline-block whitespace-nowrap">
+              {[...w].map((ch) => (
+                <span key={i} className="inline-block" style={{ ["--i" as string]: i++ }}>
+                  {ch}
+                </span>
+              ))}
+            </span>
+          ),
+        )}
+      </span>
+    </span>
+  );
+}
+
+const BUBBLES = ["+1", "wait, which doc?", "seen", "can we hop on a call?", "who decided this??", "+1", "bumping this"];
+
+/** "63 replies": hover it and the thread spills over. */
+export function Replies({ children }: { children: React.ReactNode }) {
+  const [n, setN] = useState(0);
+  return (
+    <span
+      className="relative inline-block cursor-default underline decoration-[var(--mk-indigo)] decoration-dotted decoration-2 underline-offset-4"
+      onPointerEnter={() => !reduced() && setN((k) => k + 1)}
+      onClick={() => !reduced() && setN((k) => k + 1)}
+    >
+      {children}
+      {n > 0 && (
+        <span key={n} aria-hidden className="pointer-events-none absolute bottom-full left-1/2 z-20 h-0 w-0">
+          {BUBBLES.map((b, i) => (
+            <span
+              key={i}
+              className="mk-bubble absolute whitespace-nowrap rounded-[10px] border border-[var(--mk-ink)] bg-white px-2 py-0.5 text-[12px] font-medium tracking-tight text-[var(--mk-ink)] shadow-[2px_2px_0_var(--mk-ink)]"
+              style={{ ["--i" as string]: i, ["--x" as string]: `${((i * 53) % 140) - 70}px` }}
+            >
+              {b}
+            </span>
+          ))}
+        </span>
+      )}
+    </span>
+  );
 }
 
 /** A number that counts up the first time it's seen. */

@@ -7,11 +7,13 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
 import MarketingNav, { Logo } from "./MarketingNav";
 import DesignPartnerForm from "./DesignPartnerForm";
-import { HeroSpace, LayersDiagram, DecisionFlow, ModesDiagram } from "./Visuals";
-import { DitherBand, LinkedCardsScreen, LogoBitmap, PixelIcon } from "./Bitmap";
+import { HeroSpace, LayersDiagram, DecisionFlow } from "./Visuals";
+import { DitherBand, LinkedCardsScreen, PixelIcon } from "./Bitmap";
+import Mascot from "./Mascot";
+import { SoundToggle } from "./Sound";
 import PointOfActionDemo from "./PointOfActionDemo";
 import Thread from "./Thread";
-import { CountUp, GrainSteps, LandingMotion } from "./Motion";
+import { CountUp, GrainSteps, Kinetic, LandingMotion, Replies } from "./Motion";
 
 const wrap = "mx-auto w-full max-w-6xl px-4 sm:px-6";
 const h2 = "mk-display text-[2.4rem] sm:text-[3.4rem]";
@@ -163,18 +165,12 @@ const ESSAYS = [
   },
 ];
 
-const STAGES = [
-  ["Pre-seed", "Uncertainty and exploration", "Idea development"],
-  ["Seed and early growth", "Cross-functional alignment", "Complex product discourse"],
-  ["Scaling", "Dependencies and fragmentation", "Connected reasoning"],
-  ["Enterprise", "Knowledge fragmentation and continuity", "Institutional reasoning"],
-];
-
 export default function Landing() {
   return (
     <div className="mk relative min-h-screen overflow-x-hidden">
       <Thread />
       <LandingMotion />
+      <SoundToggle />
       <MarketingNav />
 
       <main>
@@ -188,7 +184,7 @@ export default function Landing() {
                 <span className="mk-cursor" aria-hidden />
               </h1>
               <p className={`${lede} mt-7 max-w-[34rem]`}>
-                When a thread hits 63 replies and the call would span three time zones, give the thinking a place to live. Questions,
+                When a thread hits <Replies>63 replies</Replies> and the call would span three time zones, give the thinking a place to live. Questions,
                 claims, evidence, risks and decisions become linked cards your team develops asynchronously, so anyone can join hours
                 late and see exactly where the argument stands.
               </p>
@@ -212,10 +208,9 @@ export default function Landing() {
             </div>
             <div className="relative pb-6 pl-0 sm:pl-10">
               {/* The mascot perched on the window's corner, like a sticker */}
-              <LogoBitmap
-                className="absolute -right-5 -top-14 z-10 hidden w-[118px] sm:block"
-                title="Collabrr logo, as a bitmap"
-              />
+              <div className="mk-depth-3 absolute -right-5 -top-14 z-30 hidden w-[118px] sm:block">
+                <Mascot title="Collabrr mascot" />
+              </div>
               <HeroSpace />
             </div>
           </div>
@@ -238,13 +233,14 @@ export default function Landing() {
                   region takes the 6 a.m. call. The reasoning scatters across five tools, and months later nobody can say why the
                   decision was made.
                 </p>
-                <p className="font-semibold tracking-tight text-[var(--mk-ink)]">
-                  Chat is fast but forgets. Docs remember but go stale. Meetings compress reasoning into an hour and lose it when the
-                  hour ends.
+                <p data-kinetic className="cursor-default font-semibold tracking-tight text-[var(--mk-ink)]">
+                  Chat is fast but <Kinetic fx="forget">forgets</Kinetic>. Docs remember but <Kinetic fx="stale">go stale</Kinetic>.
+                  Meetings <Kinetic fx="squeeze">compress reasoning into an hour</Kinetic> and <Kinetic fx="fall">lose it</Kinetic>{" "}
+                  when the hour ends.
                 </p>
               </div>
             </div>
-            <div data-reveal className="self-start">
+            <div data-swing className="self-start">
               <div className="border border-[var(--mk-ink)] bg-[var(--mk-paper)] p-5 sm:p-6">
                 <LayersDiagram />
               </div>
@@ -262,7 +258,7 @@ export default function Landing() {
                 [<CountUp key="n" to={2.8} decimals={1} suffix="h" />, "a week the average knowledge worker spends looking for or asking for information.", "3"],
               ] as const
             ).map(([n, t, fn], i) => (
-              <div key={fn} className={`py-6 sm:px-6 ${i ? "border-t border-[var(--mk-ink)] sm:border-l sm:border-t-0" : "sm:pl-0"}`}>
+              <div key={fn} data-tilt="9" className={`bg-white py-6 sm:px-6 ${i ? "border-t border-[var(--mk-ink)] sm:border-l sm:border-t-0" : "sm:pl-0"}`}>
                 <div className="mk-display text-[3.4rem] tabular-nums">{n}</div>
                 <p className="mt-2 max-w-[18rem] text-[14px] leading-snug tracking-tight text-[var(--mk-ink-2)]">
                   {t}
@@ -298,7 +294,7 @@ export default function Landing() {
                 </p>
               </div>
             </div>
-            <div className="border border-white/20 bg-black/30 p-4 sm:p-6">
+            <div data-swing className="border border-white/20 bg-black/30 p-4 sm:p-6">
               <LinkedCardsScreen className="block w-full" />
               <div className="mk-pixel mt-4 flex items-center justify-between text-[10px] text-white/50">
                 <span>cards · links · phases</span>
@@ -313,7 +309,7 @@ export default function Landing() {
         <Section>
           <div data-reveal="stagger" className="grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-4">
             {PILLARS.map((p) => (
-              <div key={p.title} className="mk-tile group border-b border-r border-[var(--mk-ink)] bg-white p-6">
+              <div key={p.title} data-tilt className="mk-tile group border-b border-r border-[var(--mk-ink)] bg-white p-6">
                 <PixelIcon name={p.icon} color="var(--mk-indigo)" className="mk-hop h-8 w-8" />
                 <h3 className="mt-6 text-[1.3rem] font-bold leading-tight tracking-[-0.035em]">{p.title}</h3>
                 <p className="mt-3 text-[14.5px] leading-relaxed tracking-tight text-[var(--mk-ink-2)]">{p.body}</p>
@@ -345,7 +341,7 @@ export default function Landing() {
                 </li>
               ))}
             </ol>
-            <div>
+            <div data-swing>
               <DecisionFlow />
             </div>
           </div>
@@ -357,6 +353,7 @@ export default function Landing() {
             ].map(([tool, w, d], i) => (
               <div
                 key={tool}
+                data-tilt="10"
                 className={`p-6 ${i ? "border-t border-[var(--mk-ink)] sm:border-l sm:border-t-0" : ""} ${tool === "Collabrr" ? "bg-[var(--mk-indigo)] text-white" : ""}`}
               >
                 <div className={`mk-pixel text-[10px] ${tool === "Collabrr" ? "text-white/80" : "text-[var(--mk-ink-2)]"}`}>{tool}</div>
@@ -364,53 +361,6 @@ export default function Landing() {
                 <div className={`mt-1 text-[14px] tracking-tight ${tool === "Collabrr" ? "text-white/85" : "text-[var(--mk-ink-2)]"}`}>{d}</div>
               </div>
             ))}
-          </div>
-        </Section>
-
-        {/* AI */}
-        <Section id="ai" className="border-t border-[var(--mk-ink)]">
-          <div className="grid gap-14 lg:grid-cols-[1fr_1fr]">
-            <div>
-              <Label>AI, with humans at both ends</Label>
-              <h2 className={`${h2} mt-4`}>AI that helps people reach people.</h2>
-              <p className={`${lede} mt-6`}>
-                In Collabrr, AI doesn&apos;t talk to itself. It reads the whole discussion so people can say what matters. Sometimes
-                your team&apos;s cards are the base and the AI enriches them; sometimes the AI lays down a draft and your team enriches
-                it. A person posts every card, under their own name.
-              </p>
-              <div className="mt-9">
-                <ModesDiagram />
-              </div>
-            </div>
-            <div data-reveal="stagger" className="grid content-start gap-4">
-              {[
-                {
-                  k: "Consolidation",
-                  t: "A topic nobody had to choose",
-                  d: "Once a space has enough cards, Collabrr names what it has become and summarises where each phase stands. Every point links to the cards behind it, so the summary is a way in, never a substitute.",
-                },
-                {
-                  k: "Expansion",
-                  t: "The next card worth writing",
-                  d: "Linger on a card and Collabrr suggests what that phase is missing: an unanswered question, a risk without a mitigation, a claim without evidence. It is drafted in the voice the phase calls for, and you edit it before posting.",
-                },
-                {
-                  k: "Initiation",
-                  t: "The space nobody has opened yet",
-                  d: "On Explore, Collabrr reads every space and card you can see, across all categories, and proposes new spaces for open threads, cross-team signals and unresolved tensions, each with the opening card to start it.",
-                },
-              ].map((f) => (
-                <div key={f.k} className="mk-hard-sm mk-lift rounded-[5px] bg-white p-5">
-                  <div className="mk-pixel flex items-center gap-2 text-[10px] text-[var(--mk-indigo)]">
-                    <PixelIcon name="spark" color="var(--mk-indigo)" className="h-3 w-3" />
-                    {f.k}
-                  </div>
-                  <h3 className="mt-2 text-[1.25rem] font-bold leading-tight tracking-[-0.035em]">{f.t}</h3>
-                  <p className="mt-2 text-[14.5px] leading-relaxed tracking-tight text-[var(--mk-ink-2)]">{f.d}</p>
-                </div>
-              ))}
-              <p className="text-[13px] tracking-tight text-[var(--mk-ink-2)]">Built only from the cards the person viewing it is allowed to see.</p>
-            </div>
           </div>
         </Section>
 
@@ -428,7 +378,7 @@ export default function Landing() {
               </p>
             </div>
 
-            <div className="mt-12">
+            <div data-swing className="mt-12">
               <PointOfActionDemo />
             </div>
 
@@ -467,7 +417,7 @@ export default function Landing() {
           </div>
           <div data-reveal="stagger" className="mt-12 grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-3">
             {USE_CASES.map((u, i) => (
-              <div key={u.t} className="mk-tile flex flex-col border-b border-r border-[var(--mk-ink)] p-6">
+              <div key={u.t} data-tilt className="mk-tile group flex flex-col border-b border-r border-[var(--mk-ink)] p-6">
                 <div className="flex items-start justify-between gap-3">
                   <span className="mk-pixel text-[10px] tabular-nums text-[var(--mk-ink-2)]">{String(i + 1).padStart(2, "0")}</span>
                   {u.tag && (
@@ -506,7 +456,7 @@ export default function Landing() {
               final spec and the tickets from the decision card, so the reasoning stays one click away.
             </p>
           </div>
-          <div data-reveal className="mt-12 overflow-x-auto border border-[var(--mk-ink)] bg-white">
+          <div data-swing className="mt-12 overflow-x-auto border border-[var(--mk-ink)] bg-white">
             <table className="w-full min-w-[760px] border-collapse text-left text-[14.5px] tracking-tight">
               <thead>
                 <tr className="border-b border-[var(--mk-ink)]">
@@ -519,14 +469,16 @@ export default function Landing() {
               </thead>
               <tbody>
                 {COMPARE.map((r) => (
-                  <tr key={r.tool} className="border-b border-[var(--mk-rule)] align-top transition-colors hover:bg-[var(--mk-paper)]">
+                  <tr key={r.tool} className="mk-row border-b border-[var(--mk-rule)] align-top transition-colors hover:bg-[var(--mk-paper)]">
                     <td className="px-5 py-4 font-bold">{r.tool}</td>
                     <td className="px-5 py-4 text-[var(--mk-ink-2)]">{r.object}</td>
                     <td className="px-5 py-4 text-[var(--mk-ink-2)]">{r.good}</td>
-                    <td className="px-5 py-4 text-[var(--mk-ink-2)]">{r.loses}</td>
+                    <td className="px-5 py-4 text-[var(--mk-ink-2)]">
+                      <span className="mk-lost">{r.loses}</span>
+                    </td>
                   </tr>
                 ))}
-                <tr className="bg-[var(--mk-indigo)] align-top text-white">
+                <tr className="mk-row-us bg-[var(--mk-indigo)] align-top text-white">
                   <td className="px-5 py-4 font-bold">Collabrr</td>
                   <td className="px-5 py-4 font-medium">The line of reasoning</td>
                   <td className="px-5 py-4 font-medium">Long, multi-branch, cross-team discussions, asynchronously</td>
@@ -534,48 +486,6 @@ export default function Landing() {
                 </tr>
               </tbody>
             </table>
-          </div>
-        </Section>
-
-        {/* Vision */}
-        <Section className="border-t border-[var(--mk-ink)] bg-white">
-          <div className="grid gap-14 lg:grid-cols-[1fr_1.05fr]">
-            <div>
-              <Label>Where this goes</Label>
-              <h2 className={`${h2} mt-4`}>Two layers got us here. Three will get us further.</h2>
-              <div className={`${lede} mt-6 grid gap-4`}>
-                <p>
-                  We start with distributed teams, because for them the meeting is already broken. The bigger shift is for every
-                  organisation: a reasoning layer between chat and meetings, where complex work is developed, kept and reused.
-                </p>
-                <p>
-                  Over time those decision traces become your organisation&apos;s memory of how it thinks, and the context your people,
-                  and your AI agents, need to decide well.
-                </p>
-              </div>
-            </div>
-            <div data-reveal className="self-start overflow-x-auto border border-[var(--mk-ink)]">
-              <table className="w-full min-w-[520px] border-collapse text-left text-[14.5px] tracking-tight">
-                <thead>
-                  <tr className="border-b border-[var(--mk-ink)] bg-[var(--mk-paper)]">
-                    {["Company stage", "Dominant reasoning problem", "Collabrr helps with"].map((h) => (
-                      <th key={h} className="mk-pixel px-5 py-3.5 text-[10px] font-normal text-[var(--mk-ink-2)]">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {STAGES.map(([s, p, c]) => (
-                    <tr key={s} className="border-b border-[var(--mk-rule)] last:border-b-0">
-                      <td className="px-5 py-4 font-bold">{s}</td>
-                      <td className="px-5 py-4 text-[var(--mk-ink-2)]">{p}</td>
-                      <td className="px-5 py-4 font-semibold text-[var(--mk-indigo-deep)]">{c}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           </div>
         </Section>
 
@@ -621,7 +531,7 @@ export default function Landing() {
                 </Link>
               </p>
             </div>
-            <div className="relative">
+            <div data-swing className="relative">
               <DesignPartnerForm />
             </div>
           </div>
@@ -654,7 +564,8 @@ export default function Landing() {
                 href={e.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mk-hard-sm mk-lift group flex flex-col rounded-[5px] bg-white p-5"
+                data-tilt
+                className="mk-hard-sm group flex flex-col rounded-[5px] bg-white p-5"
               >
                 <span className="mk-pixel text-[10px] text-[var(--mk-cyan)]">{e.theme}</span>
                 <h3 className="mt-3 text-[1.2rem] font-bold leading-tight tracking-[-0.035em] group-hover:text-[var(--mk-indigo)]">{e.title}</h3>
@@ -717,7 +628,7 @@ export default function Landing() {
                 </Link>
               </div>
             </div>
-            <LogoBitmap className="mx-auto w-full max-w-[320px]" />
+            <Mascot className="mx-auto w-full max-w-[320px]" title="Collabrr mascot" />
           </div>
         </section>
       </main>
@@ -733,7 +644,6 @@ export default function Landing() {
               <Link href="/login" className="hover:text-[#8fe3f3]">Log in</Link>
               <a href="#design-partners" className="hover:text-[#8fe3f3]">Design partners</a>
               <a href="#how" className="hover:text-[#8fe3f3]">How it works</a>
-              <a href="#ai" className="hover:text-[#8fe3f3]">AI</a>
               <a href="#point-of-action" className="hover:text-[#8fe3f3]">Thesis</a>
               <a href={MEDIUM} target="_blank" rel="noopener noreferrer" className="hover:text-[#8fe3f3]">Essays on Medium</a>
             </div>

@@ -9,6 +9,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
 import { PixelIcon } from "./Bitmap";
+import { sound } from "./Sound";
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -27,12 +28,26 @@ function useOnScreen(ref: React.RefObject<Element | null>, threshold = 0.25) {
   return on;
 }
 
-function Ref({ id }: { id: number }) {
+function Ref({ id, lit = false }: { id: number; lit?: boolean }) {
   return (
-    <span data-ref={id} className="font-semibold text-[var(--mk-indigo)]">
+    <span data-ref={id} className={`font-semibold text-[var(--mk-indigo)] ${lit ? "mk-ref-lit" : ""}`}>
       @{id}
     </span>
   );
+}
+
+/** Where `el` sits inside `box`, by layout (ignores transforms, so it's right
+ *  even while a card is mid-flip). */
+function offsetIn(el: HTMLElement, box: HTMLElement) {
+  let x = 0;
+  let y = 0;
+  let n: HTMLElement | null = el;
+  while (n && n !== box) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+    n = n.offsetParent as HTMLElement | null;
+  }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
 }
 
 /** A window with a pixel title bar, the frame for every illustration. */
@@ -83,6 +98,7 @@ export function MiniCard({
   className = "",
   style,
   hot = false,
+  badge,
   onHover,
 }: {
   author: string;
@@ -96,16 +112,17 @@ export function MiniCard({
   className?: string;
   style?: React.CSSProperties;
   hot?: boolean;
+  badge?: React.ReactNode;
   onHover?: (on: boolean) => void;
 }) {
   return (
     <div
-      data-card={no}
       style={style}
       onPointerEnter={onHover && (() => onHover(true))}
       onPointerLeave={onHover && (() => onHover(false))}
-      className={`mk-mini rounded-[5px] border border-[var(--mk-ink)] bg-white px-3.5 pb-3 pt-3.5 shadow-[2px_2px_0_var(--mk-ink)] ${hot ? "mk-hot" : ""} ${className}`}
+      className={`mk-mini relative rounded-[5px] border border-[var(--mk-ink)] bg-white px-3.5 pb-3 pt-3.5 shadow-[2px_2px_0_var(--mk-ink)] ${hot ? "mk-hot" : ""} ${className}`}
     >
+      {badge}
       <p className="text-[9.5px] font-semibold uppercase tracking-[0.09em]">
         <span className="text-[var(--mk-indigo)]">{phase}</span>
         {roles.map((r) => (
@@ -130,9 +147,9 @@ export function MiniCard({
 }
 
 const PEOPLE = [
-  ["L", "bg-[var(--mk-indigo)]", "Berlin"],
-  ["M", "bg-[var(--mk-cyan)]", "Austin"],
-  ["W", "bg-[#d8628a]", "Singapore"],
+  ["L", "bg-[var(--mk-indigo)]", "Berlin", "Lena"],
+  ["M", "bg-[var(--mk-cyan)]", "Austin", "Marcus"],
+  ["W", "bg-[#d8628a]", "Singapore", "Wei"],
 ] as const;
 
 const STANDS = [
@@ -140,129 +157,223 @@ const STANDS = [
   "two options on the table, retry ordering still contested; the migration risk now has a mitigation.",
 ];
 
-// What happens in the hero space while you watch: people in three cities add
-// to it, one of them posts the card the AI suggested, the summary catches up.
-const EVENTS: {
-  who: number;
-  msg: string;
-  cards: number;
-  posted?: boolean;
-  stands?: number;
-}[] = [
-  { who: -1, msg: "", cards: 64 },
-  { who: 2, msg: "Wei added evidence", cards: 65 },
-  { who: 1, msg: "Marcus replied to No. 142", cards: 66 },
-  { who: 0, msg: "Lena posted the suggested card", cards: 67, posted: true },
-  { who: -1, msg: "Summary updated", cards: 67, posted: true, stands: 1 },
+// The hero's story, in seconds. Each card is "being written" for WRITE
+// seconds before it flips in; links draw from the @ref to the card it cites.
+const WRITE = 1.25;
+const S = {
+  c142: 1.0,
+  c148: 2.7,
+  c151: 4.4,
+  link1: [5.7, 6.8],
+  c157: 8.0,
+  sug: 9.8,
+  link2: [11.0, 12.1],
+  post: 13.6,
+  stands: 14.6,
+  out: 19.6,
+  loop: 20.4,
+} as const;
+// The picture shown without motion: every card, both links, the suggestion not yet posted.
+const STILL = 12.8;
+
+type Ev = { at: number; msg: string; who?: number; kind?: "card" | "link" | "post" };
+const EVENTS: Ev[] = [
+  { at: S.c142 - WRITE, msg: "Lena is writing…" },
+  { at: S.c142, msg: "Lena posted a claim", who: 0, kind: "card" },
+  { at: S.c148 - WRITE, msg: "Wei is writing…" },
+  { at: S.c148, msg: "Wei added evidence", who: 2, kind: "card" },
+  { at: S.c151 - WRITE, msg: "Marcus is writing…" },
+  { at: S.c151, msg: "Marcus countered No. 142", who: 1, kind: "card" },
+  { at: S.link1[1], msg: "No. 151 → No. 142", kind: "link" },
+  { at: S.c157 - WRITE, msg: "Lena is writing…" },
+  { at: S.c157, msg: "Lena flagged a risk", who: 0, kind: "card" },
+  { at: S.sug - WRITE, msg: "AI is reading the space…" },
+  { at: S.sug, msg: "AI suggested a mitigation", kind: "card" },
+  { at: S.link2[1], msg: "Suggestion → No. 157", kind: "link" },
+  { at: S.post, msg: "Lena posted the suggestion", who: 0, kind: "post" },
+  { at: S.stands, msg: "Summary updated" },
 ];
 
-/** Links between cards: from an @ref to the card it cites, round the outside. */
-type Arc = { d: string; sx: number; sy: number; ex: number; ey: number };
-function useArcs(box: React.RefObject<HTMLDivElement | null>, links: { ref: number; card: number; side: "l" | "r"; within?: string }[]) {
-  const [arcs, setArcs] = useState<Arc[]>([]);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = () => {
-      const b = el.getBoundingClientRect();
-      setArcs(
-        links.map(({ ref, card, side, within }) => {
-          const scope = within ? el.querySelector(within) : el;
-          const r = scope?.querySelector(`[data-ref="${ref}"]`)?.getBoundingClientRect();
-          const c = el.querySelector(`[data-card="${card}"]`)?.getBoundingClientRect();
-          if (!r || !c) return { d: "", sx: 0, sy: 0, ex: 0, ey: 0 };
-          const sy = r.top - b.top + r.height / 2;
-          const ey = c.top - b.top + Math.min(c.height / 2, 34);
-          if (side === "l") {
-            const sx = r.left - b.left - 3;
-            const ex = c.left - b.left - 2;
-            const bx = Math.min(sx, ex) - 13;
-            return {
-              d: `M${sx},${sy} C${bx},${sy} ${bx},${ey} ${ex},${ey}`,
-              sx,
-              sy,
-              ex,
-              ey,
-            };
-          }
-          const sx = r.right - b.left + 3;
-          const ex = c.right - b.left + 3;
-          const bx = Math.max(sx, ex) + 13;
-          return {
-            d: `M${sx},${sy} C${bx},${sy} ${bx},${ey} ${ex},${ey}`,
-            sx,
-            sy,
-            ex,
-            ey,
-          };
-        }),
-      );
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-    // links is a constant per call site
-  }, [box]);
-  return arcs;
-}
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 
+type Arc = { d: string; sx: number; sy: number } | null;
 const HERO_LINKS = [
-  { ref: 142, card: 142, side: "l" as const },
-  { ref: 157, card: 157, side: "r" as const, within: "[data-sug]" },
-];
+  { ref: "[data-ref='142']", card: "[data-slot='142']", side: "l" },
+  { ref: "[data-sug] [data-ref='157']", card: "[data-slot='157']", side: "r" },
+] as const;
 
-/** Hero: one live space, as a crisp window. */
+/** Hero: one live space, as a crisp window, telling its story on a loop. */
 export function HeroSpace() {
   const root = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
-  const on = useOnScreen(root);
+  const on = useOnScreen(root, 0.15);
   const [motion, setMotion] = useState(false);
-  const [ev, setEv] = useState(0);
-  const [drawn, setDrawn] = useState(true);
+  const [t, setT] = useState<number>(STILL);
   const [hot, setHot] = useState<number | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
-  const arcs = useArcs(grid, HERO_LINKS);
+  const [arcs, setArcs] = useState<Arc[]>([null, null]);
+
+  // Measure the links once laid out, and on resize.
+  useLayoutEffect(() => {
+    const box = grid.current;
+    if (!box) return;
+    const measure = () =>
+      setArcs(
+        HERO_LINKS.map(({ ref, card, side }) => {
+          const r = box.querySelector<HTMLElement>(ref);
+          const c = box.querySelector<HTMLElement>(card);
+          if (!r || !c) return null;
+          const a = offsetIn(r, box);
+          const b = offsetIn(c, box);
+          const sy = a.y + a.h / 2;
+          const ey = b.y + Math.min(b.h / 2, 34);
+          if (side === "l") {
+            const sx = a.x - 3;
+            const ex = b.x - 3;
+            const bx = Math.min(sx, ex) - 13;
+            return { d: `M${sx},${sy} C${bx},${sy} ${bx},${ey} ${ex},${ey}`, sx, sy };
+          }
+          const sx = a.x + a.w + 3;
+          const ex = b.x + b.w + 4;
+          const bx = Math.max(sx, ex) + 13;
+          return { d: `M${sx},${sy} C${bx},${sy} ${bx},${ey} ${ex},${ey}`, sx, sy };
+        }),
+      );
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     if (reduced()) return;
     setMotion(true);
-    setDrawn(false);
-    const t = window.setTimeout(() => setDrawn(true), 1300);
-    return () => window.clearTimeout(t);
+    setT(0);
   }, []);
 
-  // The activity loop, only while the hero is on screen.
+  // The story's clock: runs only while the hero is on screen.
   useEffect(() => {
     if (!motion || !on) return;
-    const t = window.setInterval(() => setEv((e) => (e + 1) % (EVENTS.length + 1)), 3400);
-    return () => window.clearInterval(t);
+    let raf = 0;
+    let last = performance.now();
+    let acc = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      acc += dt;
+      if (acc > 1 / 30) {
+        const step = acc;
+        acc = 0;
+        setT((x) => (x + step) % S.loop);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [motion, on]);
 
-  const e = EVENTS[ev] ?? EVENTS[EVENTS.length - 1];
-  const stands = STANDS[e.stands ?? 0];
+  // Hero tilts in 3D toward the pointer; layers inside move by depth.
+  useEffect(() => {
+    const sec = root.current?.closest("section");
+    if (!sec || reduced()) return;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const r = sec.getBoundingClientRect();
+      sec.style.setProperty("--rx", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+      sec.style.setProperty("--ry", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+    };
+    const leave = () => {
+      sec.style.setProperty("--rx", "0");
+      sec.style.setProperty("--ry", "0");
+    };
+    sec.addEventListener("pointermove", move);
+    sec.addEventListener("pointerleave", leave);
+    return () => {
+      sec.removeEventListener("pointermove", move);
+      sec.removeEventListener("pointerleave", leave);
+    };
+  }, []);
 
-  // Retype the summary when it changes.
+  const evIndex = EVENTS.reduce((k, e, i) => (t >= e.at ? i : k), -1);
+  const ev = evIndex >= 0 ? EVENTS[evIndex] : null;
+  const rewinding = motion && t >= S.out;
+
+  // Sounds, when each beat of the story lands.
+  const lastEv = useRef(-1);
+  useEffect(() => {
+    if (!motion || evIndex === lastEv.current) return;
+    lastEv.current = evIndex;
+    const k = EVENTS[evIndex]?.kind;
+    if (k === "card") sound.pop();
+    else if (k === "link") sound.link();
+    else if (k === "post") sound.chime();
+  }, [evIndex, motion]);
+
+  const posted = t >= S.post && !rewinding;
+  const stands = STANDS[t >= S.stands ? 1 : 0];
   const prevStands = useRef(stands);
   useEffect(() => {
     if (prevStands.current === stands) return;
     prevStands.current = stands;
     let n = 0;
-    const t = window.setInterval(() => {
+    const id = window.setInterval(() => {
       n += 2;
       setTyped(n >= stands.length ? null : stands.slice(0, n));
-      if (n >= stands.length) window.clearInterval(t);
+      if (n >= stands.length) window.clearInterval(id);
     }, 22);
-    return () => window.clearInterval(t);
+    return () => window.clearInterval(id);
   }, [stands]);
 
-  const link = (card: number) =>
-    hot === null ? false : (hot === 0 && (card === 142 || card === 151)) || (hot === 1 && (card === 157 || card === -1));
+  const shown = (at: number) => t >= at && !rewinding;
+  const writing = (at: number) => motion && t >= at - WRITE && t < at;
+  const p1 = ease(clamp01((t - S.link1[0]) / (S.link1[1] - S.link1[0])));
+  const p2 = ease(clamp01((t - S.link2[0]) / (S.link2[1] - S.link2[0])));
+  const prog = [rewinding ? 0 : p1, rewinding ? 0 : p2];
+  const arrived = (i: number) => prog[i] >= 1;
+  const ringing = (i: number) => motion && t >= S[i ? "link2" : "link1"][1] && t < S[i ? "link2" : "link1"][1] + 1.1;
+  const refLit = (i: number) => motion && t >= S[i ? "link2" : "link1"][0] - 0.5 && t < S[i ? "link2" : "link1"][1] + 0.6;
+  const cards = 59 + [S.c142, S.c148, S.c151, S.c157, S.sug].filter((a) => t >= a).length + (posted ? 1 : 0);
+
+  const isHot = (i: number) => hot === i;
   const hover = (i: number) => (v: boolean) => setHot(v ? i : null);
-  const pop = (i: number): React.CSSProperties | undefined => (motion ? { ["--mk-d" as string]: `${200 + i * 110}ms` } : undefined);
+
+  const slot = (no: number | "sug", at: number, who: string, ai = false) => ({
+    ghost: writing(at) ? (
+      <div className="mk-fade absolute inset-0 grid place-items-center rounded-[5px] border border-dashed border-[var(--mk-indigo)] bg-[var(--mk-indigo-soft)]/60">
+        <span className="flex items-center gap-2 text-[12px] font-semibold tracking-tight text-[var(--mk-indigo-deep)]">
+          {ai ? <PixelIcon name="spark" color="var(--mk-indigo-deep)" className="mk-twinkle h-3.5 w-3.5" /> : null}
+          {who}
+          <span className="mk-typing flex gap-[3px]" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+        </span>
+      </div>
+    ) : motion && !shown(at) ? (
+      <div aria-hidden className="absolute inset-0 rounded-[5px] border border-dashed border-[var(--mk-ink-2)]/30" />
+    ) : null,
+    style: (shown(at) ? undefined : { opacity: 0, transform: "perspective(700px) rotateX(-78deg) translateY(-6px)" }) as React.CSSProperties | undefined,
+    no,
+  });
+
+  const s142 = slot(142, S.c142, "Lena is writing");
+  const s148 = slot(148, S.c148, "Wei is writing");
+  const s151 = slot(151, S.c151, "Marcus is writing");
+  const s157 = slot(157, S.c157, "Lena is writing");
+  const sSug = slot("sug", S.sug, "Reading the space", true);
+
+  const badge = (show: boolean, text: string, key: string) =>
+    show ? (
+      <span key={key} className="mk-badge absolute -top-2.5 right-2.5 z-10 flex items-center gap-1 rounded-[3px] border border-[var(--mk-indigo)] bg-[var(--mk-indigo)] px-1.5 py-[1px] text-[9.5px] font-semibold uppercase tracking-[0.06em] text-white">
+        <span aria-hidden>←</span>
+        {text}
+      </span>
+    ) : null;
 
   return (
-    <div ref={root}>
+    <div ref={root} className="mk-stage">
       <Window title="space://billing-architecture-rethink">
         <div className="p-4">
           <div className="mb-3 flex items-start gap-3">
@@ -283,17 +394,17 @@ export function HeroSpace() {
                     className={`relative grid h-6 w-6 place-items-center border border-[var(--mk-ink)] text-[10px] font-bold text-white ${c}`}
                   >
                     {i}
-                    {e.who === k && (
-                      <span key={ev} aria-hidden className="mk-ping absolute -inset-[3px] border-2 border-[var(--mk-indigo)]" />
+                    {motion && ev?.who === k && (
+                      <span key={evIndex} aria-hidden className="mk-ping absolute -inset-[3px] border-2 border-[var(--mk-indigo)]" />
                     )}
                   </span>
                 ))}
               </div>
               {motion && (
-                <span className="flex max-w-[11rem] items-center gap-1.5 text-[10.5px] tracking-tight text-[var(--mk-ink-2)]">
+                <span className="flex max-w-[11.5rem] items-center gap-1.5 text-[10.5px] tracking-tight text-[var(--mk-ink-2)]">
                   <span className="mk-live h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mk-green)]" />
-                  <span key={ev} className="mk-fade truncate">
-                    {e.msg || "Live"}
+                  <span key={evIndex} className="mk-fade truncate">
+                    {ev?.msg ?? "Live · 3 time zones"}
                   </span>
                 </span>
               )}
@@ -303,7 +414,7 @@ export function HeroSpace() {
           {/* The scale of it: a discussion that has run for days, across phases */}
           <dl className="mb-3 grid grid-cols-4 border-l border-t border-[var(--mk-ink)]">
             {[
-              [String(e.cards), "cards"],
+              [String(cards), "cards"],
               ["5", "phases"],
               ["3", "time zones"],
               ["11", "days open"],
@@ -311,7 +422,7 @@ export function HeroSpace() {
               <div key={l} className="border-b border-r border-[var(--mk-ink)] px-2.5 py-1.5">
                 <dd
                   key={n}
-                  className={`text-[15px] font-bold tabular-nums leading-none tracking-[-0.03em] text-[var(--mk-ink)] ${l === "cards" && ev ? "mk-tick" : ""}`}
+                  className={`text-[15px] font-bold tabular-nums leading-none tracking-[-0.03em] text-[var(--mk-ink)] ${l === "cards" && motion ? "mk-tick" : ""}`}
                 >
                   {n}
                 </dd>
@@ -320,7 +431,7 @@ export function HeroSpace() {
             ))}
           </dl>
 
-          <div className="mb-3 flex items-start gap-2 border border-dashed border-[var(--mk-cyan)] bg-[var(--mk-cyan-soft)] px-2.5 py-2 text-[12px] leading-snug text-[#08596c]">
+          <div className="mk-depth-1 mb-3 flex items-start gap-2 border border-dashed border-[var(--mk-cyan)] bg-[var(--mk-cyan-soft)] px-2.5 py-2 text-[12px] leading-snug text-[#08596c]">
             <PixelIcon name="spark" color="#08596c" className="mt-0.5 h-3 w-3 shrink-0" />
             <span>
               <b>Where it stands:</b> {typed ?? stands}
@@ -328,129 +439,161 @@ export function HeroSpace() {
             </span>
           </div>
 
-          <div ref={grid} className="relative grid gap-3 sm:grid-cols-2">
+          <div ref={grid} className="mk-depth-2 relative grid gap-3 sm:grid-cols-2">
             <div className="grid content-start gap-3">
-              <MiniCard
-                author="lena"
-                initial="L"
-                tint="bg-[var(--mk-indigo)]"
-                phase="Hypothesis"
-                roles={["Claim"]}
-                no={142}
-                className={motion ? "mk-pop" : ""}
-                style={pop(0)}
-                hot={link(142)}
-                onHover={hover(0)}
-                title="Event-driven billing lets us add usage pricing without touching invoicing."
-              >
-                We believe events decouple metering from invoices; we&apos;ll know if a new plan ships in under a sprint.
-              </MiniCard>
-              <MiniCard
-                author="marcus"
-                initial="M"
-                tint="bg-[var(--mk-cyan)]"
-                phase="Hypothesis"
-                roles={["Counter-claim"]}
-                no={151}
-                className={motion ? "mk-pop" : ""}
-                style={pop(1)}
-                hot={link(151)}
-                onHover={hover(0)}
-                title="Ordering isn't guaranteed by our payment provider."
-              >
-                <Ref id={142} /> assumes events arrive in order. Provider retries arrive out of order today.
-              </MiniCard>
+              <div data-slot="142" className="relative">
+                {s142.ghost}
+                <MiniCard
+                  author="lena"
+                  initial="L"
+                  tint="bg-[var(--mk-indigo)]"
+                  phase="Hypothesis"
+                  roles={["Claim"]}
+                  no={142}
+                  style={s142.style}
+                  className={`mk-flip ${ringing(0) ? "mk-ring" : ""}`}
+                  hot={isHot(0)}
+                  onHover={hover(0)}
+                  badge={badge(arrived(0), "Countered by No. 151", "b1")}
+                  title="Event-driven billing lets us add usage pricing without touching invoicing."
+                >
+                  We believe events decouple metering from invoices; we&apos;ll know if a new plan ships in under a sprint.
+                </MiniCard>
+              </div>
+              <div data-slot="151" className="relative">
+                {s151.ghost}
+                <MiniCard
+                  author="marcus"
+                  initial="M"
+                  tint="bg-[var(--mk-cyan)]"
+                  phase="Hypothesis"
+                  roles={["Counter-claim"]}
+                  no={151}
+                  style={s151.style}
+                  className="mk-flip"
+                  hot={isHot(0)}
+                  onHover={hover(0)}
+                  title="Ordering isn't guaranteed by our payment provider."
+                >
+                  <Ref id={142} lit={refLit(0)} /> assumes events arrive in order. Provider retries arrive out of order today.
+                </MiniCard>
+              </div>
             </div>
             <div className="grid content-start gap-3">
-              <MiniCard
-                author="wei"
-                initial="W"
-                tint="bg-[#d8628a]"
-                phase="Discovery"
-                roles={["Evidence"]}
-                no={148}
-                className={motion ? "mk-pop" : ""}
-                style={pop(2)}
-                title="3 of the last 5 billing incidents were sync timeouts."
-              />
-              <MiniCard
-                author="lena"
-                initial="L"
-                tint="bg-[var(--mk-indigo)]"
-                phase="Specs"
-                roles={["Risk"]}
-                no={157}
-                className={motion ? "mk-pop" : ""}
-                style={pop(3)}
-                hot={link(157)}
-                onHover={hover(1)}
-                title="The migration window overlaps quarter-end close."
-              />
-              <div
-                data-sug
-                onPointerEnter={() => setHot(1)}
-                onPointerLeave={() => setHot(null)}
-                style={pop(4)}
-                className={`rounded-[5px] border p-3 transition-[background-color,border-color,box-shadow] duration-500 ${motion ? "mk-pop" : ""} ${
-                  e.posted
-                    ? "border-solid border-[var(--mk-ink)] bg-white shadow-[2px_2px_0_var(--mk-ink)]"
-                    : "mk-sheen border-dashed border-[var(--mk-indigo)] bg-[var(--mk-indigo-soft)]"
-                } ${link(-1) ? "mk-hot" : ""}`}
-              >
-                <div className="mk-pixel mb-1.5 flex items-center gap-1.5 text-[10px] text-[var(--mk-indigo-deep)]">
-                  {e.posted ? (
-                    <span key="posted" className="mk-fade flex items-center gap-1.5">
-                      <span className="grid h-3.5 w-3.5 place-items-center rounded-[2px] bg-[var(--mk-indigo)] text-[8px] font-bold normal-case text-white">
-                        L
-                      </span>
-                      Mitigation · posted by @lena
+              <div data-slot="148" className="relative">
+                {s148.ghost}
+                <MiniCard
+                  author="wei"
+                  initial="W"
+                  tint="bg-[#d8628a]"
+                  phase="Discovery"
+                  roles={["Evidence"]}
+                  no={148}
+                  style={s148.style}
+                  className="mk-flip"
+                  title="3 of the last 5 billing incidents were sync timeouts."
+                />
+              </div>
+              <div data-slot="157" className="relative">
+                {s157.ghost}
+                <MiniCard
+                  author="lena"
+                  initial="L"
+                  tint="bg-[var(--mk-indigo)]"
+                  phase="Specs"
+                  roles={["Risk"]}
+                  no={157}
+                  style={s157.style}
+                  className={`mk-flip ${ringing(1) ? "mk-ring" : ""}`}
+                  hot={isHot(1)}
+                  onHover={hover(1)}
+                  badge={badge(arrived(1), posted ? "Mitigated · @lena" : "Mitigation suggested", posted ? "b3" : "b2")}
+                  title="The migration window overlaps quarter-end close."
+                />
+              </div>
+              <div data-slot="sug" className="relative">
+                {sSug.ghost}
+                <div
+                  data-sug
+                  onPointerEnter={() => setHot(1)}
+                  onPointerLeave={() => setHot(null)}
+                  style={sSug.style}
+                  className={`mk-flip relative rounded-[5px] border p-3 transition-[background-color,border-color,box-shadow] duration-500 ${
+                    posted
+                      ? "border-solid border-[var(--mk-ink)] bg-white shadow-[2px_2px_0_var(--mk-ink)]"
+                      : "mk-sheen border-dashed border-[var(--mk-indigo)] bg-[var(--mk-indigo-soft)]"
+                  } ${isHot(1) ? "mk-hot" : ""}`}
+                >
+                  {posted && motion && (
+                    <span className="mk-stamp mk-pixel absolute -top-2.5 right-2.5 border-2 border-[var(--mk-green)] bg-white px-1.5 text-[9px] text-[var(--mk-green)]">
+                      Posted
                     </span>
-                  ) : (
-                    <>
-                      <PixelIcon name="spark" color="var(--mk-indigo-deep)" className="h-3 w-3" /> Suggested · Mitigation
-                    </>
                   )}
+                  <div className="mk-pixel mb-1.5 flex items-center gap-1.5 text-[10px] text-[var(--mk-indigo-deep)]">
+                    {posted ? (
+                      <span key="posted" className="mk-fade flex items-center gap-1.5">
+                        <span className="grid h-3.5 w-3.5 place-items-center rounded-[2px] bg-[var(--mk-indigo)] text-[8px] font-bold normal-case text-white">
+                          L
+                        </span>
+                        Mitigation · @lena
+                      </span>
+                    ) : (
+                      <>
+                        <PixelIcon name="spark" color="var(--mk-indigo-deep)" className="h-3 w-3" /> Suggested · Mitigation
+                      </>
+                    )}
+                  </div>
+                  <p className="text-[12.5px] leading-snug text-[var(--mk-ink)]">
+                    Cut over after close: run both pipelines in shadow mode for two weeks, addressing <Ref id={157} lit={refLit(1)} />.
+                  </p>
                 </div>
-                <p className="text-[12.5px] leading-snug text-[var(--mk-ink)]">
-                  Cut over after close: run both pipelines in shadow mode for two weeks, addressing <Ref id={157} />.
-                </p>
               </div>
             </div>
 
-            {/* @links, drawn round the outside of the cards */}
-            <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+            {/* @links, drawn round the outside of the cards, a dot riding each one in */}
+            <svg aria-hidden className="pointer-events-none absolute inset-0 z-20 h-full w-full overflow-visible">
               <defs>
-                <marker id="mk-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                <marker id="mk-arrow" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto">
                   <path d="M0,0.5 L7.5,4 L0,7.5 z" fill="var(--mk-indigo)" />
                 </marker>
               </defs>
               {arcs.map((a, i) =>
-                a.d ? (
-                  <g
-                    key={i}
-                    className={`mk-arc ${drawn ? "is-on" : ""} ${hot === i ? "is-hot" : ""}`}
-                    style={{ ["--mk-d" as string]: `${i * 450}ms` }}
-                  >
-                    <path d={a.d} pathLength={1} fill="none" stroke="var(--mk-indigo)" strokeWidth="1.5" markerEnd="url(#mk-arrow)" />
-                    <circle cx={a.sx} cy={a.sy} r="2.6" fill="var(--mk-indigo)" />
+                a && prog[i] > 0 ? (
+                  <g key={i} className={isHot(i) ? "mk-arc-hot" : ""}>
+                    <path d={a.d} pathLength={1} fill="none" stroke="var(--mk-indigo)" strokeOpacity="0.16" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${prog[i]} 1`} />
+                    <path
+                      d={a.d}
+                      pathLength={1}
+                      fill="none"
+                      stroke="var(--mk-indigo)"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeDasharray={`${prog[i]} 1`}
+                      markerEnd={prog[i] >= 1 ? "url(#mk-arrow)" : undefined}
+                    />
+                    <circle cx={a.sx} cy={a.sy} r="3" fill="var(--mk-indigo)" />
                   </g>
                 ) : null,
               )}
             </svg>
+            {arcs.map((a, i) =>
+              a && prog[i] > 0 && prog[i] < 1 ? (
+                <span
+                  key={i}
+                  aria-hidden
+                  className="mk-rider pointer-events-none absolute left-0 top-0 z-30 h-[11px] w-[11px] rounded-full border-2 border-white bg-[var(--mk-indigo)]"
+                  style={{ offsetPath: `path('${a.d}')`, offsetDistance: `${prog[i] * 100}%` } as React.CSSProperties}
+                />
+              ) : null,
+            )}
           </div>
 
           {/* Only a slice is on screen: the rest of the space sits beneath */}
           <div className="relative mb-2 mt-4">
-            <div
-              aria-hidden
-              className="absolute inset-x-3 -bottom-[7px] h-3 rounded-b-[5px] border border-t-0 border-[var(--mk-ink)] bg-white"
-            />
-            <div
-              aria-hidden
-              className="absolute inset-x-1.5 -bottom-[4px] h-3 rounded-b-[5px] border border-t-0 border-[var(--mk-ink)] bg-white"
-            />
+            <div aria-hidden className="absolute inset-x-3 -bottom-[7px] h-3 rounded-b-[5px] border border-t-0 border-[var(--mk-ink)] bg-white" />
+            <div aria-hidden className="absolute inset-x-1.5 -bottom-[4px] h-3 rounded-b-[5px] border border-t-0 border-[var(--mk-ink)] bg-white" />
             <div className="relative flex items-center gap-2 rounded-[5px] border border-[var(--mk-ink)] bg-white px-3 py-2 text-[12px] tracking-tight">
-              <span className="font-semibold tabular-nums text-[var(--mk-ink)]">+ {e.cards - 4} more cards</span>
+              <span className="font-semibold tabular-nums text-[var(--mk-ink)]">+ {cards - 4} more cards</span>
               <span className="text-[var(--mk-ink-2)]">across Seed, Discovery, Hypothesis, Decision and Specs</span>
             </div>
           </div>
@@ -570,6 +713,13 @@ export function DecisionFlow() {
   }, [on]);
 
   const lit = (k: number) => s >= T.team + k * T.gap;
+  const beat = !Number.isFinite(s) ? -1 : [0, 1, 2, 3].filter(lit).length + (s >= T.decide ? 1 : 0);
+  const lastBeat = useRef(-1);
+  useEffect(() => {
+    if (beat === lastBeat.current) return;
+    if (beat > lastBeat.current && beat > 0) (beat === 5 ? sound.chime : sound.pop)();
+    lastBeat.current = beat;
+  }, [beat]);
   const split = s >= T.split;
   const p1 = Math.min(1, Math.max(0, (s - T.down1) / (T.call - T.down1)));
   const calling = s >= T.call && s < T.callEnd;
@@ -666,29 +816,6 @@ export function DecisionFlow() {
           </div>
         </div>
       </Window>
-    </div>
-  );
-}
-
-/** Two AI modes: human + AI and AI + human. */
-export function ModesDiagram() {
-  const human = "border border-[var(--mk-cyan)] bg-[var(--mk-cyan-soft)] px-3 py-4 text-[13px] text-[#08596c]";
-  const ai = "border border-[var(--mk-indigo)] bg-[var(--mk-indigo-soft)] px-3 py-2 text-[13px] text-[var(--mk-indigo-deep)]";
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <div className="mk-tile border border-[var(--mk-ink)] bg-white p-4">
-        <div className="mb-3 text-[14px] font-semibold tracking-tight text-[#08596c]">Human + AI</div>
-        <div className={`${ai} mk-rise`}>AI enriches: summary · topic · gaps</div>
-        <div className={`${human} mt-1.5`}>Base: the cards your team wrote</div>
-      </div>
-      <div className="mk-tile border border-[var(--mk-ink)] bg-white p-4">
-        <div className="mb-3 text-[14px] font-semibold tracking-tight text-[var(--mk-indigo-deep)]">AI + human</div>
-        <div className={`${human} mk-rise`}>People enrich: edit · argue · post · build on it</div>
-        <div className={`${ai} mt-1.5 border-dashed`}>Base: an AI draft or opening card</div>
-      </div>
-      <p className="text-[13px] text-[var(--mk-ink-2)] sm:col-span-2">
-        Either side can lay the base and either can enrich it. What people post becomes what the AI reads next.
-      </p>
     </div>
   );
 }

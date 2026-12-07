@@ -8,7 +8,7 @@
 type Palette = Record<string, string>;
 
 /** One rect per horizontal run of the same colour. */
-function runs(rows: string[], palette: Palette) {
+export function runs(rows: string[], palette: Palette) {
   const out: { x: number; y: number; w: number; fill: string }[] = [];
   rows.forEach((row, y) => {
     let x = 0;
@@ -209,6 +209,10 @@ export function PixelIcon({ name, color = "var(--mk-ink)", className = "h-6 w-6"
  * Linked cards on a phosphor screen: the 1968 idea, in pixels. Nodes are
  * cards, edges are @id links, drawn on a 64 × 40 grid.
  */
+// When the mouse clicks each card (s into its 10 s loop), in node order.
+const CLICKS = [1.0, 7.8, 3.8, 9.4, 5.8];
+const MOUSE = ["x.....", "xx....", "xwx...", "xwwx..", "xwwwx.", "xwwxxx", "xxwx..", "...xx."];
+
 export function LinkedCardsScreen({ className = "" }: { className?: string }) {
   const nodes = [
     { x: 6, y: 5, w: 14, h: 8, c: "var(--mk-cyan)" },
@@ -267,12 +271,28 @@ export function LinkedCardsScreen({ className = "" }: { className?: string }) {
       {nodes.map((n, i) => (
         <g key={i}>
           <rect x={n.x} y={n.y} width={n.w} height={n.h} fill="var(--mk-ink)" />
+          <rect
+            x={n.x}
+            y={n.y}
+            width={n.w}
+            height={n.h}
+            fill={n.c}
+            opacity={0}
+            className="mk-nf"
+            style={{ ["--mk-d" as string]: `${CLICKS[i]}s` }}
+          />
           <rect x={n.x} y={n.y} width={n.w} height={n.h} fill="none" stroke={n.c} strokeWidth={1} transform="translate(0.5 0.5)" />
           <rect x={n.x + 2} y={n.y + 2} width={n.w - 6} height={1} fill={n.c} />
           <rect x={n.x + 2} y={n.y + 4} width={n.w - 4} height={1} fill={n.c} opacity={0.55} />
           {n.h > 8 && <rect x={n.x + 2} y={n.y + 6} width={n.w - 8} height={1} fill={n.c} opacity={0.55} />}
         </g>
       ))}
+      {/* Engelbart's mouse, still clicking from card to card */}
+      <g className="mk-mouse">
+        {runs(MOUSE, { x: "#f4fbfd", w: "var(--mk-ink)" }).map((r, i) => (
+          <rect key={i} x={r.x} y={r.y} width={r.w} height={1} fill={r.fill} />
+        ))}
+      </g>
     </svg>
   );
 }
