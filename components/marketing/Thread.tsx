@@ -42,18 +42,28 @@ export default function Thread() {
     let stations: Station[] = [];
     let dark: { y0: number; y1: number }[] = [];
     let drawn = 0;
+    let rootTop = 0;
+    let docHeight = 0;
+    let litState: boolean[] = [];
+    let tipDark = "";
+    let tipShown = "";
     let target = 0;
     let raf = 0;
     let last = 0;
 
     const layout = () => {
       const rr = root.getBoundingClientRect();
+      rootTop = rr.top + window.scrollY;
+      docHeight = document.documentElement.scrollHeight;
       const at = (e: Element) => {
         const r = e.getBoundingClientRect();
         return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2, w: r.width };
       };
       const W = rr.width;
-      const H = root.scrollHeight;
+      // The container's own height, never its scrollHeight: scrollHeight
+      // includes this SVG, so it could only ever grow, leaving the page
+      // taller than its content and turning it into a hidden inner scroller.
+      const H = root.offsetHeight;
       el.setAttribute("width", String(W));
       el.setAttribute("height", String(H));
       el.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -148,6 +158,7 @@ export default function Thread() {
         })
         .join("");
 
+      litState = [];
       measureTarget();
       if (reduce) drawn = total;
       paint();
@@ -178,13 +189,14 @@ export default function Thread() {
       return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
     };
 
+    // Scroll handlers read only scrollY: no layout reads, so a scroll event
+    // never forces the browser to lay the page out mid-gesture.
     const measureTarget = () => {
       if (!pts.length) return;
-      const rr = root.getBoundingClientRect();
-      const y = -rr.top + window.innerHeight * 0.62;
+      const y = window.scrollY - rootTop + window.innerHeight * 0.62;
       target = y >= maxY[maxY.length - 1] ? total : cum[indexAtY(y)];
       // Near the bottom of the page, finish the thread.
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) target = total;
+      if (window.innerHeight + window.scrollY >= docHeight - 4) target = total;
     };
 
     const paint = () => {
@@ -195,6 +207,9 @@ export default function Thread() {
       stations.forEach((s, i) => {
         const lit = drawn >= s.len - 1;
         if (lit) litN = i;
+        // Touch the DOM only when a station changes state.
+        if (litState[i] === lit) return;
+        litState[i] = lit;
         if (lit) s.el.setAttribute("data-lit", "");
         else s.el.removeAttribute("data-lit");
         if (i > 0 && i < stations.length - 1) {
@@ -229,8 +244,10 @@ export default function Thread() {
       const [x, y] = pointAt(drawn);
       tip.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
       const onDark = dark.some((k) => y >= k.y0 && y <= k.y1);
-      tip.setAttribute("data-dark", onDark ? "1" : "0");
-      tip.style.opacity = drawn > 2 && drawn < total - 1 ? "1" : "0";
+      const dk = onDark ? "1" : "0";
+      if (dk !== tipDark) tip.setAttribute("data-dark", (tipDark = dk));
+      const sh = drawn > 2 && drawn < total - 1 ? "1" : "0";
+      if (sh !== tipShown) tip.style.opacity = tipShown = sh;
     };
 
     const step = (now: number) => {
@@ -253,13 +270,15 @@ export default function Thread() {
       if (!raf && drawn !== target) raf = requestAnimationFrame(step);
     };
 
+    // Re-measure the page after it settles, not on every small resize
+    // (the hero's story changes heights while it plays).
     let pending = 0;
     const relayout = () => {
-      cancelAnimationFrame(pending);
-      pending = requestAnimationFrame(() => {
+      window.clearTimeout(pending);
+      pending = window.setTimeout(() => {
         layout();
         kick();
-      });
+      }, 250);
     };
     const ro = new ResizeObserver(relayout);
     ro.observe(root);
@@ -277,7 +296,7 @@ export default function Thread() {
       window.removeEventListener("scroll", kick);
       window.removeEventListener("resize", relayout);
       cancelAnimationFrame(raf);
-      cancelAnimationFrame(pending);
+      window.clearTimeout(pending);
     };
   }, []);
 

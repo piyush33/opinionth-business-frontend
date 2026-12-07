@@ -56,15 +56,26 @@ export function LandingMotion() {
     });
 
     // Pointer spotlight on the plotter-paper grid.
+    // The pointer's position goes on its own empty layer, not on the section,
+    // so moving the mouse restyles that layer only.
     const grids = [...root.querySelectorAll<HTMLElement>(".mk-grid")];
+    const spots = new Map<HTMLElement, HTMLElement>();
+    grids.forEach((g) => {
+      const d = document.createElement("div");
+      d.className = "mk-spot";
+      d.setAttribute("aria-hidden", "true");
+      g.prepend(d);
+      spots.set(g, d);
+    });
     const move = (e: PointerEvent) => {
       const g = e.currentTarget as HTMLElement;
+      const d = spots.get(g)!;
       const r = g.getBoundingClientRect();
-      g.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      g.style.setProperty("--my", `${e.clientY - r.top}px`);
-      g.style.setProperty("--mo", "1");
+      d.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      d.style.setProperty("--my", `${e.clientY - r.top}px`);
+      d.style.opacity = "1";
     };
-    const leave = (e: PointerEvent) => (e.currentTarget as HTMLElement).style.setProperty("--mo", "0");
+    const leave = (e: PointerEvent) => void (spots.get(e.currentTarget as HTMLElement)!.style.opacity = "0");
     grids.forEach((g) => {
       g.addEventListener("pointermove", move);
       g.addEventListener("pointerleave", leave);
@@ -88,23 +99,39 @@ export function LandingMotion() {
     });
 
     // Diagrams swing up out of the page as they scroll in (3D, scroll-linked).
+    // Written as the element's own transform, never as an inherited CSS
+    // variable, so a scroll frame restyles one box, not everything inside it.
+    // All reads happen before any write, so the browser lays out once.
     const swings = [...root.querySelectorAll<HTMLElement>("[data-swing]")];
+    const last = swings.map(() => -1);
     let raf = 0;
     const swing = () => {
       raf = 0;
       const h = window.innerHeight;
-      for (const el of swings) {
-        const r = el.getBoundingClientRect();
-        if (r.bottom < -100 || r.top > h + 100) continue;
+      const tops = swings.map((el) => el.getBoundingClientRect());
+      swings.forEach((el, i) => {
+        const r = tops[i];
+        if (r.bottom < -100 || r.top > h + 100) return;
         const p = Math.min(1, Math.max(0, (h - r.top) / (h * 0.55)));
-        el.style.setProperty("--sw", (1 - p) ** 2 === 0 ? "0" : ((1 - p) ** 2).toFixed(3));
-      }
+        const v = Math.round((1 - p) ** 2 * 200) / 200;
+        if (v === last[i]) return;
+        last[i] = v;
+        el.style.transform = v ? `perspective(1500px) rotateX(${(v * 26).toFixed(2)}deg) translateY(${(v * 46).toFixed(1)}px) scale(${(1 - v * 0.05).toFixed(4)})` : "";
+        el.style.opacity = v ? (1 - v * 0.75).toFixed(3) : "";
+      });
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(swing);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     swing();
+
+    // Sections off screen pause their decorative loops (see .mk-pause).
+    const blocks = [...root.querySelectorAll<HTMLElement>("main > section, footer")];
+    const pio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("mk-pause", !e.isIntersecting)), {
+      rootMargin: "200px 0px",
+    });
+    blocks.forEach((b) => pio.observe(b));
 
     // Kinetic words play when they come into view, and again on hover.
     const kin = [...root.querySelectorAll<HTMLElement>("[data-kinetic]")];
@@ -126,12 +153,14 @@ export function LandingMotion() {
     return () => {
       io.disconnect();
       kio.disconnect();
+      pio.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       grids.forEach((g) => {
         g.removeEventListener("pointermove", move);
         g.removeEventListener("pointerleave", leave);
       });
+      spots.forEach((d) => d.remove());
       tilts.forEach((el) => {
         el.removeEventListener("pointermove", tilt);
         el.removeEventListener("pointerleave", untilt);

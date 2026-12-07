@@ -206,7 +206,15 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
       scene.add(halo);
 
       // Size and inputs.
+      let hostTop = 0;
+      let hostH = 1;
+      const place = () => {
+        const r = host.getBoundingClientRect();
+        hostTop = r.top + window.scrollY;
+        hostH = r.height || 1;
+      };
       const resize = () => {
+        place();
         const w = host.clientWidth;
         const h = host.clientHeight;
         if (!w || !h) return;
@@ -233,10 +241,11 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
       let time = 0;
       const frame = (dt: number) => {
         time += dt;
-        // Scroll: fly into the field as the section passes.
-        const r = host.getBoundingClientRect();
+        // Scroll: fly into the field as the section passes. Uses the cached
+        // position, so the render loop never reads layout.
         const vh = window.innerHeight;
-        const pass = Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height)));
+        const top = hostTop - window.scrollY;
+        const pass = Math.min(1, Math.max(0, (vh - top) / (vh + hostH)));
         const tz = 9.5 - pass * 9;
         const k = 1 - Math.exp(-dt * 3);
         cam.x += (px * 2.2 - cam.x) * k;
@@ -298,6 +307,7 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
       };
       const io = new IntersectionObserver(([e]) => {
         visible = e.isIntersecting;
+        if (visible) place();
         cancelAnimationFrame(raf);
         if (visible && !still) {
           clock.getDelta();
