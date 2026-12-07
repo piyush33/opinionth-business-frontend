@@ -259,7 +259,7 @@ export default function Landing() {
                 [<CountUp key="n" to={2.8} decimals={1} suffix="h" />, "a week the average knowledge worker spends looking for or asking for information.", "3"],
               ] as const
             ).map(([n, t, fn], i) => (
-              <div key={fn} data-tilt="9" className={`bg-white py-6 sm:px-6 ${i ? "border-t border-[var(--mk-ink)] sm:border-l sm:border-t-0" : "sm:pl-0"}`}>
+              <div key={fn} data-lift className={`bg-white py-6 sm:px-6 ${i ? "border-t border-[var(--mk-ink)] sm:border-l sm:border-t-0" : "sm:pl-0"}`}>
                 <div className="mk-display text-[3.4rem] tabular-nums">{n}</div>
                 <p className="mt-2 max-w-[18rem] text-[14px] leading-snug tracking-tight text-[var(--mk-ink-2)]">
                   {t}
@@ -310,7 +310,7 @@ export default function Landing() {
         <Section>
           <div className="grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-4">
             {PILLARS.map((p) => (
-              <div key={p.title} data-tilt className="mk-tile group border-b border-r border-[var(--mk-ink)] bg-white p-6">
+              <div key={p.title} data-lift className="mk-tile group border-b border-r border-[var(--mk-ink)] bg-white p-6">
                 <PixelIcon name={p.icon} color="var(--mk-indigo)" className="mk-hop h-8 w-8" />
                 <h3 className="mt-6 text-[1.3rem] font-bold leading-tight tracking-[-0.035em]">{p.title}</h3>
                 <p className="mt-3 text-[14.5px] leading-relaxed tracking-tight text-[var(--mk-ink-2)]">{p.body}</p>
@@ -354,7 +354,7 @@ export default function Landing() {
             ].map(([tool, w, d], i) => (
               <div
                 key={tool}
-                data-tilt="10"
+                data-lift
                 className={`p-6 ${i ? "border-t border-[var(--mk-ink)] sm:border-l sm:border-t-0" : ""} ${tool === "Collabrr" ? "bg-[var(--mk-indigo)] text-white" : ""}`}
               >
                 <div className={`mk-pixel text-[10px] ${tool === "Collabrr" ? "text-white/80" : "text-[var(--mk-ink-2)]"}`}>{tool}</div>
@@ -418,7 +418,7 @@ export default function Landing() {
           </div>
           <div className="mt-12 grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-3">
             {USE_CASES.map((u, i) => (
-              <div key={u.t} data-tilt className="mk-tile group flex flex-col border-b border-r border-[var(--mk-ink)] p-6">
+              <div key={u.t} data-lift className="mk-tile group flex flex-col border-b border-r border-[var(--mk-ink)] p-6">
                 <div className="flex items-start justify-between gap-3">
                   <span className="mk-pixel text-[10px] tabular-nums text-[var(--mk-ink-2)]">{String(i + 1).padStart(2, "0")}</span>
                   {u.tag && (
@@ -565,7 +565,7 @@ export default function Landing() {
                 href={e.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                data-tilt
+                data-lift
                 className="mk-hard-sm group flex flex-col rounded-[5px] bg-white p-5"
               >
                 <span className="mk-pixel text-[10px] text-[var(--mk-cyan)]">{e.theme}</span>

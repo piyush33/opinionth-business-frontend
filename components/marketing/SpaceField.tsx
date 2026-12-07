@@ -265,7 +265,9 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
         const vh = window.innerHeight;
         const top = hostTop - window.scrollY;
         const pass = Math.min(1, Math.max(0, (vh - top) / (vh + hostH)));
-        const tz = 9.5 - pass * 9;
+        // Depth stays fixed: the field never zooms in or out, it only slides.
+        void pass;
+        const tz = 5;
         const k = 1 - Math.exp(-dt * 3);
         cam.x += (px * 2.2 - cam.x) * k;
         cam.y += (-py * 1.4 - cam.y) * k;
@@ -278,7 +280,6 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
           if (c.flash > 0) {
             c.flash = Math.max(0, c.flash - dt * 1.4);
             c.edge.color.copy(edgeColor).lerp(flashColor, c.flash);
-            c.g.scale.setScalar((c.g.userData.s ??= c.g.scale.x) * (1 + c.flash * 0.12));
           }
         }
         for (const p of pulses) {

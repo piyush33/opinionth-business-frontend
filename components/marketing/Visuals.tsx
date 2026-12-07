@@ -668,7 +668,7 @@ export function LayersDiagram() {
           <div className={box}>
             <div className="font-semibold tracking-tight">Meetings</div>
             <div className="mb-2.5 text-[12.5px] text-[var(--mk-ink-2)]">Compressed, context lost</div>
-            <div className="mk-squeeze border border-[var(--mk-amber)] bg-[var(--mk-amber-soft)] px-3 py-2">
+            <div className="border border-[var(--mk-amber)] bg-[var(--mk-amber-soft)] px-3 py-2">
               <div className="text-[13.5px] font-semibold text-[var(--mk-amber)]">Complex discussion</div>
               <div className="text-[12px] text-[var(--mk-amber)]">Squeezed into one hour</div>
             </div>
@@ -843,7 +843,7 @@ export function DecisionFlow() {
               The chosen approach, the rationale with its evidence, and the hand-off to execution, linked to the cards that shaped it.
             </p>
             {!still && decided && (
-              <span className="mk-stamp mk-pixel absolute right-3 top-2.5 border-2 border-[var(--mk-green)] bg-white px-1.5 py-0.5 text-[9px] text-[var(--mk-green)]">
+              <span className="mk-fade mk-pixel absolute right-3 top-2.5 rotate-[-5deg] border-2 border-[var(--mk-green)] bg-white px-1.5 py-0.5 text-[9px] text-[var(--mk-green)]">
                 Decided
               </span>
             )}

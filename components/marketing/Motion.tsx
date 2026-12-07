@@ -57,23 +57,6 @@ export function LandingMotion() {
       g.addEventListener("pointerleave", leave);
     });
 
-    // 3D tilt toward the pointer (mouse only), lifting the tile off the page.
-    const tilts = [...root.querySelectorAll<HTMLElement>("[data-tilt]")];
-    const tilt = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      const el = e.currentTarget as HTMLElement;
-      const r = el.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      const m = Number(el.dataset.tilt) || 7;
-      el.style.transform = `perspective(900px) rotateX(${(-y * m).toFixed(2)}deg) rotateY(${(x * m).toFixed(2)}deg) translateZ(14px)`;
-    };
-    const untilt = (e: PointerEvent) => ((e.currentTarget as HTMLElement).style.transform = "");
-    tilts.forEach((el) => {
-      el.addEventListener("pointermove", tilt);
-      el.addEventListener("pointerleave", untilt);
-    });
-
     // Sections off screen pause their decorative loops (see .mk-pause).
     const blocks = [...root.querySelectorAll<HTMLElement>("main > section, footer")];
     const pio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("mk-pause", !e.isIntersecting)), {
@@ -106,10 +89,6 @@ export function LandingMotion() {
         g.removeEventListener("pointerleave", leave);
       });
       spots.forEach((d) => d.remove());
-      tilts.forEach((el) => {
-        el.removeEventListener("pointermove", tilt);
-        el.removeEventListener("pointerleave", untilt);
-      });
       kin.forEach((el) => el.removeEventListener("pointerenter", replay));
     };
   }, []);

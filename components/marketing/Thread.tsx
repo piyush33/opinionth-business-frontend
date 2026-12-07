@@ -304,7 +304,7 @@ export default function Thread() {
       <g data-k="spurs" />
       <g data-k="burst" />
       <g data-k="tip" style={{ opacity: 0 }}>
-        <rect className="mk-thread-halo" x="-5" y="-5" width="10" height="10" />
+        <rect className="mk-thread-halo" x="-8" y="-8" width="16" height="16" />
         <rect className="mk-thread-dot" x="-4.5" y="-4.5" width="9" height="9" />
       </g>
     </svg>
