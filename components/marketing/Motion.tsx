@@ -79,8 +79,8 @@ export function LandingMotion() {
         const out = Math.min(1, Math.max(0, (0.24 - c) / 0.36)); // leaving at the top
         const ei = inn * inn;
         const eo = out * out;
-        const z = Math.round(-320 * ei + 140 * eo);
-        const o = Math.round((1 - 0.85 * ei - 0.8 * eo) * 100) / 100;
+        const z = Math.round(-70 * ei + 24 * eo); // a hint of depth, not a zoom
+        const o = Math.round((1 - 0.3 * ei - 0.2 * eo) * 100) / 100;
         const v = z || o < 1 ? `perspective(1200px) translateZ(${z}px)|${o}` : "";
         if (v === zLast[i]) return;
         zLast[i] = v;
