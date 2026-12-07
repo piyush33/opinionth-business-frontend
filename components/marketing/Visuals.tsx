@@ -210,6 +210,8 @@ export function HeroSpace() {
   const on = useOnScreen(root, 0.15);
   const [motion, setMotion] = useState(false);
   const [t, setT] = useState<number>(STILL);
+  const tRef = useRef(STILL);
+  tRef.current = t;
   const [hot, setHot] = useState<number | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [arcs, setArcs] = useState<Arc[]>([null, null]);
@@ -231,13 +233,14 @@ export function HeroSpace() {
           if (side === "l") {
             const sx = a.x - 3;
             const ex = b.x - 3;
-            const bx = Math.min(sx, ex) - 13;
-            return { d: `M${sx},${sy} C${bx},${sy} ${bx},${ey} ${ex},${ey}`, sx, sy };
+            const bx = Math.min(sx, ex) - 10;
+            // An elbow, like the boxes: out, up, straight in.
+            return { d: `M${sx},${sy} H${bx} V${ey} H${ex}`, sx, sy };
           }
           const sx = a.x + a.w + 3;
           const ex = b.x + b.w + 4;
-          const bx = Math.max(sx, ex) + 13;
-          return { d: `M${sx},${sy} C${bx},${sy} ${bx},${ey} ${ex},${ey}`, sx, sy };
+          const bx = Math.max(sx, ex) + 10;
+          return { d: `M${sx},${sy} H${bx} V${ey} H${ex}`, sx, sy };
         }),
       );
     measure();
@@ -262,7 +265,10 @@ export function HeroSpace() {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       acc += dt;
-      if (acc > 1 / 30) {
+      // Smooth only while a link is being drawn; the rest of the story reads fine at 15fps.
+      const tt = tRef.current;
+      const drawing = (tt >= S.link1[0] && tt <= S.link1[1]) || (tt >= S.link2[0] && tt <= S.link2[1]);
+      if (acc > (drawing ? 1 / 60 : 1 / 15)) {
         const step = acc;
         acc = 0;
         setT((x) => (x + step) % S.loop);
@@ -274,24 +280,52 @@ export function HeroSpace() {
   }, [motion, on]);
 
   // Hero tilts in 3D toward the pointer; layers inside move by depth.
+  // Each element gets its own transform (one write per frame, at most), so a
+  // mouse move never restyles the whole hero.
   useEffect(() => {
     const sec = root.current?.closest("section");
-    if (!sec || reduced()) return;
+    const stage = root.current;
+    if (!sec || !stage || reduced()) return;
+    const layers: [HTMLElement, number, number][] = [];
+    for (const [cls, kx, ky] of [
+      ["mk-depth-1", 4, 3],
+      ["mk-depth-2", 9, 7],
+      ["mk-depth-3", -26, -18],
+    ] as const)
+      sec.querySelectorAll<HTMLElement>(`.${cls}`).forEach((el) => layers.push([el, kx, ky]));
+    let rx = 0;
+    let ry = 0;
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      stage.style.transform = rx || ry ? `perspective(1300px) rotateX(${(ry * -7).toFixed(2)}deg) rotateY(${(rx * 9).toFixed(2)}deg)` : "";
+      for (const [el, kx, ky] of layers) el.style.translate = rx || ry ? `${(rx * kx).toFixed(1)}px ${(ry * ky).toFixed(1)}px` : "";
+    };
+    const queue = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    let rect = sec.getBoundingClientRect();
+    const enter = () => void (rect = sec.getBoundingClientRect());
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
-      const r = sec.getBoundingClientRect();
-      sec.style.setProperty("--rx", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-      sec.style.setProperty("--ry", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+      rx = (e.clientX - rect.left) / rect.width - 0.5;
+      ry = (e.clientY - rect.top) / rect.height - 0.5;
+      queue();
     };
     const leave = () => {
-      sec.style.setProperty("--rx", "0");
-      sec.style.setProperty("--ry", "0");
+      rx = ry = 0;
+      queue();
     };
+    sec.addEventListener("pointerenter", enter);
     sec.addEventListener("pointermove", move);
     sec.addEventListener("pointerleave", leave);
+    window.addEventListener("scroll", enter, { passive: true });
     return () => {
+      cancelAnimationFrame(raf);
+      sec.removeEventListener("pointerenter", enter);
       sec.removeEventListener("pointermove", move);
       sec.removeEventListener("pointerleave", leave);
+      window.removeEventListener("scroll", enter);
     };
   }, []);
 
@@ -560,18 +594,18 @@ export function HeroSpace() {
               {arcs.map((a, i) =>
                 a && prog[i] > 0 ? (
                   <g key={i} className={isHot(i) ? "mk-arc-hot" : ""}>
-                    <path d={a.d} pathLength={1} fill="none" stroke="var(--mk-indigo)" strokeOpacity="0.16" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${prog[i]} 1`} />
+                    <path d={a.d} pathLength={1} fill="none" stroke="var(--mk-indigo)" strokeOpacity="0.16" strokeWidth="7" strokeLinecap="butt" strokeLinejoin="miter" strokeDasharray={`${prog[i]} 1`} />
                     <path
                       d={a.d}
                       pathLength={1}
                       fill="none"
                       stroke="var(--mk-indigo)"
                       strokeWidth="2"
-                      strokeLinecap="round"
+                      strokeLinecap="butt" strokeLinejoin="miter"
                       strokeDasharray={`${prog[i]} 1`}
                       markerEnd={prog[i] >= 1 ? "url(#mk-arrow)" : undefined}
                     />
-                    <circle cx={a.sx} cy={a.sy} r="3" fill="var(--mk-indigo)" />
+                    <rect x={a.sx - 3} y={a.sy - 3} width="6" height="6" fill="var(--mk-indigo)" />
                   </g>
                 ) : null,
               )}
@@ -581,7 +615,7 @@ export function HeroSpace() {
                 <span
                   key={i}
                   aria-hidden
-                  className="mk-rider pointer-events-none absolute left-0 top-0 z-30 h-[11px] w-[11px] rounded-full border-2 border-white bg-[var(--mk-indigo)]"
+                  className="mk-rider pointer-events-none absolute left-0 top-0 z-30 h-[10px] w-[10px] border-2 border-white bg-[var(--mk-indigo)]"
                   style={{ offsetPath: `path('${a.d}')`, offsetDistance: `${prog[i] * 100}%` } as React.CSSProperties}
                 />
               ) : null,
@@ -634,7 +668,7 @@ export function LayersDiagram() {
           <div className={box}>
             <div className="font-semibold tracking-tight">Meetings</div>
             <div className="mb-2.5 text-[12.5px] text-[var(--mk-ink-2)]">Compressed, context lost</div>
-            <div className="mk-squeeze border border-[var(--mk-amber)] bg-[var(--mk-amber-soft)] px-3 py-2">
+            <div className="border border-[var(--mk-amber)] bg-[var(--mk-amber-soft)] px-3 py-2">
               <div className="text-[13.5px] font-semibold text-[var(--mk-amber)]">Complex discussion</div>
               <div className="text-[12px] text-[var(--mk-amber)]">Squeezed into one hour</div>
             </div>
@@ -767,7 +801,7 @@ export function DecisionFlow() {
               {!still && p1 > 0 && p1 < 1 && (
                 <i
                   className="absolute -left-[2.5px] block h-[6px] w-[6px] rounded-full bg-[var(--mk-amber)]"
-                  style={{ top: `${p1 * 100}%` }}
+                  style={{ top: 0, transform: `translateY(${(p1 * 16 - 3).toFixed(1)}px)` }}
                 />
               )}
             </span>
@@ -796,7 +830,7 @@ export function DecisionFlow() {
               {!still && p2 > 0 && p2 < 1 && (
                 <i
                   className="absolute -left-[2.5px] block h-[6px] w-[6px] rounded-full bg-[var(--mk-green)]"
-                  style={{ top: `${p2 * 100}%` }}
+                  style={{ top: 0, transform: `translateY(${(p2 * 16 - 3).toFixed(1)}px)` }}
                 />
               )}
             </span>
@@ -809,7 +843,7 @@ export function DecisionFlow() {
               The chosen approach, the rationale with its evidence, and the hand-off to execution, linked to the cards that shaped it.
             </p>
             {!still && decided && (
-              <span className="mk-stamp mk-pixel absolute right-3 top-2.5 border-2 border-[var(--mk-green)] bg-white px-1.5 py-0.5 text-[9px] text-[var(--mk-green)]">
+              <span className="mk-fade mk-pixel absolute right-3 top-2.5 rotate-[-5deg] border-2 border-[var(--mk-green)] bg-white px-1.5 py-0.5 text-[9px] text-[var(--mk-green)]">
                 Decided
               </span>
             )}

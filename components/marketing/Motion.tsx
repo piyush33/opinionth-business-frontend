@@ -24,9 +24,6 @@ function onceVisible(el: Element, fn: () => void, threshold = 0.35) {
 
 /**
  * Page-wide motion, mounted once:
- * - `[data-reveal]` rises in when scrolled to (only if it starts below the
- *   fold, so nothing on screen at load ever blinks out). `[data-reveal=stagger]`
- *   reveals its children one after another.
  * - `.mk-grid` sections light their dot grid around the pointer.
  */
 export function LandingMotion() {
@@ -35,76 +32,75 @@ export function LandingMotion() {
     if (!root || reduced()) return;
     root.classList.add("mk-anim");
 
-    const vh = window.innerHeight;
-    const io = new IntersectionObserver(
-      (es) =>
-        es.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.replace("mk-wait", "mk-in");
-            io.unobserve(e.target);
-          }
-        }),
-      { rootMargin: "0px 0px -12% 0px" },
-    );
-    root.querySelectorAll<HTMLElement>("[data-reveal]").forEach((el) => {
-      if (el.getBoundingClientRect().top < vh * 0.92) return;
-      if (el.dataset.reveal === "stagger") {
-        [...el.children].forEach((c, i) => (c as HTMLElement).style.setProperty("--mk-d", `${Math.min(i, 8) * 70}ms`));
-      }
-      el.classList.add("mk-wait");
-      io.observe(el);
-    });
-
-    // Pointer spotlight on the plotter-paper grid.
+    // The pointer's position goes on its own empty layer, not on the section,
+    // so moving the mouse restyles that layer only.
     const grids = [...root.querySelectorAll<HTMLElement>(".mk-grid")];
+    const spots = new Map<HTMLElement, HTMLElement>();
+    grids.forEach((g) => {
+      const d = document.createElement("div");
+      d.className = "mk-spot";
+      d.setAttribute("aria-hidden", "true");
+      g.prepend(d);
+      spots.set(g, d);
+    });
     const move = (e: PointerEvent) => {
       const g = e.currentTarget as HTMLElement;
+      const d = spots.get(g)!;
       const r = g.getBoundingClientRect();
-      g.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      g.style.setProperty("--my", `${e.clientY - r.top}px`);
-      g.style.setProperty("--mo", "1");
+      d.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      d.style.setProperty("--my", `${e.clientY - r.top}px`);
+      d.style.opacity = "1";
     };
-    const leave = (e: PointerEvent) => (e.currentTarget as HTMLElement).style.setProperty("--mo", "0");
+    const leave = (e: PointerEvent) => void (spots.get(e.currentTarget as HTMLElement)!.style.opacity = "0");
     grids.forEach((g) => {
       g.addEventListener("pointermove", move);
       g.addEventListener("pointerleave", leave);
     });
 
-    // 3D tilt toward the pointer (mouse only), lifting the tile off the page.
-    const tilts = [...root.querySelectorAll<HTMLElement>("[data-tilt]")];
-    const tilt = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      const el = e.currentTarget as HTMLElement;
-      const r = el.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      const m = Number(el.dataset.tilt) || 7;
-      el.style.transform = `perspective(900px) rotateX(${(-y * m).toFixed(2)}deg) rotateY(${(x * m).toFixed(2)}deg) translateZ(14px)`;
-    };
-    const untilt = (e: PointerEvent) => ((e.currentTarget as HTMLElement).style.transform = "");
-    tilts.forEach((el) => {
-      el.addEventListener("pointermove", tilt);
-      el.addEventListener("pointerleave", untilt);
-    });
-
-    // Diagrams swing up out of the page as they scroll in (3D, scroll-linked).
-    const swings = [...root.querySelectorAll<HTMLElement>("[data-swing]")];
-    let raf = 0;
-    const swing = () => {
-      raf = 0;
+    // Boxes move in depth as they cross the screen: they rise up out of the
+    // page as they scroll in (zooming in from behind it) and move out toward
+    // the viewer as they scroll away, in both directions. While a box sits in
+    // the middle of the screen it is flat and still (so hover works as usual).
+    // Each box gets its own transform, all reads before writes, and only
+    // when the value changes, so scrolling stays light.
+    const zs = [...root.querySelectorAll<HTMLElement>("[data-z]")];
+    const zLast = zs.map(() => "");
+    let zRaf = 0;
+    const depth = () => {
+      zRaf = 0;
       const h = window.innerHeight;
-      for (const el of swings) {
-        const r = el.getBoundingClientRect();
-        if (r.bottom < -100 || r.top > h + 100) continue;
-        const p = Math.min(1, Math.max(0, (h - r.top) / (h * 0.55)));
-        el.style.setProperty("--sw", (1 - p) ** 2 === 0 ? "0" : ((1 - p) ** 2).toFixed(3));
-      }
+      const rects = zs.map((el) => el.getBoundingClientRect());
+      zs.forEach((el, i) => {
+        const r = rects[i];
+        if (r.bottom < -200 || r.top > h + 200) return;
+        // Where the box's centre is on screen: 1 at the bottom edge, 0 at the top.
+        const c = (r.top + Math.min(r.height, h) / 2) / h;
+        const inn = Math.min(1, Math.max(0, (c - 0.72) / 0.36)); // entering from below
+        const out = Math.min(1, Math.max(0, (0.24 - c) / 0.36)); // leaving at the top
+        const ei = inn * inn;
+        const eo = out * out;
+        const z = Math.round(-70 * ei + 24 * eo); // a hint of depth, not a zoom
+        const o = Math.round((1 - 0.3 * ei - 0.2 * eo) * 100) / 100;
+        const v = z || o < 1 ? `perspective(1200px) translateZ(${z}px)|${o}` : "";
+        if (v === zLast[i]) return;
+        zLast[i] = v;
+        el.style.transform = v ? `perspective(1200px) translateZ(${z}px)` : "";
+        el.style.opacity = v ? String(o) : "";
+      });
     };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(swing);
+    const onZ = () => {
+      if (!zRaf) zRaf = requestAnimationFrame(depth);
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    swing();
+    window.addEventListener("scroll", onZ, { passive: true });
+    window.addEventListener("resize", onZ);
+    depth();
+
+    // Sections off screen pause their decorative loops (see .mk-pause).
+    const blocks = [...root.querySelectorAll<HTMLElement>("main > section, footer")];
+    const pio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("mk-pause", !e.isIntersecting)), {
+      rootMargin: "200px 0px",
+    });
+    blocks.forEach((b) => pio.observe(b));
 
     // Kinetic words play when they come into view, and again on hover.
     const kin = [...root.querySelectorAll<HTMLElement>("[data-kinetic]")];
@@ -124,18 +120,16 @@ export function LandingMotion() {
     });
 
     return () => {
-      io.disconnect();
+      cancelAnimationFrame(zRaf);
+      window.removeEventListener("scroll", onZ);
+      window.removeEventListener("resize", onZ);
       kio.disconnect();
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", onScroll);
+      pio.disconnect();
       grids.forEach((g) => {
         g.removeEventListener("pointermove", move);
         g.removeEventListener("pointerleave", leave);
       });
-      tilts.forEach((el) => {
-        el.removeEventListener("pointermove", tilt);
-        el.removeEventListener("pointerleave", untilt);
-      });
+      spots.forEach((d) => d.remove());
       kin.forEach((el) => el.removeEventListener("pointerenter", replay));
     };
   }, []);

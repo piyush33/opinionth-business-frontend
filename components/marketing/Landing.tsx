@@ -29,10 +29,9 @@ function Label({ children, tone = "ink" }: { children: React.ReactNode; tone?: "
   );
 }
 
-function Section({ id, children, className = "", backdrop }: { id?: string; children: React.ReactNode; className?: string; backdrop?: React.ReactNode }) {
+function Section({ id, children, className = "" }: { id?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section id={id} className={`scroll-mt-16 py-20 sm:py-28 ${backdrop ? "relative isolate overflow-hidden" : ""} ${className}`}>
-      {backdrop}
+    <section id={id} className={`scroll-mt-16 py-20 sm:py-28 ${className}`}>
       <div className={wrap}>{children}</div>
     </section>
   );
@@ -169,7 +168,7 @@ const ESSAYS = [
 
 export default function Landing() {
   return (
-    <div className="mk relative min-h-screen overflow-x-hidden">
+    <div className="mk relative min-h-screen overflow-x-clip">
       <Thread />
       <LandingMotion />
       <SoundToggle />
@@ -219,11 +218,7 @@ export default function Landing() {
         </section>
 
         {/* Problem */}
-        <Section
-          id="problem"
-          className="bg-white"
-          backdrop={<SpaceField theme="paper" className="pointer-events-none absolute inset-0 -z-[1] hidden sm:block" />}
-        >
+        <Section id="problem" className="bg-white">
           <div className="grid gap-14 lg:grid-cols-[1fr_1.05fr]">
             <div>
               <Label>The gap</Label>
@@ -246,7 +241,7 @@ export default function Landing() {
                 </p>
               </div>
             </div>
-            <div data-swing className="self-start">
+            <div data-z className="self-start">
               <div className="border border-[var(--mk-ink)] bg-[var(--mk-paper)] p-5 sm:p-6">
                 <LayersDiagram />
               </div>
@@ -256,7 +251,7 @@ export default function Landing() {
               </p>
             </div>
           </div>
-          <div data-reveal="stagger" className="mt-16 grid border-y border-[var(--mk-ink)] sm:grid-cols-3">
+          <div className="mt-16 grid border-y border-[var(--mk-ink)] sm:grid-cols-3">
             {(
               [
                 [<CountUp key="n" to={61} suffix="%" />, "of managers say most of their decision-making time is used ineffectively.", "1"],
@@ -264,7 +259,7 @@ export default function Landing() {
                 [<CountUp key="n" to={2.8} decimals={1} suffix="h" />, "a week the average knowledge worker spends looking for or asking for information.", "3"],
               ] as const
             ).map(([n, t, fn], i) => (
-              <div key={fn} data-tilt="9" className={`bg-white py-6 sm:px-6 ${i ? "border-t border-[var(--mk-ink)] sm:border-l sm:border-t-0" : "sm:pl-0"}`}>
+              <div key={fn} data-lift data-z className={`bg-white py-6 sm:px-6 ${i ? "border-t border-[var(--mk-ink)] sm:border-l sm:border-t-0" : "sm:pl-0"}`}>
                 <div className="mk-display text-[3.4rem] tabular-nums">{n}</div>
                 <p className="mt-2 max-w-[18rem] text-[14px] leading-snug tracking-tight text-[var(--mk-ink-2)]">
                   {t}
@@ -300,7 +295,7 @@ export default function Landing() {
                 </p>
               </div>
             </div>
-            <div data-swing className="border border-white/20 bg-black/30 p-4 sm:p-6">
+            <div data-z className="border border-white/20 bg-black/30 p-4 sm:p-6">
               <LinkedCardsScreen className="block w-full" />
               <div className="mk-pixel mt-4 flex items-center justify-between text-[10px] text-white/50">
                 <span>cards · links · phases</span>
@@ -313,9 +308,9 @@ export default function Landing() {
 
         {/* Pillars */}
         <Section>
-          <div data-reveal="stagger" className="grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-4">
             {PILLARS.map((p) => (
-              <div key={p.title} data-tilt className="mk-tile group border-b border-r border-[var(--mk-ink)] bg-white p-6">
+              <div key={p.title} data-lift data-z className="mk-tile group border-b border-r border-[var(--mk-ink)] bg-white p-6">
                 <PixelIcon name={p.icon} color="var(--mk-indigo)" className="mk-hop h-8 w-8" />
                 <h3 className="mt-6 text-[1.3rem] font-bold leading-tight tracking-[-0.035em]">{p.title}</h3>
                 <p className="mt-3 text-[14.5px] leading-relaxed tracking-tight text-[var(--mk-ink-2)]">{p.body}</p>
@@ -335,7 +330,7 @@ export default function Landing() {
             </p>
           </div>
           <div className="mt-14 grid gap-12 lg:grid-cols-[1fr_1fr]">
-            <ol data-reveal="stagger" className="grid content-start border-t border-[var(--mk-ink)]">
+            <ol className="grid content-start border-t border-[var(--mk-ink)]">
               {PRIMITIVES.map((p, i) => (
                 <li key={p.k} className="grid grid-cols-[3.5rem_1fr] gap-2 border-b border-[var(--mk-ink)] py-6">
                   <span className="mk-display text-[2.2rem] tabular-nums text-[var(--mk-indigo)]">{i + 1}</span>
@@ -347,11 +342,11 @@ export default function Landing() {
                 </li>
               ))}
             </ol>
-            <div data-swing>
+            <div data-z>
               <DecisionFlow />
             </div>
           </div>
-          <div data-reveal="stagger" className="mt-16 grid border border-[var(--mk-ink)] sm:grid-cols-3">
+          <div className="mt-16 grid border border-[var(--mk-ink)] sm:grid-cols-3">
             {[
               ["Chat", "Now", "presence and pulse"],
               ["Docs", "Know", "policy, spec and record"],
@@ -359,7 +354,7 @@ export default function Landing() {
             ].map(([tool, w, d], i) => (
               <div
                 key={tool}
-                data-tilt="10"
+                data-lift data-z
                 className={`p-6 ${i ? "border-t border-[var(--mk-ink)] sm:border-l sm:border-t-0" : ""} ${tool === "Collabrr" ? "bg-[var(--mk-indigo)] text-white" : ""}`}
               >
                 <div className={`mk-pixel text-[10px] ${tool === "Collabrr" ? "text-white/80" : "text-[var(--mk-ink-2)]"}`}>{tool}</div>
@@ -384,7 +379,7 @@ export default function Landing() {
               </p>
             </div>
 
-            <div data-swing className="mt-12">
+            <div data-z className="mt-12">
               <PointOfActionDemo />
             </div>
 
@@ -421,9 +416,9 @@ export default function Landing() {
               continuity in today&apos;s tools.
             </p>
           </div>
-          <div data-reveal="stagger" className="mt-12 grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-3">
             {USE_CASES.map((u, i) => (
-              <div key={u.t} data-tilt className="mk-tile group flex flex-col border-b border-r border-[var(--mk-ink)] p-6">
+              <div key={u.t} data-lift data-z className="mk-tile group flex flex-col border-b border-r border-[var(--mk-ink)] p-6">
                 <div className="flex items-start justify-between gap-3">
                   <span className="mk-pixel text-[10px] tabular-nums text-[var(--mk-ink-2)]">{String(i + 1).padStart(2, "0")}</span>
                   {u.tag && (
@@ -439,6 +434,7 @@ export default function Landing() {
             ))}
             <a
               href="#design-partners"
+              data-z
               className="group flex flex-col justify-between border-b border-r border-[var(--mk-ink)] bg-[var(--mk-indigo)] p-6 text-white lg:col-span-2"
             >
               <span className="mk-pixel text-[10px] text-white/75">Not on the list?</span>
@@ -462,7 +458,7 @@ export default function Landing() {
               final spec and the tickets from the decision card, so the reasoning stays one click away.
             </p>
           </div>
-          <div data-swing className="mt-12 overflow-x-auto border border-[var(--mk-ink)] bg-white">
+          <div data-z className="mt-12 overflow-x-auto border border-[var(--mk-ink)] bg-white">
             <table className="w-full min-w-[760px] border-collapse text-left text-[14.5px] tracking-tight">
               <thead>
                 <tr className="border-b border-[var(--mk-ink)]">
@@ -537,7 +533,7 @@ export default function Landing() {
                 </Link>
               </p>
             </div>
-            <div data-swing className="relative">
+            <div data-z className="relative">
               <DesignPartnerForm />
             </div>
           </div>
@@ -563,14 +559,14 @@ export default function Landing() {
               All essays on Medium <ArrowUpRight className="h-4 w-4" />
             </a>
           </div>
-          <div data-reveal="stagger" className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {ESSAYS.map((e) => (
               <a
                 key={e.href}
                 href={e.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                data-tilt
+                data-lift data-z
                 className="mk-hard-sm group flex flex-col rounded-[5px] bg-white p-5"
               >
                 <span className="mk-pixel text-[10px] text-[var(--mk-cyan)]">{e.theme}</span>
@@ -592,7 +588,7 @@ export default function Landing() {
               <Label>Questions</Label>
               <h2 className={`${h2} mt-4`}>What teams ask first.</h2>
             </div>
-            <div data-reveal="stagger" className="border-t border-[var(--mk-ink)]">
+            <div className="border-t border-[var(--mk-ink)]">
               {FAQ.map((f) => (
                 <details key={f.q} className="group border-b border-[var(--mk-ink)] py-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-semibold tracking-[-0.02em]">

@@ -11,10 +11,9 @@
 // section is on screen, and with reduced motion a single still frame is drawn.
 import { useEffect, useRef } from "react";
 
-type Theme = "light" | "paper" | "dark";
+type Theme = "light" | "dark";
 const THEMES = {
   light: { fog: 0xf3f4f7, card: 0xffffff, edge: 0x0d0e18, shadow: 0x0d0e18, title: 0x4f50ef, text: 0xc5c8d4, link: 0x4f50ef, flash: 0x4f50ef, thread: 0x4f50ef },
-  paper: { fog: 0xffffff, card: 0xffffff, edge: 0x0d0e18, shadow: 0x0d0e18, title: 0x4f50ef, text: 0xc5c8d4, link: 0x4f50ef, flash: 0x4f50ef, thread: 0x4f50ef },
   dark: { fog: 0x0d0e18, card: 0x141631, edge: 0x5fd3e8, shadow: 0x0d0e18, title: 0x8f90ff, text: 0x2b3050, link: 0x5fd3e8, flash: 0xf4fbfd, thread: 0x8fe3f3 },
 } as const;
 
@@ -77,6 +76,8 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
       const edgeColor = new THREE.Color(C.edge);
       const flashColor = new THREE.Color(C.flash);
 
+      const LAYERS = [-6, -13, -20, -28, -36];
+      const THREAD_Z = -10;
       type Card = { g: import("three").Group; base: import("three").Vector3; ph: number; rot: number; edge: import("three").LineBasicMaterial; flash: number };
       const cards: Card[] = [];
       for (let i = 0; i < count; i++) {
@@ -102,32 +103,49 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
           b.position.set(-W / 2 + 0.15 + w / 2, y, 0.003);
           g.add(b);
         }
-        // Spread through depth; nearer cards keep to the edges so text stays clear.
+        // Cards sit square to the camera in a few depth layers, like sheets
+        // stacked in space; nearer ones keep to the edges so text stays clear.
         let x = (rand() - 0.5) * 24;
         const y = (rand() - 0.5) * 13;
-        const z = -4 - rand() * 32;
+        const z = LAYERS[Math.floor(rand() * LAYERS.length)];
         if (z > -14 && Math.abs(x) < 5) x = Math.sign(x || 1) * (5 + rand() * 6);
         // Keep the nearer half of the field off the headline and copy (left).
         if (z > -22 && x < 1 && Math.abs(y) < 4.5) x = 4 + rand() * 9;
         const base = new THREE.Vector3(x, y, z);
         g.position.copy(base);
-        const rot = (rand() - 0.5) * 0.7;
-        g.rotation.set((rand() - 0.5) * 0.25, rot, (rand() - 0.5) * 0.12);
+        const rot = 0;
         const s = 0.8 + rand() * 0.5;
         g.scale.setScalar(s);
         scene.add(g);
         cards.push({ g, base, ph: rand() * Math.PI * 2, rot, edge, flash: 0 });
       }
 
-      // Links: each card to its nearest neighbours, as gentle curves.
-      type Link = { a: number; b: number; curve: import("three").QuadraticBezierCurve3 };
+      // Every line is an elbow within one depth layer: up or down, then
+      // across. Seen by a camera that only slides (never turns), they stay
+      // exactly vertical and horizontal on screen, like the page's boxes.
+      const axisPath = (pts: import("three").Vector3[]) => {
+        const path = new THREE.CurvePath<import("three").Vector3>();
+        for (let i = 1; i < pts.length; i++) {
+          const p = pts[i - 1];
+          const q = pts[i];
+          const c = new THREE.Vector3(p.x, q.y, q.z);
+          for (const [u, v] of [
+            [p, c],
+            [c, q],
+          ])
+            if (u.distanceTo(v) > 1e-3) path.add(new THREE.LineCurve3(u.clone(), v.clone()));
+        }
+        return path;
+      };
+
+      type Link = { a: number; b: number; curve: import("three").Curve<import("three").Vector3> };
       const links: Link[] = [];
       const linkMat = keep(new THREE.LineBasicMaterial({ color: C.link, transparent: true, opacity: theme === "dark" ? 0.45 : 0.38 }));
       const seen = new Set<string>();
       cards.forEach((c, i) => {
         const near = cards
           .map((d, j) => ({ j, d: c.base.distanceTo(d.base) }))
-          .filter((o) => o.j !== i && o.d < 9.5)
+          .filter((o) => o.j !== i && o.d < 9.5 && cards[o.j].base.z === c.base.z)
           .sort((p, q) => p.d - q.d)
           .slice(0, 2);
         for (const { j } of near) {
@@ -136,9 +154,8 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
           seen.add(key);
           const a = c.base;
           const b = cards[j].base;
-          const mid = a.clone().lerp(b, 0.5).add(new THREE.Vector3((rand() - 0.5) * 1.5, 0.8 + rand(), (rand() - 0.5) * 1.5));
-          const curve = new THREE.QuadraticBezierCurve3(a.clone(), mid, b.clone());
-          const geo = keep(new THREE.BufferGeometry().setFromPoints(curve.getPoints(28)));
+          const curve = axisPath([a, b.clone().setZ(a.z)]);
+          const geo = keep(new THREE.BufferGeometry().setFromPoints(curve.getPoints(1)));
           scene.add(new THREE.Line(geo, linkMat));
           links.push({ a: i, b: j, curve });
         }
@@ -153,53 +170,54 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
         return { m, link: Math.floor(rand() * links.length), t: rand(), speed: 0.22 + rand() * 0.25, dir: rand() < 0.5 };
       });
 
-      // The thread ends where the page's own thread starts: the section's
-      // label square. It arrives over the top and down from the upper left,
-      // so it never crosses the headline. Screen points are projected into
-      // the scene from the camera's opening position.
+      // The thread runs in its own layer and ends where the page's own thread
+      // starts: the section's label square. It climbs to the top edge, runs
+      // left above the headline, drops, and enters the label from the left.
+      // Screen points are projected onto its layer from the camera's
+      // position with the section centred on screen.
       function approach(): import("three").Vector3[] {
         const sec = host!.parentElement;
         const lab = sec?.querySelector("[data-thread]");
         const hr = host!.getBoundingClientRect();
-        if (!lab || !hr.width) return [new THREE.Vector3(-6, 3, -2)];
+        if (!lab || !hr.width) return [new THREE.Vector3(-6, 3, THREAD_Z)];
         const lr = lab.getBoundingClientRect();
-        // As seen with the section centred on screen (scroll progress ½).
         const z0 = 9.5 - 0.5 * 9;
         const cam0 = new THREE.PerspectiveCamera(48, hr.width / hr.height, 0.1, 100);
         cam0.position.set(0, 0, z0);
         cam0.lookAt(0, 0, z0 - 20);
         cam0.updateMatrixWorld();
-        const at = (sx: number, sy: number, dist: number) => {
+        const at = (sx: number, sy: number) => {
           const nx = ((sx - hr.left) / hr.width) * 2 - 1;
           const ny = -(((sy - hr.top) / hr.height) * 2 - 1);
-          const dir = new THREE.Vector3(nx, ny, 0.5).unproject(cam0).sub(cam0.position).normalize();
-          return cam0.position.clone().add(dir.multiplyScalar(dist));
+          const dir = new THREE.Vector3(nx, ny, 0.5).unproject(cam0).sub(cam0.position);
+          return cam0.position.clone().add(dir.multiplyScalar((THREAD_Z - cam0.position.z) / dir.z));
         };
         const lx = lr.left + lr.width / 2;
         const ly = lr.top + lr.height / 2;
-        return [
-          at(hr.left + hr.width * 0.62, hr.top + hr.height * 0.04, 20),
-          at(lx + 40, Math.max(hr.top + 20, ly - 120), 14),
-          at(lx - 50, ly - 40, 11),
-          at(lx - 16, ly, 10),
-        ];
+        const topY = hr.top + Math.max(28, (ly - hr.top) * 0.35);
+        const top = at(lx - 44, topY);
+        const end = at(lx - 14, ly);
+        // Up to the top run, across, down, then straight in.
+        return [top, new THREE.Vector3(top.x, end.y, THREAD_Z), end];
       }
 
-      // The thread of reasoning: far to near through a chain of cards.
-      const chain = [...cards]
-        .filter((c) => c.base.z < -6)
-        .sort((p, q) => p.base.z - q.base.z)
-        .filter((_, i) => i % 3 === 0)
-        .slice(0, 12)
-        .map((c) => c.base.clone().add(new THREE.Vector3(0, -0.2, 0.25)));
-      chain.push(...approach());
-      const path = new THREE.CatmullRomCurve3(chain, false, "catmullrom", 0.4);
-      const tubeGeo = keep(new THREE.TubeGeometry(path, 600, 0.03, 6, false));
+      // The thread of reasoning: through the cards of one layer, right to left.
+      const chain = cards
+        .filter((c) => c.base.z === LAYERS[1])
+        .sort((p, q) => q.base.x - p.base.x)
+        .slice(0, 6)
+        .map((c) => new THREE.Vector3(c.base.x, c.base.y - 0.25, THREAD_Z));
+      const ap = approach();
+      // Rise from the last card to the top run before heading left.
+      if (chain.length) chain.push(new THREE.Vector3(chain[chain.length - 1].x, ap[0].y, THREAD_Z));
+      chain.push(...ap);
+      const path = axisPath(chain);
+      const tubeGeo = keep(new THREE.TubeGeometry(path, 1600, 0.03, 4, false));
       const tubeMat = keep(new THREE.MeshBasicMaterial({ color: C.thread }));
       const tube = new THREE.Mesh(tubeGeo, tubeMat);
       scene.add(tube);
       const total = tubeGeo.index ? tubeGeo.index.count : 0;
-      const headGeo = keep(new THREE.SphereGeometry(0.07, 16, 12));
+      const headGeo = keep(new THREE.BoxGeometry(0.15, 0.15, 0.15));
       const head = new THREE.Mesh(headGeo, tubeMat);
       scene.add(head);
       const haloMat = keep(new THREE.MeshBasicMaterial({ color: C.thread, transparent: true, opacity: 0.25 }));
@@ -207,7 +225,15 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
       scene.add(halo);
 
       // Size and inputs.
+      let hostTop = 0;
+      let hostH = 1;
+      const place = () => {
+        const r = host.getBoundingClientRect();
+        hostTop = r.top + window.scrollY;
+        hostH = r.height || 1;
+      };
       const resize = () => {
+        place();
         const w = host.clientWidth;
         const h = host.clientHeight;
         if (!w || !h) return;
@@ -234,25 +260,26 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
       let time = 0;
       const frame = (dt: number) => {
         time += dt;
-        // Scroll: fly into the field as the section passes.
-        const r = host.getBoundingClientRect();
+        // Scroll: fly into the field as the section passes. Uses the cached
+        // position, so the render loop never reads layout.
         const vh = window.innerHeight;
-        const pass = Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height)));
-        const tz = 9.5 - pass * 9;
+        const top = hostTop - window.scrollY;
+        const pass = Math.min(1, Math.max(0, (vh - top) / (vh + hostH)));
+        // Depth stays fixed: the field never zooms in or out, it only slides.
+        void pass;
+        const tz = 5;
         const k = 1 - Math.exp(-dt * 3);
         cam.x += (px * 2.2 - cam.x) * k;
         cam.y += (-py * 1.4 - cam.y) * k;
         cam.z += (tz - cam.z) * k;
         camera.position.set(cam.x, cam.y, cam.z);
-        camera.lookAt(cam.x * 0.3, cam.y * 0.3, cam.z - 20);
+        // The camera slides but never turns, so straight lines stay straight.
+        camera.lookAt(cam.x, cam.y, cam.z - 20);
 
         for (const c of cards) {
-          c.g.position.y = c.base.y + Math.sin(time * 0.5 + c.ph) * 0.18;
-          c.g.rotation.y = c.rot + Math.sin(time * 0.25 + c.ph) * 0.12;
           if (c.flash > 0) {
             c.flash = Math.max(0, c.flash - dt * 1.4);
             c.edge.color.copy(edgeColor).lerp(flashColor, c.flash);
-            c.g.scale.setScalar((c.g.userData.s ??= c.g.scale.x) * (1 + c.flash * 0.12));
           }
         }
         for (const p of pulses) {
@@ -270,7 +297,6 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
           }
           const L = links[p.link];
           p.m.position.copy(L.curve.getPoint(p.dir ? 1 - p.t : p.t));
-          p.m.rotation.set(time * 2, time * 3, 0);
         }
         // Thread draws for 9s, holds, then fades and draws again.
         const cyc = time % 13;
@@ -299,6 +325,7 @@ export default function SpaceField({ theme = "light", className = "", seed = 7, 
       };
       const io = new IntersectionObserver(([e]) => {
         visible = e.isIntersecting;
+        if (visible) place();
         cancelAnimationFrame(raf);
         if (visible && !still) {
           clock.getDelta();

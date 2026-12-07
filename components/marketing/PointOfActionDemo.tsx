@@ -318,7 +318,7 @@ function Scene({ i, t }: { i: number; t: number }) {
           </div>
           <div
             className="h-[128px] transition-all duration-500 ease-out"
-            style={{ opacity: newCard ? 1 : 0, transform: newCard ? "none" : "translateY(8px) scale(0.97)" }}
+            style={{ opacity: newCard ? 1 : 0, transform: newCard ? "none" : "translateY(8px)" }}
           >
             <MiniCard
               id={170}
@@ -592,7 +592,7 @@ function Scene({ i, t }: { i: number; t: number }) {
                     {timer && (
                       <span
                         className="ai-fade-in inline-flex items-center gap-1 rounded-[3px] border border-[var(--mk-indigo)] bg-[var(--mk-indigo-soft)] px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums text-[var(--mk-indigo-deep)] transition-all duration-500"
-                        style={{ opacity: converged ? 0 : 1, transform: converged ? "scale(0.9)" : "none" }}
+                        style={{ opacity: converged ? 0 : 1, transform: "none" }}
                       >
                         <Timer className="h-3 w-3" /> {timeLeft}
                       </span>
@@ -768,7 +768,7 @@ function VotingGraphic({ t }: { t: number }) {
                 <Avatar who={v.who} size={40} />
                 <span
                   className="absolute flex items-center justify-center text-[10px] font-bold transition-all duration-300"
-                  style={{ right: -7, bottom: -7, width: 18, height: 18, background: c.bg, border: `1px solid ${c.line}`, color: c.ink, opacity: voted ? 1 : 0, transform: voted ? "scale(1)" : "scale(0.4)" }}
+                  style={{ right: -7, bottom: -7, width: 18, height: 18, background: c.bg, border: `1px solid ${c.line}`, color: c.ink, opacity: voted ? 1 : 0 }}
                 >
                   ✓
                 </span>
