@@ -5,13 +5,16 @@
 // on the page shares one loader, so a space of 40 cards by 6 people makes a
 // single request (and a person seen once isn't fetched again this session).
 import { useEffect, useState } from "react";
+import { sessionKey } from "@/lib/session";
 
 type Shape = { id: string; name: string; share: number };
 export type CardPersona = { id: string | null; name: string | null; secondary: { id: string; name: string } | null; shape: Shape[] };
 
-const known = new Map<string, CardPersona | null>(); // `${org}:${username}`
+// Keyed `${session}|${org}:${username}`: a persona is counted from the cards
+// the viewer can see, so each sign-in keeps its own.
+const known = new Map<string, CardPersona | null>();
 const waiting = new Map<string, ((p: CardPersona | null) => void)[]>();
-let queued: { org: number; names: Set<string> } | null = null;
+let queued: { org: number; session: string; names: Set<string> } | null = null;
 
 const activeOrg = (): number | null => {
   try {
@@ -30,7 +33,7 @@ async function flush() {
   if (!q) return;
   const names = [...q.names];
   const settle = (name: string, p: CardPersona | null) => {
-    const key = `${q.org}:${name}`;
+    const key = `${q.session}|${q.org}:${name}`;
     known.set(key, p);
     (waiting.get(key) ?? []).forEach((f) => f(p));
     waiting.delete(key);
@@ -52,15 +55,16 @@ async function flush() {
 }
 
 function load(org: number, username: string): Promise<CardPersona | null> {
-  const key = `${org}:${username}`;
+  const session = sessionKey();
+  const key = `${session}|${org}:${username}`;
   if (known.has(key)) return Promise.resolve(known.get(key)!);
   return new Promise((resolve) => {
     const first = !waiting.has(key);
     waiting.set(key, [...(waiting.get(key) ?? []), resolve]);
     if (!first) return;
-    if (!queued || queued.org !== org) {
+    if (!queued || queued.org !== org || queued.session !== session) {
       if (queued) void flush();
-      queued = { org, names: new Set() };
+      queued = { org, session, names: new Set() };
       window.setTimeout(() => void flush(), 40);
     }
     queued.names.add(username);

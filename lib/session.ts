@@ -20,6 +20,19 @@ export const currentOrgId = (): number | null => {
   }
 };
 
+/**
+ * Changes with every sign-in (the end of the session token). In-memory
+ * caches of what one person can see are keyed by it, so after logging out
+ * and in, as anyone, nothing cached for the last session shows.
+ */
+export const sessionKey = (): string => {
+  try {
+    return (localStorage.getItem("token") || "").slice(-24);
+  } catch {
+    return "";
+  }
+};
+
 /** Fired when messages are read so badges refresh straight away. */
 export const MESSAGES_READ = "collabrr:messages-read";
 

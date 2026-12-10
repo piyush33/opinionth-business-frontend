@@ -3,6 +3,7 @@
 // (/orgs/:orgId/categories), with the icons and colours it names mapped to
 // components and classes. Falls back to the built-in defaults when the
 // server doesn't have categories yet.
+import { sessionKey } from "@/lib/session";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import {
   BarChart3,
@@ -157,7 +158,7 @@ export const categoryError = (e: unknown, fallback: string) => {
 // ---------- shared store ----------
 // One fetch per workspace, shared by every screen; refresh() after a change.
 
-type Snapshot = { orgId: number | null; data: CategoryList | null; loading: boolean; fallback: boolean; at: number };
+type Snapshot = { orgId: number | null; session?: string; data: CategoryList | null; loading: boolean; fallback: boolean; at: number };
 let snap: Snapshot = { orgId: null, data: null, loading: false, fallback: false, at: 0 };
 const listeners = new Set<() => void>();
 const emit = (next: Partial<Snapshot>) => {
@@ -180,8 +181,11 @@ let inflight: Promise<void> | null = null;
 export function refreshCategories(): Promise<void> {
   const orgId = currentOrg();
   if (!orgId) return Promise.resolve();
-  if (inflight && snap.orgId === orgId) return inflight;
-  emit({ orgId, loading: true, ...(snap.orgId !== orgId ? { data: null } : {}) });
+  const session = sessionKey();
+  // Counts and your role differ per person: a new sign-in starts empty.
+  const same = snap.orgId === orgId && snap.session === session;
+  if (inflight && same) return inflight;
+  emit({ orgId, session, loading: true, ...(!same ? { data: null } : {}) });
   inflight = CategoriesApi.list(orgId, true)
     .then((r) => emit({ data: r.data, loading: false, fallback: false, at: Date.now() }))
     .catch(() => emit({ data: snap.data ?? fallbackList(), loading: false, fallback: true, at: Date.now() }))
@@ -207,16 +211,19 @@ export function useCategories() {
   const s = useSyncExternalStore(subscribe, () => snap, () => SERVER_SNAP);
   useEffect(() => {
     const orgId = currentOrg();
-    if (orgId && !snap.loading && (snap.orgId !== orgId || !snap.data || Date.now() - snap.at > STALE_MS)) void refreshCategories();
+    const stale = snap.orgId !== orgId || snap.session !== sessionKey() || !snap.data || Date.now() - snap.at > STALE_MS;
+    if (orgId && !snap.loading && stale) void refreshCategories();
   }, []);
-  const all = s.data?.categories ?? FALLBACK;
+  // Never show a list fetched for an earlier sign-in (its counts and role were someone else's).
+  const data = s.session === undefined || s.session === sessionKey() ? s.data : null;
+  const all = data?.categories ?? FALLBACK;
   const info = useCallback((id: string | null | undefined) => categoryInfo(id, all), [all]);
   return {
     all,
     categories: all.filter((c) => !c.archived),
-    uncategorized: s.data?.uncategorized ?? { cards: 0, spaces: 0 },
-    role: s.data?.role ?? null,
-    loading: !s.data && (s.loading || !s.orgId),
+    uncategorized: data?.uncategorized ?? { cards: 0, spaces: 0 },
+    role: data?.role ?? null,
+    loading: !data && (s.loading || !s.orgId),
     /** True when the server has no category list (older backend): built-in defaults are shown. */
     fallback: s.fallback,
     refresh: refreshCategories,
