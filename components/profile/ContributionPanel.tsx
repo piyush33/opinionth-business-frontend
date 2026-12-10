@@ -27,9 +27,17 @@ type Contribution = {
     direct: number;
     intoDecision: number;
     further: number;
-    decisions: { chosen: number; weighed: number; shaped: { question: string; chosen: boolean }[] };
-    top: { id: number; title: string | null; space: string | null; cited: number; decisions: number }[];
-    weights: { direct: number; intoDecision: number; further: number; decisionChosen: number; decisionWeighed: number };
+    decisions: {
+      count: number;
+      decisive: number;
+      shaped: number;
+      informed: number;
+      /** Calls the AI is still reading (counted from the vote positions until then). */
+      reading: number;
+      list: { question: string; level: 1 | 2 | 3; how: string | null; cardId: number; byAi: boolean }[];
+    };
+    top: { id: number; title: string | null; space: string | null; cited: number; decisions: number; how: string | null }[];
+    weights: { direct: number; intoDecision: number; further: number; decisive: number; shaped: number; informed: number };
   };
 };
 
@@ -56,10 +64,13 @@ export default function ContributionPanel({
   const [data, setData] = useState<Contribution | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
 
+  // Bumped to fetch again once the AI has had time to read new decisions.
+  const [round, setRound] = useState(0);
+
   useEffect(() => {
     if (!orgId || !username) return;
     let live = true;
-    setState("loading");
+    if (round === 0) setState("loading");
     const token = localStorage.getItem("token");
     fetch(`/nest-api/orgs/${orgId}/profileusers/${encodeURIComponent(username)}/contribution`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -70,11 +81,20 @@ export default function ContributionPanel({
         setData(d);
         setState("ready");
       })
-      .catch(() => live && setState("error"));
+      .catch(() => live && round === 0 && setState("error"));
     return () => {
       live = false;
     };
-  }, [orgId, username]);
+  }, [orgId, username, round]);
+
+  const reading = data?.ripples.decisions.reading ?? 0;
+  useEffect(() => {
+    if (!reading || round >= 3) return;
+    const t = window.setTimeout(() => setRound((n) => n + 1), 12000);
+    return () => window.clearTimeout(t);
+  }, [reading, round]);
+
+  useEffect(() => setRound(0), [orgId, username]);
 
   // A profile still works without it; just leave the panel out.
   if (state === "error") return null;
@@ -200,14 +220,20 @@ function VelocityCell({ v }: { v: Contribution["velocity"] }) {
   );
 }
 
+const LEVEL: Record<1 | 2 | 3, { label: string; cls: string }> = {
+  3: { label: "Decisive", cls: "bg-[var(--mk-indigo)] text-white" },
+  2: { label: "Shaped it", cls: "bg-[var(--mk-indigo-soft)] text-[var(--mk-indigo-deep)]" },
+  1: { label: "Informed it", cls: "bg-[var(--mk-paper)] text-[var(--mk-ink-2)]" },
+};
+
 function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: string; own: boolean }) {
-  const decided = r.decisions.chosen + r.decisions.weighed;
+  const d = r.decisions;
   const lines = [
     r.direct ? `${plural(r.direct, "card")} built on ${whose} cards` : null,
     r.intoDecision ? `${r.intoDecision} of them in a decision` : null,
     r.further ? `${plural(r.further, "more card")} built on those` : null,
-    decided
-      ? `Fed ${plural(decided, "decision")}${r.decisions.chosen ? `; ${decided === 1 ? "it" : r.decisions.chosen} went ${own ? "your" : "their"} way` : ""}`
+    d.count
+      ? `Shaped ${plural(d.count, "decision")}${d.decisive ? `, decisive in ${d.decisive === d.count ? (d.count === 1 ? "it" : "all") : d.decisive}` : ""}`
       : null,
   ].filter(Boolean) as string[];
   return (
@@ -230,6 +256,32 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
           No ripples yet. They start when someone cites one of {whose} cards with its @number, or a decision draws on it.
         </p>
       )}
+      {d.list.length > 0 && (
+        <div className="mt-4">
+          <p className={tag}>In decisions</p>
+          <ul className="mt-2 space-y-2">
+            {d.list.map((x) => (
+              <li key={`${x.cardId}-${x.question}`} className="text-[12.5px] leading-snug">
+                <span className="flex items-start gap-2">
+                  <span className={`mt-[1px] shrink-0 rounded-[3px] px-1.5 py-[1px] text-[10.5px] font-semibold ${LEVEL[x.level].cls}`}>{LEVEL[x.level].label}</span>
+                  <span className="font-semibold text-[var(--mk-ink)]">{x.question}</span>
+                </span>
+                {x.how && <span className="mt-0.5 block text-[var(--mk-ink-2)]">{x.how}</span>}
+              </li>
+            ))}
+          </ul>
+          {d.reading > 0 && (
+            <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-[var(--mk-ink-2)]">
+              <span className="mk-typing inline-flex items-center gap-[3px]" aria-hidden>
+                <i />
+                <i />
+                <i />
+              </span>
+              AI is reading how {own ? "your" : "their"} cards shaped {d.reading === 1 ? "this decision" : `${d.reading} decisions`}
+            </p>
+          )}
+        </div>
+      )}
       {r.top.length > 0 && (
         <div className="mt-4">
           <p className={tag}>Travelled furthest</p>
@@ -245,7 +297,7 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
                     No. {c.id}
                     {c.space ? ` · ${c.space}` : ""}
                     {c.cited ? ` · cited ${plural(c.cited, "time")}` : ""}
-                    {c.decisions ? ` · fed ${plural(c.decisions, "decision")}` : ""}
+                    {c.decisions ? ` · in ${plural(c.decisions, "decision")}` : ""}
                   </span>
                 </Link>
               </li>
@@ -259,10 +311,14 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
           <li>A card that cites one of theirs: {r.weights.direct}</li>
           <li>…if it&apos;s a decision card: {r.weights.intoDecision}</li>
           <li>A card that builds on those: {r.weights.further}</li>
-          <li>A decision their card was weighed in: {r.weights.decisionWeighed}</li>
-          <li>…and it went that way: {r.weights.decisionChosen}</li>
+          <li>A decision their thinking informed: {r.weights.informed}</li>
+          <li>…shaped (changed the framing, or raised what the call had to answer): {r.weights.shaped}</li>
+          <li>…was decisive in (the call rests on it): {r.weights.decisive}</li>
         </ul>
-        <p className="mt-1.5">Citing yourself doesn&apos;t count. Nothing ever takes ripples away.</p>
+        <p className="mt-1.5">
+          AI reads each decision once to judge how the cards shaped it, including counter-claims and risks on the side that didn&apos;t win. Until then, the
+          vote&apos;s positions stand in. Citing yourself doesn&apos;t count, and nothing ever takes ripples away.
+        </p>
       </details>
     </section>
   );
