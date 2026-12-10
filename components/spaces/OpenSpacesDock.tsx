@@ -10,7 +10,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Layers } from "lucide-react";
 import { api } from "@/utils/api";
-import { currentOrgId } from "@/lib/session";
+import { currentOrgId, sessionKey } from "@/lib/session";
 import { getPhaseById } from "@/lib/phases";
 import { tag } from "@/components/app/ui";
 
@@ -26,14 +26,20 @@ type OpenSpace = {
 };
 
 const REFRESH_MS = 120_000;
-// Shared across page changes, so moving around the app doesn't refetch or flash.
-let cache: { org: number; at: number; spaces: OpenSpace[] } | null = null;
+// Shared across page changes, so moving around the app doesn't refetch or
+// flash; kept per sign-in and workspace, so it never shows someone else's.
+let cache: { key: string; at: number; spaces: OpenSpace[] } | null = null;
+const keyFor = (org: number) => `${sessionKey()}|${org}`;
+const cached = () => {
+  const org = currentOrgId();
+  return org && cache?.key === keyFor(org) ? cache : null;
+};
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default function OpenSpacesDock() {
   const path = usePathname();
-  const [spaces, setSpaces] = useState<OpenSpace[]>(() => cache?.spaces ?? []);
+  const [spaces, setSpaces] = useState<OpenSpace[]>(() => (typeof window === "undefined" ? [] : (cached()?.spaces ?? [])));
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -44,16 +50,22 @@ export default function OpenSpacesDock() {
     const load = async () => {
       try {
         const r = await api.get<OpenSpace[]>(`/orgs/${org}/homefeed/open-spaces`);
-        cache = { org, at: Date.now(), spaces: r.data ?? [] };
+        cache = { key: keyFor(org), at: Date.now(), spaces: r.data ?? [] };
         if (live) setSpaces(cache.spaces);
       } catch {
         /* leave it as it was */
       }
     };
-    if (!cache || cache.org !== org || Date.now() - cache.at > REFRESH_MS) void load();
-    else setSpaces(cache.spaces);
+    const hit = cached();
+    if (!hit || Date.now() - hit.at > REFRESH_MS) {
+      if (!hit) setSpaces([]);
+      void load();
+    } else setSpaces(hit.spaces);
     const t = window.setInterval(load, REFRESH_MS);
-    const onFocus = () => cache && Date.now() - cache.at > 30_000 && void load();
+    const onFocus = () => {
+      const hit = cached();
+      if (!hit || Date.now() - hit.at > 30_000) void load();
+    };
     window.addEventListener("focus", onFocus);
     return () => {
       live = false;

@@ -9,20 +9,22 @@
 import { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
 import type React from "react";
 import { MembersApi, type Member } from "@/utils/api";
-import { currentOrgId } from "@/lib/session";
+import { currentOrgId, sessionKey } from "@/lib/session";
 
-// One fetch per workspace per page load, shared by every input.
-const cache = new Map<number, Promise<Member[]>>();
+// One fetch per workspace and sign-in, shared by every input (a guest sees
+// fewer people, so another sign-in mustn't reuse the list).
+const cache = new Map<string, Promise<Member[]>>();
 export const loadMembers = (orgId: number) => {
-  let p = cache.get(orgId);
+  const key = `${sessionKey()}|${orgId}`;
+  let p = cache.get(key);
   if (!p) {
     p = MembersApi.list(orgId)
       .then((r) => r.data ?? [])
       .catch(() => {
-        cache.delete(orgId);
+        cache.delete(key);
         return [];
       });
-    cache.set(orgId, p);
+    cache.set(key, p);
   }
   return p;
 };
