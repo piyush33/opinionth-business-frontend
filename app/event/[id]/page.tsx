@@ -1,5 +1,6 @@
 "use client";
 
+import TraceDock, { useTrace } from "@/components/spaces/TraceDock";
 import type React from "react";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, btn } from "@/components/app/ui";
@@ -834,9 +835,9 @@ export default function EventPage() {
     }
   };
 
-  // @id link: select the card here if it's in this space, otherwise open
-  // the space it belongs to with it selected.
-  const handleCardTagClick = (cardId: number) => {
+  // Show a card: select it here if it's in this space, otherwise open the
+  // space it belongs to with it selected.
+  const goToCard = (cardId: number) => {
     const here = homeFeed.find((c) => c.id === cardId);
     if (!here) {
       router.push(`/event/${cardId}`);
@@ -844,6 +845,14 @@ export default function EventPage() {
     }
     scrollToCard(cardId, "smooth");
     setSelectedCard(here);
+  };
+
+  // Following an @id link is a step on the trace (so you can go back).
+  const trace = useTrace();
+  const handleCardTagClick = (cardId: number) => {
+    const here = homeFeed.find((c) => c.id === cardId);
+    trace.visit(selectedCard ? { id: selectedCard.id, title: selectedCard.title ?? null } : null, { id: cardId, title: here?.title ?? null });
+    goToCard(cardId);
   };
 
   useEffect(() => {
@@ -1766,6 +1775,9 @@ export default function EventPage() {
         onOpen={(p) => setConvergeScope(p.phase === ACROSS ? null : p.phase)}
         onTimer={(id, op) => convergence.timer(id, op)}
       />
+
+      {/* Trace: links both ways from the selected card, and the way taken */}
+      <TraceDock current={selectedCard} cards={homeFeed} trace={trace} onGo={goToCard} />
 
       {/* Add a card */}
       <button
