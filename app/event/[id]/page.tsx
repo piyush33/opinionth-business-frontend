@@ -1768,6 +1768,9 @@ export default function EventPage() {
 
       {/* Convergence timers under 24h, floating above "Add a card".
           A converged point (or one whose card was posted) drops out. */}
+      {/* Above "Add a card", bottom right: a Converge timer (when one is
+          running) on top, then the Trace. One column, so they never overlap. */}
+      <div className="pointer-events-none fixed bottom-[5.25rem] right-4 z-30 flex flex-col items-end gap-2 sm:right-6 [&>*]:pointer-events-auto">
       <ConvergeTimerDock
         items={convergence.points
           .filter((p) => convergence.timers[p.id] && convergence.tallyOf(p).winner == null)
@@ -1778,6 +1781,7 @@ export default function EventPage() {
 
       {/* Trace: links both ways from the selected card, and the way taken */}
       <TraceDock current={selectedCard} cards={homeFeed} trace={trace} onGo={goToCard} />
+      </div>
 
       {/* Add a card */}
       <button
