@@ -205,7 +205,7 @@ export function useDebounced<T>(value: T, ms = 300) {
 /** A space behind the cards in the feed (GET /homefeed/feed/spaces). */
 export type SpaceInfo = {
   layerId: number;
-  /** What the space is about (from its AI summary); null until it has one. */
+  /** What the space is about (its AI summary's topic, or an AI name made when a list first shows it). */
   topic: string | null;
   tagline: string | null;
   /** Title of its first visible card, the fallback name. */
@@ -283,16 +283,25 @@ export function useSpaces(filters: FeedFilters, enabled: boolean, loadedCards: F
   const [server, setServer] = useState<SpaceInfo[] | null>(null);
   const [unsupported, setUnsupported] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Bumped to ask again when the server was still naming some spaces.
+  const [round, setRound] = useState(0);
   const key = JSON.stringify(filters);
+
+  useEffect(() => setRound(0), [key]);
 
   useEffect(() => {
     if (!enabled || unsupported) return;
     const ac = new AbortController();
     const f: FeedFilters = JSON.parse(key);
     const url = feedUrl(readAuth().orgId, f).replace("/homefeed/feed?", "/homefeed/feed/spaces?").replace(/limit=\d+/, "limit=24");
-    setLoading(true);
-    getJson<{ spaces: SpaceInfo[] }>(url, ac.signal)
-      .then((r) => setServer(r.spaces))
+    let again: number | undefined;
+    if (round === 0) setLoading(true);
+    getJson<{ spaces: SpaceInfo[]; topicsPending?: number }>(url, ac.signal)
+      .then((r) => {
+        setServer(r.spaces);
+        // New spaces are named as the list opens; any not ready yet, fetch once more shortly.
+        if (r.topicsPending && round < 2) again = window.setTimeout(() => setRound((n) => n + 1), 6000);
+      })
       .catch((e) => {
         if (e?.name === "AbortError") return;
         // An older backend answers 404 for /spaces (it reads it as a card id).
@@ -300,8 +309,11 @@ export function useSpaces(filters: FeedFilters, enabled: boolean, loadedCards: F
         setServer(null);
       })
       .finally(() => !ac.signal.aborted && setLoading(false));
-    return () => ac.abort();
-  }, [key, enabled, unsupported]);
+    return () => {
+      ac.abort();
+      window.clearTimeout(again);
+    };
+  }, [key, enabled, unsupported, round]);
 
   const fallback = useMemo(() => (unsupported ? spacesFromCards(loadedCards) : []), [unsupported, loadedCards]);
   return { spaces: unsupported ? fallback : server ?? [], loading: loading && !server, partial: unsupported };
