@@ -90,11 +90,12 @@ export default function OpenSpacesDock() {
 
   if (!spaces.length || path?.startsWith("/create")) return null;
   const waiting = spaces.filter((s) => s.yours === 0).length;
-  // In a space, sit to the left of its "Add a card" button.
+  // In a space, sit to the left of its "Add a card" button; on a phone the
+  // space's bottom row is taken (Trace, "Add a card"), so it shows on other pages.
   const inSpace = path?.startsWith("/event/");
 
   return (
-    <div ref={box} className={`fixed bottom-6 z-30 flex flex-col items-end gap-2 ${inSpace ? "right-[11.5rem]" : "right-6"}`}>
+    <div ref={box} className={`fixed bottom-6 z-30 flex-col items-end gap-2 ${inSpace ? "hidden right-[11.5rem] sm:flex" : "flex right-6"}`}>
       {open && (
         <div
           id="open-spaces"

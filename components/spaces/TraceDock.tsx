@@ -173,8 +173,15 @@ export default function TraceDock({
   };
 
   return (
-    // Placed by the page, in the stack above "Add a card".
-    <div className={open ? "w-[min(22rem,calc(100vw-2rem))]" : "w-[min(15rem,calc(100vw-2rem))]"}>
+    // Bottom left. On a phone, collapsed it's a compact bar beside "Add a
+    // card"; opened, it rises above that button and any Converge timer.
+    <div
+      className={`fixed z-30 ${
+        open
+          ? "bottom-[8.75rem] left-4 w-[calc(100vw-2rem)] sm:bottom-6 sm:left-6 sm:w-[22rem]"
+          : "bottom-6 left-4 w-[12.5rem] sm:left-6 sm:w-[15rem]"
+      }`}
+    >
       <div className="mk-hard overflow-hidden rounded-[6px] bg-white">
         {/* Click anywhere on the bar but its buttons to open or close it. */}
         <div
@@ -183,7 +190,9 @@ export default function TraceDock({
           title={open ? "Collapse the trace" : "Expand the trace"}
         >
           <Route className="ml-1 h-4 w-4 text-[var(--mk-indigo)]" aria-hidden />
-          <span className={`${tag} ml-1 mr-auto`}>Trace{steps.length > 1 ? ` · ${steps.length} steps` : ""}</span>
+          <span className={`${tag} ml-1 mr-auto truncate`}>
+            Trace<span className="hidden sm:inline">{steps.length > 1 ? ` · ${steps.length} steps` : ""}</span>
+          </span>
           <button
             onClick={(e) => {
               e.stopPropagation();
