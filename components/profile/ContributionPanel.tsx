@@ -272,7 +272,7 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
           No ripples yet. They start when someone cites one of {whose} cards with its @number, or a decision draws on it.
         </p>
       )}
-      {d.list.length > 0 && (
+      {(d.list.length > 0 || d.reading > 0) && (
         <div className="mt-4">
           <p className={tag}>In decisions</p>
           <ul className="mt-2 space-y-2">
@@ -293,7 +293,7 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
                 <i />
                 <i />
               </span>
-              AI is reading how {own ? "your" : "their"} cards shaped {d.reading === 1 ? "this decision" : `${d.reading} decisions`}
+              AI is reading the decisions {own ? "your" : "their"} cards are part of
             </p>
           )}
         </div>
@@ -338,7 +338,11 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
           <li>Cited from another phase of the same space: {w.otherPhase}</li>
           <li>Cited from another space: {w.otherSpace}</li>
         </ul>
-        <p className="mt-1.5">Decisions add more. AI reads each decision once to judge how the cards shaped it, including counter-claims and risks on the side that didn&apos;t win:</p>
+        <p className="mt-1.5">
+          Decisions add more. They come from Converge calls and from the space&apos;s Decision-phase and Decision Rationale cards. AI reads each
+          space&apos;s decision cards together, keeps only real decisions (not proposals), and judges how the cards shaped each one, including
+          counter-claims and risks on the side that didn&apos;t win:
+        </p>
         <ul className="mt-1 space-y-0.5">
           <li>Informed it: {w.informed}</li>
           <li>Shaped it (changed the framing, or raised what the call had to answer): {w.shaped}</li>
