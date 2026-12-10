@@ -36,7 +36,8 @@ export default function ConvergeTimerDock({
 
   return (
     <div
-      className="fixed bottom-[5.25rem] right-6 z-30 flex justify-end"
+      // Placed by the page, in the stack above "Add a card".
+      className="flex justify-end"
       onMouseEnter={() => setBig(true)}
       onMouseLeave={() => setBig(false)}
       onFocus={() => setBig(true)}

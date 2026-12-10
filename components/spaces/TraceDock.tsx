@@ -117,8 +117,8 @@ export default function TraceDock({
   /** Show a card: select it here, or open its space when it's elsewhere. */
   onGo: (id: number) => void;
 }) {
-  // Open on wide screens; a phone starts with it collapsed.
-  const [open, setOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 640);
+  // Starts collapsed: just the bar, with Back and Forward.
+  const [open, setOpen] = useState(false);
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const linksTo = useMemo(() => (current ? refsOf(current) : []), [current]);
   const citedBy = useMemo(
@@ -173,14 +173,22 @@ export default function TraceDock({
   };
 
   return (
-    // Bottom left; on phones above the "Add a card" button.
-    <div className="fixed bottom-20 left-4 z-30 w-[min(22rem,calc(100vw-2rem))] sm:bottom-6 sm:left-6">
+    // Placed by the page, in the stack above "Add a card".
+    <div className={open ? "w-[min(22rem,calc(100vw-2rem))]" : "w-[min(15rem,calc(100vw-2rem))]"}>
       <div className="mk-hard overflow-hidden rounded-[6px] bg-white">
-        <div className="flex items-center gap-1 border-b border-[var(--mk-ink)] px-2 py-1.5">
+        {/* Click anywhere on the bar but its buttons to open or close it. */}
+        <div
+          onClick={() => setOpen((o) => !o)}
+          className={`flex cursor-pointer select-none items-center gap-1 px-2 py-1.5 hover:bg-[var(--mk-paper)] ${open ? "border-b border-[var(--mk-ink)]" : ""}`}
+          title={open ? "Collapse the trace" : "Expand the trace"}
+        >
           <Route className="ml-1 h-4 w-4 text-[var(--mk-indigo)]" aria-hidden />
           <span className={`${tag} ml-1 mr-auto`}>Trace{steps.length > 1 ? ` · ${steps.length} steps` : ""}</span>
           <button
-            onClick={() => move(at - 1)}
+            onClick={(e) => {
+              e.stopPropagation();
+              move(at - 1);
+            }}
             disabled={!onTrail || at <= 0}
             className="grid h-7 w-7 place-items-center rounded-[3px] text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)] disabled:opacity-30"
             aria-label="Back along the trace"
@@ -189,7 +197,10 @@ export default function TraceDock({
             <ArrowLeft className="h-4 w-4" />
           </button>
           <button
-            onClick={() => move(at + 1)}
+            onClick={(e) => {
+              e.stopPropagation();
+              move(at + 1);
+            }}
             disabled={!onTrail || at >= steps.length - 1}
             className="grid h-7 w-7 place-items-center rounded-[3px] text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)] disabled:opacity-30"
             aria-label="Forward along the trace"
@@ -198,7 +209,10 @@ export default function TraceDock({
             <ArrowRight className="h-4 w-4" />
           </button>
           <button
-            onClick={() => setOpen((o) => !o)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen((o) => !o);
+            }}
             className="grid h-7 w-7 place-items-center rounded-[3px] text-[var(--mk-ink-2)] hover:bg-[var(--mk-indigo-soft)]"
             aria-expanded={open}
             aria-label={open ? "Collapse the trace" : "Expand the trace"}
@@ -207,7 +221,10 @@ export default function TraceDock({
           </button>
           {steps.length > 0 && (
             <button
-              onClick={trace.clear}
+              onClick={(e) => {
+                e.stopPropagation();
+                trace.clear();
+              }}
               className="grid h-7 w-7 place-items-center rounded-[3px] text-[var(--mk-ink-2)] hover:bg-[var(--mk-indigo-soft)]"
               aria-label="Clear the trace"
               title="Clear the trail"
