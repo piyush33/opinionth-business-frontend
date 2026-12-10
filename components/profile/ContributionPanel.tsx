@@ -230,15 +230,21 @@ const LEVEL: Record<1 | 2 | 3, { label: string; cls: string }> = {
 function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: string; own: boolean }) {
   const d = r.decisions;
   const w = r.weights;
-  // Every row of the sum, so the number is never a mystery.
-  const rows = [
-    { label: "Cited in the same phase", n: r.citations.samePhase, w: w.samePhase },
-    { label: "Cited from another phase of the space", n: r.citations.otherPhase, w: w.otherPhase },
-    { label: "Cited from another space", n: r.citations.otherSpace, w: w.otherSpace },
-    { label: "Decisive in a decision", n: d.decisive, w: w.decisive },
-    { label: "Shaped a decision", n: d.shaped, w: w.shaped },
-    { label: "Informed a decision", n: d.informed, w: w.informed },
-  ].filter((x) => x.n > 0);
+  // Every row of the sum, so the number is never a mystery. The three kinds
+  // of citation always show (a 0 row tells you the scale too); decision rows
+  // only when there is one.
+  const rows = r.total
+    ? [
+        { label: "Cited in the same phase", n: r.citations.samePhase, w: w.samePhase },
+        { label: "Cited from another phase of the space", n: r.citations.otherPhase, w: w.otherPhase },
+        { label: "Cited from another space", n: r.citations.otherSpace, w: w.otherSpace },
+        ...[
+          { label: "Decisive in a decision", n: d.decisive, w: w.decisive },
+          { label: "Shaped a decision", n: d.shaped, w: w.shaped },
+          { label: "Informed a decision", n: d.informed, w: w.informed },
+        ].filter((x) => x.n > 0),
+      ]
+    : [];
   return (
     <section className="p-6" aria-labelledby="ct-ripples">
       <PixelLabel>
@@ -255,7 +261,7 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
               <tr key={x.label}>
                 <td className="py-[2px] pr-2">{x.label}</td>
                 <td className="whitespace-nowrap py-[2px] text-right tabular-nums">
-                  {x.n} × {x.w} = <span className="font-semibold text-[var(--mk-ink)]">{x.n * x.w}</span>
+                  {x.n} × {x.w} = <span className={x.n ? "font-semibold text-[var(--mk-ink)]" : ""}>{x.n * x.w}</span>
                 </td>
               </tr>
             ))}
