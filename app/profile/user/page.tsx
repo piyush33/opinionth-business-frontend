@@ -27,6 +27,7 @@ import axios from "axios";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
 import ProfileActions, { ProfileAbout } from "@/components/profile/ProfileActions";
+import ContributionPanel from "@/components/profile/ContributionPanel";
 import { latestFirst } from "@/lib/latestFirst";
 
 interface CardItem {
@@ -511,6 +512,8 @@ export default function ProfileUserPage() {
               </div>
             </div>
           </Window>
+
+          <ContributionPanel orgId={orgId} username={profileUser.username} name={profileUser.name} own={false} />
 
           {/* Tabs */}
           <div className="mb-8 flex justify-center">

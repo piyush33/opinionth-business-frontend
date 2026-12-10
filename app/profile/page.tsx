@@ -23,6 +23,7 @@ import PeopleModal from "@/components/people/PeopleModal";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
 import ProfileActions, { ProfileAbout } from "@/components/profile/ProfileActions";
+import ContributionPanel from "@/components/profile/ContributionPanel";
 import { latestFirst } from "@/lib/latestFirst";
 
 interface CardItem {
@@ -451,6 +452,8 @@ export default function ProfilePage() {
               </div>
             </div>
           </Window>
+
+          <ContributionPanel orgId={getActiveOrgId()} username={user.username} name={user.name} own />
 
           {/* Tabs */}
           <div className="mb-8 flex justify-center">
