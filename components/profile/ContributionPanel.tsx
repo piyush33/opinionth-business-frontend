@@ -10,6 +10,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PixelLabel, Window, tag } from "@/components/app/ui";
 
+type Reach = { samePhase: number; otherPhase: number; otherSpace: number };
+
 type Contribution = {
   persona: {
     id: string | null;
@@ -24,9 +26,8 @@ type Contribution = {
   velocity: { perWeek: number; trend: "rising" | "steady" | "easing" | "resting"; weeks: number[]; last4: number; total12: number };
   ripples: {
     total: number;
-    direct: number;
-    intoDecision: number;
-    further: number;
+    /** Citations of their cards by others, by how far each travelled. */
+    citations: Reach;
     decisions: {
       count: number;
       decisive: number;
@@ -36,8 +37,8 @@ type Contribution = {
       reading: number;
       list: { question: string; level: 1 | 2 | 3; how: string | null; cardId: number; byAi: boolean }[];
     };
-    top: { id: number; title: string | null; space: string | null; cited: number; decisions: number; how: string | null }[];
-    weights: { direct: number; intoDecision: number; further: number; decisive: number; shaped: number; informed: number };
+    top: { id: number; title: string | null; space: string | null; reach: Reach; decisions: number; how: string | null; ripples: number }[];
+    weights: Reach & { decisive: number; shaped: number; informed: number };
   };
 };
 
@@ -228,14 +229,16 @@ const LEVEL: Record<1 | 2 | 3, { label: string; cls: string }> = {
 
 function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: string; own: boolean }) {
   const d = r.decisions;
-  const lines = [
-    r.direct ? `${plural(r.direct, "card")} built on ${whose} cards` : null,
-    r.intoDecision ? `${r.intoDecision} of them in a decision` : null,
-    r.further ? `${plural(r.further, "more card")} built on those` : null,
-    d.count
-      ? `Shaped ${plural(d.count, "decision")}${d.decisive ? `, decisive in ${d.decisive === d.count ? (d.count === 1 ? "it" : "all") : d.decisive}` : ""}`
-      : null,
-  ].filter(Boolean) as string[];
+  const w = r.weights;
+  // Every row of the sum, so the number is never a mystery.
+  const rows = [
+    { label: "Cited in the same phase", n: r.citations.samePhase, w: w.samePhase },
+    { label: "Cited from another phase of the space", n: r.citations.otherPhase, w: w.otherPhase },
+    { label: "Cited from another space", n: r.citations.otherSpace, w: w.otherSpace },
+    { label: "Decisive in a decision", n: d.decisive, w: w.decisive },
+    { label: "Shaped a decision", n: d.shaped, w: w.shaped },
+    { label: "Informed a decision", n: d.informed, w: w.informed },
+  ].filter((x) => x.n > 0);
   return (
     <section className="p-6" aria-labelledby="ct-ripples">
       <PixelLabel>
@@ -245,12 +248,19 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
         <span className="mk-display text-[1.9rem] leading-none tabular-nums text-[var(--mk-indigo)]">{r.total}</span>
         <RippleMark active={r.total > 0} />
       </div>
-      {lines.length ? (
-        <ul className="mt-2 space-y-0.5 text-[14px] leading-snug text-[var(--mk-ink-2)]">
-          {lines.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
+      {rows.length ? (
+        <table className="mt-2 w-full text-[13px] leading-snug text-[var(--mk-ink-2)]">
+          <tbody>
+            {rows.map((x) => (
+              <tr key={x.label}>
+                <td className="py-[2px] pr-2">{x.label}</td>
+                <td className="whitespace-nowrap py-[2px] text-right tabular-nums">
+                  {x.n} × {x.w} = <span className="font-semibold text-[var(--mk-ink)]">{x.n * x.w}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       ) : (
         <p className="mt-2 text-[14px] leading-snug text-[var(--mk-ink-2)]">
           No ripples yet. They start when someone cites one of {whose} cards with its @number, or a decision draws on it.
@@ -296,8 +306,17 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
                   <span className="block text-[11.5px] text-[var(--mk-ink-2)]">
                     No. {c.id}
                     {c.space ? ` · ${c.space}` : ""}
-                    {c.cited ? ` · cited ${plural(c.cited, "time")}` : ""}
-                    {c.decisions ? ` · in ${plural(c.decisions, "decision")}` : ""}
+                    {` · ${plural(c.ripples, "ripple")}`}
+                  </span>
+                  <span className="block text-[11.5px] text-[var(--mk-ink-2)]">
+                    {[
+                      c.reach.otherSpace && `${c.reach.otherSpace} from ${c.reach.otherSpace === 1 ? "another space" : "other spaces"}`,
+                      c.reach.otherPhase && `${c.reach.otherPhase} from ${c.reach.otherPhase === 1 ? "another phase" : "other phases"}`,
+                      c.reach.samePhase && `${c.reach.samePhase} same phase`,
+                      c.decisions && `in ${plural(c.decisions, "decision")}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 </Link>
               </li>
@@ -307,18 +326,19 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
       )}
       <details className="mt-3 text-[12px] text-[var(--mk-ink-2)]">
         <summary className="cursor-pointer select-none font-semibold text-[var(--mk-ink)]">How ripples count</summary>
-        <ul className="mt-1.5 space-y-0.5">
-          <li>A card that cites one of theirs: {r.weights.direct}</li>
-          <li>…if it&apos;s a decision card: {r.weights.intoDecision}</li>
-          <li>A card that builds on those: {r.weights.further}</li>
-          <li>A decision their thinking informed: {r.weights.informed}</li>
-          <li>…shaped (changed the framing, or raised what the call had to answer): {r.weights.shaped}</li>
-          <li>…was decisive in (the call rests on it): {r.weights.decisive}</li>
+        <p className="mt-1.5">A ripple is someone else&apos;s card naming one of theirs with its @number. The further it travelled, the more it counts:</p>
+        <ul className="mt-1 space-y-0.5">
+          <li>Cited in the same space and phase: {w.samePhase}</li>
+          <li>Cited from another phase of the same space: {w.otherPhase}</li>
+          <li>Cited from another space: {w.otherSpace}</li>
         </ul>
-        <p className="mt-1.5">
-          AI reads each decision once to judge how the cards shaped it, including counter-claims and risks on the side that didn&apos;t win. Until then, the
-          vote&apos;s positions stand in. Citing yourself doesn&apos;t count, and nothing ever takes ripples away.
-        </p>
+        <p className="mt-1.5">Decisions add more. AI reads each decision once to judge how the cards shaped it, including counter-claims and risks on the side that didn&apos;t win:</p>
+        <ul className="mt-1 space-y-0.5">
+          <li>Informed it: {w.informed}</li>
+          <li>Shaped it (changed the framing, or raised what the call had to answer): {w.shaped}</li>
+          <li>Decisive (the call rests on it): {w.decisive}</li>
+        </ul>
+        <p className="mt-1.5">Citing yourself doesn&apos;t count, and nothing ever takes ripples away.</p>
       </details>
     </section>
   );
