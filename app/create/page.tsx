@@ -36,6 +36,8 @@ import NotificationsPopup from "@/components/popups/notifications-popup";
 import { useCategories, toUiCategory, CategoriesApi, categoryError, type OrgCategory } from "@/lib/categories";
 import CategoryForm from "@/components/categories/CategoryForm";
 import LayerLockModal from "@/components/modals/LayerLockModal";
+import TagPeople from "@/components/spaces/TagPeople";
+import { SpaceApi } from "@/utils/api";
 import BlockEditor, { dragHasFiles, imageFilesOf } from "@/components/blocks/BlockEditor";
 import MentionInput from "@/components/MentionInput";
 import RichTextEditor from "@/components/RichTextEditor";
@@ -274,6 +276,8 @@ export default function CreatePage() {
   const isRoadmapCat = (id?: string | null) => !!id && catsRef.current.info(id).phaseModel === "roadmap";
   const [lockModalOpen, setLockModalOpen] = useState(false);
   const [allowedMemberIds, setAllowedMemberIds] = useState<number[]>([]);
+  // People to add to a new space once it's made (they're notified).
+  const [taggedUsernames, setTaggedUsernames] = useState<string[]>([]);
   const [orgId, setOrgId] = useState<number | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showPhaseError, setShowPhaseError] = useState(false);
@@ -729,6 +733,14 @@ export default function CreatePage() {
       if (homefeedId) {
         const layerId = homeRes.data?.layer?.id;
         if (layerId) localStorage.setItem("lastVisitedCardLayerid", String(layerId));
+        // A new space: add the people you tagged (each is notified).
+        const orgId = getActiveOrgId();
+        if (!parentId && layerId && orgId && taggedUsernames.length) {
+          const done = await Promise.allSettled(taggedUsernames.map((u) => SpaceApi.add(orgId, layerId, u)));
+          const failed = done.filter((d) => d.status === "rejected").length;
+          if (failed) toast.error(`Couldn't tag ${failed} of ${taggedUsernames.length}. Add them from the space's members.`);
+          else toast.success(`Tagged ${taggedUsernames.length} ${taggedUsernames.length === 1 ? "person" : "people"} into the space`);
+        }
         router.replace(`/event/${homefeedId}`);
       } else {
         router.back();
@@ -1165,6 +1177,13 @@ export default function CreatePage() {
                 </div>
               </div>
             </div>
+
+            {/* Starting a space: tag people into it */}
+            {!editing && !selectedCard?.layer?.key && user?.username && (
+              <div className="px-4 pb-5 md:px-6">
+                <TagPeople orgId={getActiveOrgId()} me={user.username} selected={taggedUsernames} onChange={setTaggedUsernames} />
+              </div>
+            )}
 
             {/* Footer */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--mk-ink)] bg-[var(--mk-paper)] px-4 py-3 md:px-6">

@@ -4,6 +4,7 @@
 // Desktop: a fixed 64px bar. Phones: a fixed header (logo row, then search
 // when the page has one) and a slide-in menu. Heights match the old bars, so
 // page offsets stay the same.
+import OpenSpacesDock from "@/components/spaces/OpenSpacesDock";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -315,6 +316,8 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
           </div>
         </div>
       )}
+      {/* Your open spaces, bottom right on every app page. */}
+      <OpenSpacesDock />
     </>
   );
 }
