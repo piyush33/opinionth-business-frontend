@@ -247,7 +247,14 @@ export default function TraceDock({
           <>
             {steps.length > 1 && (
               // The way taken: click any step to jump back (or ahead) to it.
-              <ol ref={strip} className="flex items-center gap-1 overflow-x-auto border-b border-[var(--mk-rule)] bg-[var(--mk-paper)] px-2 py-1.5" aria-label="Trail">
+              <ol
+                ref={strip}
+                // A mouse wheel scrolls the steps sideways.
+                onWheel={(e) => {
+                  const el = e.currentTarget;
+                  if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) el.scrollLeft += e.deltaY;
+                }}
+                className="mk-noscrollbar flex items-center gap-1 overflow-x-auto overscroll-x-contain border-b border-[var(--mk-rule)] bg-[var(--mk-paper)] px-2 py-1.5" aria-label="Trail">
                 {steps.map((s, i) => (
                   <li key={`${i}-${s.id}`} className="flex shrink-0 items-center gap-1">
                     {i > 0 && <span className="text-[11px] text-[var(--mk-ink-2)]" aria-hidden>→</span>}

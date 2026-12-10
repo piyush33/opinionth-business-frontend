@@ -563,3 +563,9 @@ body {
 @keyframes ct-ripple { 0% { transform: scale(0.85); opacity: 0.9; } 100% { transform: scale(1.12); opacity: 0.15; } }
 .ct-ripple { transform-box: fill-box; transform-origin: center; animation: ct-ripple 2.4s ease-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .ct-ripple { animation: none; } }
+
+/* A strip that scrolls sideways without a scrollbar drawn over its contents
+   (macOS overlay bars cover a short strip). It still scrolls by trackpad,
+   touch and, where the component wires it, the mouse wheel. */
+.mk-noscrollbar, .scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
+.mk-noscrollbar::-webkit-scrollbar, .scrollbar-hide::-webkit-scrollbar { display: none; }
