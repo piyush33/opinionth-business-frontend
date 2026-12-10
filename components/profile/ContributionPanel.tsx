@@ -246,110 +246,116 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
       ]
     : [];
   return (
-    <section className="p-6" aria-labelledby="ct-ripples">
-      <PixelLabel>
-        <span id="ct-ripples">Ripples</span>
-      </PixelLabel>
-      <div className="mt-3 flex items-center gap-3">
-        <span className="mk-display text-[1.9rem] leading-none tabular-nums text-[var(--mk-indigo)]">{r.total}</span>
-        <RippleMark active={r.total > 0} />
-      </div>
-      {rows.length ? (
-        <table className="mt-2 w-full text-[13px] leading-snug text-[var(--mk-ink-2)]">
-          <tbody>
-            {rows.map((x) => (
-              <tr key={x.label}>
-                <td className="py-[2px] pr-2">{x.label}</td>
-                <td className="whitespace-nowrap py-[2px] text-right tabular-nums">
-                  {x.n} × {x.w} = <span className={x.n ? "font-semibold text-[var(--mk-ink)]" : ""}>{x.n * x.w}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <p className="mt-2 text-[14px] leading-snug text-[var(--mk-ink-2)]">
-          No ripples yet. They start when someone cites one of {whose} cards with its @number, or a decision draws on it.
-        </p>
-      )}
-      {(d.list.length > 0 || d.reading > 0) && (
-        <div className="mt-4">
-          <p className={tag}>In decisions</p>
-          <ul className="mt-2 space-y-2">
-            {d.list.map((x) => (
-              <li key={`${x.cardId}-${x.question}`} className="text-[12.5px] leading-snug">
-                <span className="flex items-start gap-2">
-                  <span className={`mt-[1px] shrink-0 rounded-[3px] px-1.5 py-[1px] text-[10.5px] font-semibold ${LEVEL[x.level].cls}`}>{LEVEL[x.level].label}</span>
-                  <span className="font-semibold text-[var(--mk-ink)]">{x.question}</span>
+    // On wide screens this column takes the height of the other two and
+    // scrolls inside; stacked on phones it just grows.
+    <section className="relative lg:min-h-[440px]" aria-labelledby="ct-ripples">
+      <div className="p-6 lg:absolute lg:inset-0 lg:overflow-y-auto lg:overscroll-contain">
+        <PixelLabel>
+          <span id="ct-ripples">Ripples</span>
+        </PixelLabel>
+        <div className="mt-3 flex items-center gap-3">
+          <span className="mk-display text-[1.9rem] leading-none tabular-nums text-[var(--mk-indigo)]">{r.total}</span>
+          <RippleMark active={r.total > 0} />
+        </div>
+        {rows.length ? (
+          <table className="mt-2 w-full text-[13px] leading-snug text-[var(--mk-ink-2)]">
+            <tbody>
+              {rows.map((x) => (
+                <tr key={x.label}>
+                  <td className="py-[2px] pr-2">{x.label}</td>
+                  <td className="whitespace-nowrap py-[2px] text-right tabular-nums">
+                    {x.n} × {x.w} = <span className={x.n ? "font-semibold text-[var(--mk-ink)]" : ""}>{x.n * x.w}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="mt-2 text-[14px] leading-snug text-[var(--mk-ink-2)]">
+            No ripples yet. They start when someone cites one of {whose} cards with its @number, or a decision draws on it.
+          </p>
+        )}
+        {(d.list.length > 0 || d.reading > 0) && (
+          <div className="mt-4">
+            <p className={tag}>In decisions</p>
+            <ul className="mt-2 space-y-2">
+              {d.list.map((x, i) => (
+                <li key={`${i}-${x.cardId}`} className="text-[12.5px] leading-snug">
+                  <span className="flex items-start gap-2">
+                    <span className={`mt-[1px] shrink-0 rounded-[3px] px-1.5 py-[1px] text-[10.5px] font-semibold ${LEVEL[x.level].cls}`}>{LEVEL[x.level].label}</span>
+                    <span className="font-semibold text-[var(--mk-ink)]">{x.question}</span>
+                  </span>
+                  {x.how && <span className="mt-0.5 block text-[var(--mk-ink-2)]">{x.how}</span>}
+                </li>
+              ))}
+            </ul>
+            {d.reading > 0 && (
+              <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-[var(--mk-ink-2)]">
+                <span className="mk-typing inline-flex items-center gap-[3px]" aria-hidden>
+                  <i />
+                  <i />
+                  <i />
                 </span>
-                {x.how && <span className="mt-0.5 block text-[var(--mk-ink-2)]">{x.how}</span>}
-              </li>
-            ))}
+                AI is reading the decisions {own ? "your" : "their"} cards are part of
+              </p>
+            )}
+          </div>
+        )}
+        {r.top.length > 0 && (
+          <div className="mt-4">
+            <p className={tag}>Travelled furthest</p>
+            <ul className="mt-2 space-y-1.5">
+              {r.top.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/card/${c.id}`}
+                    className="block rounded-[4px] border border-[var(--mk-rule)] px-2.5 py-1.5 transition-colors hover:border-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
+                  >
+                    <span className="line-clamp-1 text-[13.5px] font-semibold text-[var(--mk-ink)]">{c.title || `Card No. ${c.id}`}</span>
+                    <span className="block text-[11.5px] text-[var(--mk-ink-2)]">
+                      No. {c.id}
+                      {c.space ? ` · ${c.space}` : ""}
+                      {` · ${plural(c.ripples, "ripple")}`}
+                    </span>
+                    <span className="block text-[11.5px] text-[var(--mk-ink-2)]">
+                      {[
+                        c.reach.otherSpace && `${c.reach.otherSpace} from ${c.reach.otherSpace === 1 ? "another space" : "other spaces"}`,
+                        c.reach.otherPhase && `${c.reach.otherPhase} from ${c.reach.otherPhase === 1 ? "another phase" : "other phases"}`,
+                        c.reach.samePhase && `${c.reach.samePhase} same phase`,
+                        c.decisions && `in ${plural(c.decisions, "decision")}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <details className="mt-3 text-[12px] text-[var(--mk-ink-2)]">
+          <summary className="cursor-pointer select-none font-semibold text-[var(--mk-ink)]">How ripples count</summary>
+          <p className="mt-1.5">A ripple is someone else&apos;s card naming one of theirs with its @number. The further it travelled, the more it counts:</p>
+          <ul className="mt-1 space-y-0.5">
+            <li>Cited in the same space and phase: {w.samePhase}</li>
+            <li>Cited from another phase of the same space: {w.otherPhase}</li>
+            <li>Cited from another space: {w.otherSpace}</li>
           </ul>
-          {d.reading > 0 && (
-            <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-[var(--mk-ink-2)]">
-              <span className="mk-typing inline-flex items-center gap-[3px]" aria-hidden>
-                <i />
-                <i />
-                <i />
-              </span>
-              AI is reading the decisions {own ? "your" : "their"} cards are part of
-            </p>
-          )}
-        </div>
-      )}
-      {r.top.length > 0 && (
-        <div className="mt-4">
-          <p className={tag}>Travelled furthest</p>
-          <ul className="mt-2 space-y-1.5">
-            {r.top.map((c) => (
-              <li key={c.id}>
-                <Link
-                  href={`/card/${c.id}`}
-                  className="block rounded-[4px] border border-[var(--mk-rule)] px-2.5 py-1.5 transition-colors hover:border-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
-                >
-                  <span className="line-clamp-1 text-[13.5px] font-semibold text-[var(--mk-ink)]">{c.title || `Card No. ${c.id}`}</span>
-                  <span className="block text-[11.5px] text-[var(--mk-ink-2)]">
-                    No. {c.id}
-                    {c.space ? ` · ${c.space}` : ""}
-                    {` · ${plural(c.ripples, "ripple")}`}
-                  </span>
-                  <span className="block text-[11.5px] text-[var(--mk-ink-2)]">
-                    {[
-                      c.reach.otherSpace && `${c.reach.otherSpace} from ${c.reach.otherSpace === 1 ? "another space" : "other spaces"}`,
-                      c.reach.otherPhase && `${c.reach.otherPhase} from ${c.reach.otherPhase === 1 ? "another phase" : "other phases"}`,
-                      c.reach.samePhase && `${c.reach.samePhase} same phase`,
-                      c.decisions && `in ${plural(c.decisions, "decision")}`,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </Link>
-              </li>
-            ))}
+          <p className="mt-1.5">
+            Decisions add more. They come from Converge calls and from the space&apos;s Decision-phase and Decision Rationale cards. AI reads each
+            space&apos;s decision cards together, keeps only real decisions (not proposals), and judges how the cards shaped each one, including
+            counter-claims and risks on the side that didn&apos;t win:
+          </p>
+          <ul className="mt-1 space-y-0.5">
+            <li>Informed it: {w.informed}</li>
+            <li>Shaped it (changed the framing, or raised what the call had to answer): {w.shaped}</li>
+            <li>Decisive (the call rests on it): {w.decisive}</li>
           </ul>
-        </div>
-      )}
-      <details className="mt-3 text-[12px] text-[var(--mk-ink-2)]">
-        <summary className="cursor-pointer select-none font-semibold text-[var(--mk-ink)]">How ripples count</summary>
-        <p className="mt-1.5">A ripple is someone else&apos;s card naming one of theirs with its @number. The further it travelled, the more it counts:</p>
-        <ul className="mt-1 space-y-0.5">
-          <li>Cited in the same space and phase: {w.samePhase}</li>
-          <li>Cited from another phase of the same space: {w.otherPhase}</li>
-          <li>Cited from another space: {w.otherSpace}</li>
-        </ul>
-        <p className="mt-1.5">
-          Decisions add more. They come from Converge calls and from the space&apos;s Decision-phase and Decision Rationale cards. AI reads each
-          space&apos;s decision cards together, keeps only real decisions (not proposals), and judges how the cards shaped each one, including
-          counter-claims and risks on the side that didn&apos;t win:
-        </p>
-        <ul className="mt-1 space-y-0.5">
-          <li>Informed it: {w.informed}</li>
-          <li>Shaped it (changed the framing, or raised what the call had to answer): {w.shaped}</li>
-          <li>Decisive (the call rests on it): {w.decisive}</li>
-        </ul>
-        <p className="mt-1.5">Citing yourself doesn&apos;t count, and nothing ever takes ripples away.</p>
-      </details>
+          <p className="mt-1.5">Citing yourself doesn&apos;t count, and nothing ever takes ripples away.</p>
+        </details>
+      </div>
+      {/* A soft fade at the bottom says there is more to scroll. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-10 bg-gradient-to-t from-white to-transparent lg:block" />
     </section>
   );
 }
