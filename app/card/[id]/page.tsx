@@ -20,6 +20,7 @@ import MasonryGrid from "@/components/masonry-grid";
 import { CommentSection } from "@/components/comment-section";
 import { PopupMenu } from "@/components/popup-menu";
 import Card from "@/components/card";
+import PersonaChip from "@/components/profile/PersonaChip";
 import { shareCard } from "@/lib/share";
 import InboxPopup from "@/components/popups/inbox-popup";
 import SettingsPopup from "@/components/popups/settings-popup";
@@ -634,8 +635,12 @@ export default function CardExpansionPage() {
         )}
       </span>
       <span>
-        <span className="block text-[14px] font-bold tracking-[-0.01em]">
+        <span className="flex flex-wrap items-center gap-x-1.5 text-[14px] font-bold tracking-[-0.01em]">
           {card.username}
+          {/* Their thinking shape and persona, as on cards in a space. */}
+          <span className="text-[12.5px] font-normal text-[var(--mk-ink-2)]">
+            <PersonaChip username={card.username} />
+          </span>
         </span>
         <span className={tag}>
           View profile
@@ -698,6 +703,7 @@ export default function CardExpansionPage() {
           onUserTagClick={handleUserTagClick}
           onCardTagClick={() => {}}
           cardData={item}
+          showPersona
         />
       ))}
     </MasonryGrid>
