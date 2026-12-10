@@ -1,5 +1,6 @@
 "use client";
 
+import PersonaChip from "@/components/profile/PersonaChip";
 import type React from "react";
 import { useEffect, useState } from "react";
 import Image from "next/image";
@@ -57,6 +58,8 @@ interface CardProps {
   snippet?: string | null;
   /** A strip across the top, e.g. "#36 · card number" for an exact match. */
   badge?: string;
+  /** Show the author's thinking shape (persona) in the footer, e.g. in a space. */
+  showPersona?: boolean;
   /** Real counts shown beside the actions. */
   likeCount?: number;
   commentCount?: number;
@@ -106,6 +109,7 @@ export default function Card({
   edited,
   snippet,
   badge,
+  showPersona = false,
   likeCount,
   commentCount,
 }: CardProps) {
@@ -396,6 +400,7 @@ export default function Card({
               </span>
             )}
             {cardData?.id != null && <span className="shrink-0 tabular-nums">· No. {cardData.id}</span>}
+            {showPersona && user && <PersonaChip username={user} />}
             {(edited ?? !!cardData?.editedAt) && (
               <span className="shrink-0 italic" title={cardData?.editedAt ? `Edited ${new Date(cardData.editedAt).toLocaleString()}` : "Edited"}>
                 · edited

@@ -1736,6 +1736,7 @@ export default function EventPage() {
                             phaseId={item.phase ?? undefined}
                             roleTypeId={item.roleTypes ?? undefined}
                             phaseLabelOverride={isRoadmap ? PHASE_ID_TO_ROADMAP[item.phase ?? ""] : undefined}
+                            showPersona
                           />
                         </div>
                       ))}
