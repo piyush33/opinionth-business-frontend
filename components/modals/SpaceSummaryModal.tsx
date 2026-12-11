@@ -272,7 +272,7 @@ export default function SpaceSummaryModal({
     return (
       <button
         onClick={() => setMinimized(false)}
-        className="mk-btn fixed bottom-6 left-6 z-50 flex items-center gap-2 rounded-[4px] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--mk-ink)]"
+        className="mk-btn fixed bottom-6 left-[var(--dock-x)] z-50 flex items-center gap-2 rounded-[4px] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--mk-ink)]"
         aria-label="Reopen space summary"
       >
         <span className="grid h-6 w-6 place-items-center rounded-[3px] bg-[var(--mk-indigo)] text-white">

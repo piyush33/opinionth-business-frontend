@@ -202,8 +202,8 @@ export default function TraceDock({
     <div
       className={`fixed z-30 ${
         open
-          ? "bottom-[8.75rem] left-4 w-[calc(100vw-2rem)] sm:bottom-6 sm:left-6 sm:w-[22rem]"
-          : "bottom-6 left-4 w-[12.5rem] sm:left-6 sm:w-[15rem]"
+          ? "bottom-[8.75rem] left-[var(--dock-x)] w-[calc(100vw-2rem)] sm:bottom-6 sm:w-[22rem]"
+          : "bottom-6 left-[var(--dock-x)] w-[12.5rem] sm:w-[15rem]"
       }`}
     >
       <div className="mk-hard overflow-hidden rounded-[6px] bg-white">
