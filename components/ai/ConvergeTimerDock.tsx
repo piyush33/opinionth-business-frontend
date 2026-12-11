@@ -36,7 +36,7 @@ export default function ConvergeTimerDock({
 
   return (
     <div
-      className="fixed bottom-[5.25rem] right-6 z-30 flex justify-end"
+      className="fixed bottom-[5.25rem] right-[var(--dock-x)] z-30 flex justify-end"
       onMouseEnter={() => setBig(true)}
       onMouseLeave={() => setBig(false)}
       onFocus={() => setBig(true)}
