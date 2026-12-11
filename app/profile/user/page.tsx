@@ -393,7 +393,7 @@ export default function ProfileUserPage() {
 
       {/* Main Content */}
       <main className="pt-34 md:pt-20 px-4 pb-8">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-7xl mx-auto">
           <button
             onClick={() => router.back()}
             className={`${btn.plain} mb-4 px-3 py-1.5 text-[14px]`}
