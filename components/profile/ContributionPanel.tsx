@@ -39,6 +39,8 @@ type Contribution = {
     };
     top: { id: number; title: string | null; space: string | null; reach: Reach; decisions: number; how: string | null; ripples: number }[];
     weights: Reach & { decisive: number; shaped: number; informed: number };
+    /** How their ripples compare in the workspace: only set when it's a compliment. */
+    standing?: { label: "top-1" | "top-10" | "top-25" | "top-50"; moreThan: number; contributors: number } | null;
   };
 };
 
@@ -123,7 +125,7 @@ export default function ContributionPanel({
         )}
       </div>
       <p className="border-t border-[var(--mk-ink)] bg-[var(--mk-paper)] px-6 py-2 text-[12px] text-[var(--mk-ink-2)]">
-        Every kind of thinker moves a team forward; there is no best persona and no ranking. Counted from cards you can see.
+        Every kind of thinker moves a team forward; there is no best persona. Ripples are only compared to celebrate impact, never to rank anyone down. Counted from cards you can see.
       </p>
     </Window>
   );
@@ -221,6 +223,14 @@ function VelocityCell({ v }: { v: Contribution["velocity"] }) {
   );
 }
 
+// Only ever appreciative: there's no chip below the top half.
+const STANDING: Record<NonNullable<Contribution["ripples"]["standing"]>["label"], { text: string; cls: string }> = {
+  "top-1": { text: "Most ripples in this workspace", cls: "bg-[var(--mk-indigo)] text-white" },
+  "top-10": { text: "Top 10% in this workspace", cls: "bg-[var(--mk-indigo)] text-white" },
+  "top-25": { text: "Top 25% in this workspace", cls: "bg-[var(--mk-indigo-soft)] text-[var(--mk-indigo-deep)]" },
+  "top-50": { text: "Top half in this workspace", cls: "bg-[var(--mk-indigo-soft)] text-[var(--mk-indigo-deep)]" },
+};
+
 const LEVEL: Record<1 | 2 | 3, { label: string; cls: string }> = {
   3: { label: "Decisive", cls: "bg-[var(--mk-indigo)] text-white" },
   2: { label: "Shaped it", cls: "bg-[var(--mk-indigo-soft)] text-[var(--mk-indigo-deep)]" },
@@ -256,6 +266,15 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
         <div className="mt-3 flex items-center gap-3">
           <span className="mk-display text-[1.9rem] leading-none tabular-nums text-[var(--mk-indigo)]">{r.total}</span>
           <RippleMark active={r.total > 0} />
+          {r.standing && (
+            <span
+              className={`ml-auto inline-flex items-center gap-1 rounded-[3px] px-2 py-1 text-[11.5px] font-semibold ${STANDING[r.standing.label].cls}`}
+              title={`More ripples than ${r.standing.moreThan}% of the ${r.standing.contributors - 1} other people who've posted here (counted from cards you can see)`}
+            >
+              {r.standing.label === "top-1" && <span aria-hidden>★</span>}
+              {STANDING[r.standing.label].text}
+            </span>
+          )}
         </div>
         {rows.length ? (
           <table className="mt-2 w-full text-[13px] leading-snug text-[var(--mk-ink-2)]">
