@@ -7,16 +7,17 @@
 // - The trail: every hop is remembered, like a browser's history: Back and
 //   Forward step along it, and any earlier step can be jumped to directly.
 //   Going somewhere new from the middle drops the steps ahead, as a browser
-//   does. Kept for this tab (sessionStorage), so it survives moving into
-//   another space and back.
+//   does. A trail belongs to one space and one sign-in (kept for the tab):
+//   entering another space, or signing in as someone else, starts afresh.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, CornerDownRight, CornerUpLeft, Route, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, CornerDownRight, CornerUpLeft, Route } from "lucide-react";
 import { tag } from "@/components/app/ui";
+import { sessionKey } from "@/lib/session";
 
 export type TraceStep = { id: number; title: string | null };
 type Trail = { steps: TraceStep[]; at: number };
 
-const KEY = "collabrr:trace";
+const PREFIX = "collabrr:trace:";
 const MAX_STEPS = 40;
 
 // "@412" in a card's words, the same rule as the app (lib/blocks.ts): not
@@ -36,36 +37,60 @@ export function refsOf(c: Linkable): number[] {
   return out;
 }
 
-const read = (): Trail => {
+const read = (key: string | null): Trail => {
+  if (!key) return { steps: [], at: -1 };
   try {
-    const t = JSON.parse(sessionStorage.getItem(KEY) || "null") as Trail | null;
+    const t = JSON.parse(sessionStorage.getItem(key) || "null") as Trail | null;
     if (t && Array.isArray(t.steps) && Number.isInteger(t.at)) return t;
   } catch {
     /* none yet */
   }
   return { steps: [], at: -1 };
 };
-const write = (t: Trail) => {
+/** Only the current space's trail is kept: drop any other (other spaces, sign-ins). */
+const dropOthers = (key: string) => {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(t));
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (k?.startsWith(PREFIX) && k !== key) sessionStorage.removeItem(k);
+    }
+  } catch {
+    /* nothing kept */
+  }
+};
+const write = (key: string | null, t: Trail) => {
+  if (!key) return;
+  try {
+    sessionStorage.setItem(key, JSON.stringify(t));
   } catch {
     /* private mode: the trail just lasts for this page */
   }
 };
 
-/** The trail, and moving along it. */
-export function useTrace() {
+/**
+ * The trail for this space and sign-in, and moving along it. `space` is the
+ * space's id (null until it's known: nothing is kept until then).
+ */
+export function useTrace(space: number | null) {
+  const key = space ? `${PREFIX}${sessionKey()}|${space}` : null;
   const [trail, setTrail] = useState<Trail>({ steps: [], at: -1 });
-  useEffect(() => setTrail(read()), []);
-  const save = useCallback((t: Trail) => {
-    setTrail(t);
-    write(t);
-  }, []);
+  useEffect(() => {
+    // Entering a space (or signing in as someone else) leaves other trails behind.
+    if (key) dropOthers(key);
+    setTrail(read(key));
+  }, [key]);
+  const save = useCallback(
+    (t: Trail) => {
+      setTrail(t);
+      write(key, t);
+    },
+    [key],
+  );
 
   /** Follow a link from `from` (where you are) to `to`: a new step. */
   const visit = useCallback(
     (from: TraceStep | null, to: TraceStep) => {
-      const t = read();
+      const t = read(key);
       // Keep the steps up to where you are now; anything ahead is dropped.
       let steps = t.steps.slice(0, t.at + 1);
       if (from && steps[steps.length - 1]?.id !== from.id) steps.push(from);
@@ -73,32 +98,31 @@ export function useTrace() {
       steps = steps.slice(-MAX_STEPS);
       save({ steps, at: steps.length - 1 });
     },
-    [save],
+    [key, save],
   );
 
   /** Move to step `i` of the trail (Back, Forward or a jump); returns that step. */
   const moveTo = useCallback(
     (i: number): TraceStep | null => {
-      const t = read();
+      const t = read(key);
       if (i < 0 || i >= t.steps.length) return null;
       save({ ...t, at: i });
       return t.steps[i];
     },
-    [save],
+    [key, save],
   );
 
   /** Fill in a step's title once the card is known (e.g. it was in another space). */
   const name = useCallback(
     (id: number, title: string | null) => {
-      const t = read();
+      const t = read(key);
       if (!title || !t.steps.some((s) => s.id === id && !s.title)) return;
       save({ ...t, steps: t.steps.map((s) => (s.id === id && !s.title ? { ...s, title } : s)) });
     },
-    [save],
+    [key, save],
   );
 
-  const clear = useCallback(() => save({ steps: [], at: -1 }), [save]);
-  return { steps: trail.steps, at: trail.at, visit, moveTo, name, clear };
+  return { steps: trail.steps, at: trail.at, visit, moveTo, name };
 }
 
 const label = (s: TraceStep) => s.title?.trim() || `Card No. ${s.id}`;
@@ -228,19 +252,6 @@ export default function TraceDock({
           >
             {open ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
           </button>
-          {steps.length > 0 && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                trace.clear();
-              }}
-              className="grid h-7 w-7 place-items-center rounded-[3px] text-[var(--mk-ink-2)] hover:bg-[var(--mk-indigo-soft)]"
-              aria-label="Clear the trace"
-              title="Clear the trail"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
         </div>
 
         {open && (

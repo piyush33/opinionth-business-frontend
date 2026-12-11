@@ -848,7 +848,7 @@ export default function EventPage() {
   };
 
   // Following an @id link is a step on the trace (so you can go back).
-  const trace = useTrace();
+  const trace = useTrace(resolvedLayerId ?? null);
   const handleCardTagClick = (cardId: number) => {
     const here = homeFeed.find((c) => c.id === cardId);
     trace.visit(selectedCard ? { id: selectedCard.id, title: selectedCard.title ?? null } : null, { id: cardId, title: here?.title ?? null });
