@@ -81,7 +81,7 @@ export default function ProfileUserPage() {
   const [savedPosts, setSavedPosts] = useState<CardItem[]>([]);
   const [repostedPosts, setRepostedPosts] = useState<CardItem[]>([]);
   // Their cards and reposts load 30 at a time.
-  const [more, setMore] = useState({ created: false, reposted: false });
+  const [more, setMore] = useState({ created: false, reposted: false, liked: false });
   const [loadingMore, setLoadingMore] = useState(false);
 
   // Modal states
@@ -141,7 +141,13 @@ export default function ProfileUserPage() {
       icon: Bubbles,
       count: `${opinionPosts.length}${more.created || more.reposted ? "+" : ""}`,
     },
-    // What someone liked or saved is private to them.
+    {
+      id: "liked",
+      name: "Liked",
+      icon: Heart,
+      count: `${likedPosts.length}${more.liked ? "+" : ""}`,
+    },
+    // What someone saved is private to them.
   ];
 
   useEffect(() => {
@@ -200,8 +206,8 @@ export default function ProfileUserPage() {
       try {
         const token = localStorage.getItem("token");
 
-        // Fetch profile data (only public posts for other users)
-        const [createdRes, repostedRes] =
+        // Their cards, reposts and likes (the server only returns cards you can see)
+        const [createdRes, repostedRes, likedRes] =
           await Promise.all([
             fetch(
               `/nest-api/orgs/${orgId}/profilefeed/${profileUser.username}/created?limit=${TAB_PAGE}`,
@@ -215,12 +221,17 @@ export default function ProfileUserPage() {
                 headers: { Authorization: `Bearer ${token}` },
               }
             ),
+            fetch(`/nest-api/orgs/${orgId}/profilefeed/${profileUser.username}/liked?limit=${TAB_PAGE}`, {
+              headers: { Authorization: `Bearer ${token}` },
+            }),
           ]);
 
         const [created, reposted] = await Promise.all([
           createdRes.json(),
           repostedRes.json(),
         ]);
+        // An older server answers [] for someone else's likes; treat errors the same.
+        const liked: CardItem[] = likedRes.ok ? await likedRes.json().catch(() => []) : [];
 
         // Filter only public posts for other users
         const publicCreated = created.filter((item: any) => !item.privacy);
@@ -230,10 +241,10 @@ export default function ProfileUserPage() {
 
         setCreatedPosts(publicCreated);
         setRepostedPosts(publicReposted);
-        setMore({ created: created.length === TAB_PAGE, reposted: reposted.length === TAB_PAGE });
+        setLikedPosts(liked.filter((item: any) => !item.privacy));
+        setMore({ created: created.length === TAB_PAGE, reposted: reposted.length === TAB_PAGE, liked: liked.length === TAB_PAGE });
 
-        // For other users, we don't show liked/saved (privacy)
-        setLikedPosts([]);
+        // What someone saved stays private to them.
         setSavedPosts([]);
 
 
@@ -253,14 +264,16 @@ export default function ProfileUserPage() {
     setLoadingMore(true);
     try {
       const headers = { Authorization: `Bearer ${localStorage.getItem("token")}` };
-      for (const k of (["created", "reposted"] as const).filter((k) => more[k])) {
-        const have = k === "created" ? createdPosts : repostedPosts;
+      // The open tab's lists: Opinion is cards and reposts, Liked is likes.
+      const kinds = (activeTab === "liked" ? (["liked"] as const) : (["created", "reposted"] as const)).filter((k) => more[k]);
+      for (const k of kinds) {
+        const have = k === "created" ? createdPosts : k === "reposted" ? repostedPosts : likedPosts;
         const r = await fetch(`/nest-api/orgs/${orgId}/profilefeed/${profileUser.username}/${k}?limit=${TAB_PAGE}&offset=${have.length}`, { headers });
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const page: CardItem[] = await r.json();
         const seen = new Set(have.map((c) => c.id));
         const add = page.filter((c) => !seen.has(c.id)).map((c) => (k === "reposted" ? { ...c, reposted: true } : c));
-        (k === "created" ? setCreatedPosts : setRepostedPosts)((prev) => [...prev, ...add]);
+        (k === "created" ? setCreatedPosts : k === "reposted" ? setRepostedPosts : setLikedPosts)((prev) => [...prev, ...add]);
         setMore((m) => ({ ...m, [k]: page.length === TAB_PAGE }));
       }
     } catch {
@@ -588,7 +601,7 @@ export default function ProfileUserPage() {
               ))}
             </MasonryGrid>
           ) : null}
-          {!isLoading && activeTab === "opinion" && (more.created || more.reposted) && (
+          {!isLoading && ((activeTab === "opinion" && (more.created || more.reposted)) || (activeTab === "liked" && more.liked)) && (
             <div className="flex justify-center py-6">
               <button type="button" onClick={loadMoreTab} disabled={loadingMore} className={`${btn.plain} px-4 py-2 text-[14px]`}>
                 {loadingMore ? "Loading…" : "Show more"}
@@ -606,7 +619,9 @@ export default function ProfileUserPage() {
               <div className="text-[14px] tracking-tight text-[var(--mk-ink-2)]">
                 {activeTab === "opinion"
                   ? `${profileUser.name} hasn't shared any opinions yet.`
-                  : `No ${activeTab} posts available.`}
+                  : activeTab === "liked"
+                    ? `${profileUser.name} hasn't liked any cards you can see yet.`
+                    : `No ${activeTab} posts available.`}
               </div>
             </div>
           )}
