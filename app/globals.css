@@ -4,14 +4,14 @@
   --background: #ffffff;
   --foreground: #171717;
   /* Floating buttons (Add a card, Trace, open spaces, timers) sit on the
-     content's edge (max-w-7xl), not the window's, so on wide screens they
+     content's edge (max-w-7xl), 10px in from its corner, not the window's, so on wide screens they
      line up with the page instead of drifting to the corners. Percentages
      here resolve against the viewport where a fixed element uses them. */
   --dock-x: 1rem;
 }
 @media (min-width: 640px) {
   :root {
-    --dock-x: max(1.5rem, calc((100% - 80rem) / 2));
+    --dock-x: max(1.5rem, calc((100% - 80rem) / 2 + 10px));
   }
 }
 
