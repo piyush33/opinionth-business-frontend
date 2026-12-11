@@ -269,7 +269,6 @@ function RipplesCell({ r, whose, own }: { r: Contribution["ripples"]; whose: str
           {r.standing && (
             <span
               className={`ml-auto inline-flex items-center gap-1 rounded-[3px] px-2 py-1 text-[11.5px] font-semibold ${STANDING[r.standing.label].cls}`}
-              title={`More ripples than ${r.standing.moreThan}% of the ${r.standing.contributors - 1} other people who've posted here (counted from cards you can see)`}
             >
               {r.standing.label === "top-1" && <span aria-hidden>★</span>}
               {STANDING[r.standing.label].text}
