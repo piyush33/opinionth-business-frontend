@@ -348,7 +348,7 @@ export default function ProfilePage() {
 
       {/* Main Content */}
       <main className="pt-34 md:pt-20 px-4 pb-8">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-7xl mx-auto">
           {/* Profile Header */}
           <Window title={`profile://${user.username}`} className="mb-8">
             <div className="flex flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:items-start lg:gap-8">
