@@ -719,7 +719,7 @@ export default function CardExpansionPage() {
       {/* Main Content */}
       <main className="pt-[7.5rem] md:pt-20">
         {/* Desktop Layout */}
-        <div className="container mx-auto hidden max-w-7xl px-4 py-8 md:block">
+        <div className="mx-auto hidden max-w-[calc(80rem+2rem)] px-4 py-8 md:block">
           <div className="mb-4 flex items-center gap-3">
             <button
               onClick={goBack}
