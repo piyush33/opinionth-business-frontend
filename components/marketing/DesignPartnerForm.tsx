@@ -53,8 +53,28 @@ function Choice({
   );
 }
 
-/** "Become a design partner": qualifies on team size and time zones, then saves the request. */
-export default function DesignPartnerForm() {
+type Props = {
+  /** Saved with the request, so the team can tell where it came from. */
+  source?: string;
+  submitLabel?: string;
+  sentTitle?: string;
+  sentText?: string;
+  /** Prefix for field ids, so two forms can share a page. */
+  idPrefix?: string;
+};
+
+/**
+ * Qualifies on team size and time zones, then saves the request to the
+ * backend (POST /public/design-partners). Used for design-partner requests
+ * and for booking a demo; the `source` tells them apart.
+ */
+export default function DesignPartnerForm({
+  source = "collabrr.io",
+  submitLabel = "Request a design-partner spot",
+  sentTitle = "Thanks. We'll be in touch.",
+  sentText = "We'll email you to set up your first session: one live decision, run in Collabrr with your team.",
+  idPrefix = "dp",
+}: Props = {}) {
   const [teamSize, setTeamSize] = useState("");
   const [timeZones, setTimeZones] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
@@ -80,7 +100,7 @@ export default function DesignPartnerForm() {
           website: f.get("website"),
           teamSize,
           timeZones,
-          source: "collabrr.io",
+          source,
         }),
       });
       if (!res.ok) {
@@ -101,10 +121,8 @@ export default function DesignPartnerForm() {
     return (
       <div className="mk-hard flex flex-col items-start gap-3 rounded-[6px] bg-white p-6 sm:p-8" role="status">
         <CheckCircle2 className="h-8 w-8 text-[var(--mk-green)]" />
-        <h3 className="mk-display text-3xl">Thanks. We&apos;ll be in touch.</h3>
-        <p className="max-w-md text-[15px] leading-relaxed text-[var(--mk-ink-2)]">
-          We&apos;ll email you to set up your first session: one live decision, run in Collabrr with your team.
-        </p>
+        <h3 className="mk-display text-3xl">{sentTitle}</h3>
+        <p className="max-w-md text-[15px] leading-relaxed text-[var(--mk-ink-2)]">{sentText}</p>
       </div>
     );
   }
@@ -113,22 +131,22 @@ export default function DesignPartnerForm() {
     <form onSubmit={onSubmit} className="mk-hard grid gap-4 rounded-[6px] bg-white p-5 sm:p-7" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="dp-name" className={label}>Name</label>
-          <input id="dp-name" name="name" required autoComplete="name" className={field} />
+          <label htmlFor={`${idPrefix}-name`} className={label}>Name</label>
+          <input id={`${idPrefix}-name`} name="name" required autoComplete="name" className={field} />
         </div>
         <div>
-          <label htmlFor="dp-email" className={label}>Work email</label>
-          <input id="dp-email" name="email" type="email" required autoComplete="email" className={field} />
+          <label htmlFor={`${idPrefix}-email`} className={label}>Work email</label>
+          <input id={`${idPrefix}-email`} name="email" type="email" required autoComplete="email" className={field} />
         </div>
         <div>
-          <label htmlFor="dp-company" className={label}>Company</label>
-          <input id="dp-company" name="company" required autoComplete="organization" className={field} />
+          <label htmlFor={`${idPrefix}-company`} className={label}>Company</label>
+          <input id={`${idPrefix}-company`} name="company" required autoComplete="organization" className={field} />
         </div>
         <div>
-          <label htmlFor="dp-role" className={label}>
+          <label htmlFor={`${idPrefix}-role`} className={label}>
             Role <span className="text-[var(--mk-ink-2)]">· optional</span>
           </label>
-          <input id="dp-role" name="role" autoComplete="organization-title" placeholder="e.g. Head of Product" className={field} />
+          <input id={`${idPrefix}-role`} name="role" autoComplete="organization-title" placeholder="e.g. Head of Product" className={field} />
         </div>
       </div>
       <div>
@@ -140,21 +158,21 @@ export default function DesignPartnerForm() {
         <Choice name="Time zones" options={TIME_ZONES} value={timeZones} onChange={setTimeZones} />
       </div>
       <div>
-        <label htmlFor="dp-decision" className={label}>
+        <label htmlFor={`${idPrefix}-decision`} className={label}>
           One decision you&apos;d bring <span className="text-[var(--mk-ink-2)]">· optional</span>
         </label>
         <textarea
-          id="dp-decision"
+          id={`${idPrefix}-decision`}
           name="decision"
           rows={3}
-          placeholder="e.g. Should we rebuild billing as an event-driven service?"
+          placeholder="e.g. Should we rebuild the product catalogue around one attribute model?"
           className={`${field} resize-y`}
         />
       </div>
       {/* Honeypot: hidden from people, filled by bots */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
-        <label htmlFor="dp-website">Website</label>
-        <input id="dp-website" name="website" tabIndex={-1} autoComplete="off" />
+        <label htmlFor={`${idPrefix}-website`}>Website</label>
+        <input id={`${idPrefix}-website`} name="website" tabIndex={-1} autoComplete="off" />
       </div>
       {error && <p className="text-sm font-medium text-[var(--mk-amber)]" role="alert">{error}</p>}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -164,7 +182,7 @@ export default function DesignPartnerForm() {
           className="mk-btn inline-flex items-center gap-2 rounded-[4px] bg-[var(--mk-indigo)] px-5 py-3 text-[15px] font-semibold tracking-tight text-white disabled:opacity-70"
         >
           {state === "sending" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          Request a design-partner spot
+          {submitLabel}
           {state === "sending" ? null : <ArrowRight className="h-4 w-4" />}
         </button>
         <span className="text-[13px] text-[var(--mk-ink-2)]">We only use this to contact you about Collabrr.</span>

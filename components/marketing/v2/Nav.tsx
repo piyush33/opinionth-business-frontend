@@ -11,7 +11,7 @@ import { THINKING } from "./thinking";
 
 // Where the landing lives.
 export const HOME = "/";
-export const DEMO = "mailto:sales@collabrr.io?subject=Collabrr%20demo";
+export const DEMO = "/demo";
 
 export const FEATURES = [
   { id: "conversations", title: "Linked conversations", line: "Documentation crafted in place, card by card." },
