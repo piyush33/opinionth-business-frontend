@@ -227,7 +227,6 @@ export default function LandingV2() {
             </div>
           </div>
         </section>
-        <DitherBand color="var(--mk-ink)" className="bg-[var(--mk-paper)]" />
       </main>
       <Footer />
     </div>
@@ -236,24 +235,24 @@ export default function LandingV2() {
 
 export function Footer() {
   return (
-    <footer className="border-t border-[var(--mk-ink)] bg-[var(--mk-paper)] py-10">
+    <footer className="border-t border-white/15 bg-[var(--mk-ink)] py-10 text-white">
       <div className={`${wrap} flex flex-wrap items-center justify-between gap-6`}>
-        <Logo size={22} />
-        <nav className="flex flex-wrap gap-5 text-[14px] tracking-tight text-[var(--mk-ink-2)]" aria-label="Footer">
-          <Link href="/thinking" className="hover:text-[var(--mk-ink)]">
+        <Logo size={22} light />
+        <nav className="flex flex-wrap gap-5 text-[14px] tracking-tight text-white/65" aria-label="Footer">
+          <Link href="/thinking" className="hover:text-white">
             Thinking
           </Link>
-          <a href={MEDIUM} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-[var(--mk-ink)]">
+          <a href={MEDIUM} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-white">
             Essays <ArrowUpRight className="h-3.5 w-3.5" />
           </a>
-          <a href={DEMO} className="hover:text-[var(--mk-ink)]">
+          <a href={DEMO} className="hover:text-white">
             Book a demo
           </a>
-          <Link href="/login" className="hover:text-[var(--mk-ink)]">
+          <Link href="/login" className="hover:text-white">
             Log in
           </Link>
         </nav>
-        <p className="mk-pixel text-[10.5px] text-[var(--mk-ink-2)]">© {new Date().getFullYear()} Collabrr</p>
+        <p className="mk-pixel text-[10.5px] text-white/50">© {new Date().getFullYear()} Collabrr</p>
       </div>
     </footer>
   );

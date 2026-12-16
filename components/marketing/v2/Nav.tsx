@@ -21,11 +21,11 @@ export const FEATURES = [
   { id: "direction", title: "Converge and trace", line: "A decision owned at the top, aimed by everyone." },
 ];
 
-export function Logo({ size = 26 }: { size?: number }) {
+export function Logo({ size = 26, light = false }: { size?: number; light?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
       <Image src="/brand/collabrr-logo.png" alt="" width={Math.round(size * 1.39)} height={size} priority />
-      <span className="text-[1.22rem] font-bold tracking-[-0.04em] text-[var(--mk-ink)]">Collabrr</span>
+      <span className={`text-[1.22rem] font-bold tracking-[-0.04em] ${light ? "text-white" : "text-[var(--mk-ink)]"}`}>Collabrr</span>
     </span>
   );
 }
