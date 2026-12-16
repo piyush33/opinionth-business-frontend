@@ -13,19 +13,19 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <div className="min-h-screen bg-white text-[#191919]">
+    <div className="min-h-screen bg-[var(--mk-paper)] text-[var(--mk-ink)]">
       <Nav />
       <main className="mx-auto w-full max-w-[880px] px-4 pb-24 pt-16 sm:px-6 sm:pt-24">
-        <h1 className="text-[2.6rem] font-bold leading-[1.05] tracking-[-0.04em] sm:text-[3.6rem]">The thinking behind Collabrr.</h1>
-        <p className="mt-5 max-w-[620px] text-[18px] leading-[1.55] text-[#6b6b6b]">
+        <h1 className="mk-display text-[2.6rem] sm:text-[3.6rem]">The thinking behind Collabrr.</h1>
+        <p className="mt-5 max-w-[620px] text-[18px] leading-[1.55] text-[var(--mk-ink-2)]">
           How teams reason together, why meetings and brainstorms stop at the surface, and where AI belongs in the conversation.
         </p>
-        <ul className="mt-14 divide-y divide-[#efefed] border-y border-[#efefed]">
+        <ul className="mt-14 divide-y divide-[var(--mk-rule)] border-y border-[var(--mk-rule)]">
           {THINKING.map((t) => (
             <li key={t.slug}>
               <Link href={`/thinking/${t.slug}`} className="group block py-7">
                 <span className="block text-[22px] font-semibold tracking-[-0.025em] group-hover:text-[var(--mk-indigo)]">{t.title}</span>
-                <span className="mt-2 block text-[16px] leading-[1.55] text-[#6b6b6b]">{t.dek}</span>
+                <span className="mt-2 block text-[16px] leading-[1.55] text-[var(--mk-ink-2)]">{t.dek}</span>
               </Link>
             </li>
           ))}

@@ -23,20 +23,20 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const i = THINKING.indexOf(t);
   const next = THINKING[(i + 1) % THINKING.length];
   return (
-    <div className="min-h-screen bg-white text-[#191919]">
+    <div className="min-h-screen bg-[var(--mk-paper)] text-[var(--mk-ink)]">
       <Nav />
       <main className="mx-auto w-full max-w-[720px] px-4 pb-24 pt-12 sm:px-6 sm:pt-20">
-        <Link href="/thinking" className="inline-flex items-center gap-1 text-[14px] text-[#6b6b6b] hover:text-[#191919]">
+        <Link href="/thinking" className="inline-flex items-center gap-1 text-[14px] text-[var(--mk-ink-2)] hover:text-[var(--mk-ink)]">
           <ArrowLeft className="h-4 w-4" /> Thinking
         </Link>
-        <h1 className="mt-6 text-[2.6rem] font-bold leading-[1.05] tracking-[-0.04em] sm:text-[3.4rem]">{t.title}</h1>
-        <p className="mt-5 text-[19px] leading-[1.55] text-[#6b6b6b]">{t.dek}</p>
+        <h1 className="mt-6 mk-display text-[2.6rem] sm:text-[3.4rem]">{t.title}</h1>
+        <p className="mt-5 text-[19px] leading-[1.55] text-[var(--mk-ink-2)]">{t.dek}</p>
         <div className="mt-12 space-y-10">
           {t.sections.map((s) => (
             <section key={s.h}>
               <h2 className="text-[21px] font-semibold tracking-[-0.02em]">{s.h}</h2>
               {s.p.map((p, k) => (
-                <p key={k} className="mt-3 text-[17px] leading-[1.7] text-[#37352f]">
+                <p key={k} className="mt-3 text-[17px] leading-[1.7] text-[var(--mk-ink)]">
                   {p}
                 </p>
               ))}
@@ -44,12 +44,12 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           ))}
         </div>
         {t.essay && (
-          <a href={t.essay} target="_blank" rel="noopener noreferrer" className="mt-12 inline-flex items-center gap-1.5 rounded-[10px] border border-[#e9e9e7] px-4 py-2.5 text-[15px] font-medium hover:bg-[#f9f9f8]">
+          <a href={t.essay} target="_blank" rel="noopener noreferrer" className="mt-12 inline-flex items-center gap-1.5 mk-btn rounded-[4px] bg-white px-4 py-2.5 text-[15px] font-semibold tracking-tight">
             Read the full essay <ArrowUpRight className="h-4 w-4" />
           </a>
         )}
-        <Link href={`/thinking/${next.slug}`} className="group mt-16 block border-t border-[#efefed] pt-8">
-          <span className="text-[13px] text-[#9b9a97]">Next</span>
+        <Link href={`/thinking/${next.slug}`} className="group mt-16 block border-t border-[var(--mk-rule)] pt-8">
+          <span className="text-[13px] text-[var(--mk-ink-2)]">Next</span>
           <span className="mt-1 flex items-center gap-2 text-[20px] font-semibold tracking-[-0.02em] group-hover:text-[var(--mk-indigo)]">
             {next.title} <ArrowRight className="h-5 w-5" />
           </span>

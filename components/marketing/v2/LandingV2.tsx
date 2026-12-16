@@ -1,4 +1,6 @@
-// collabrr.io, the clean version: five folds, lots of white, one idea each.
+// collabrr.io, the clean version: five folds, one idea each, in Collabrr's
+// own look (paper and ink, pixel labels, hard offset shadows, indigo and
+// cyan), with far fewer elements than before.
 // 1. The big message and a quiet product window.
 // 2. AI at the point of action, live.
 // 3. The jelly mind: why thinking in overlap beats a meeting or a brainstorm.
@@ -13,23 +15,29 @@ import Forces from "./Forces";
 import PointOfActionDemo from "../PointOfActionDemo";
 import { MEDIUM, THINKING } from "./thinking";
 
-const wrap = "mx-auto w-full max-w-[1200px] px-4 sm:px-6";
-const eyebrow = "text-[14px] font-medium text-[var(--mk-indigo)]";
-const h2 = "mt-3 text-[2.25rem] font-bold leading-[1.08] tracking-[-0.035em] text-[#191919] sm:text-[3rem]";
-const lede = "mt-5 text-[17px] leading-[1.55] text-[#6b6b6b] sm:text-[19px]";
+const wrap = "mx-auto w-full max-w-6xl px-4 sm:px-6";
+const h2 = "mk-display mt-4 text-[2.4rem] sm:text-[3.4rem]";
+const lede = "mt-6 text-[17px] leading-[1.6] tracking-[-0.01em] text-[var(--mk-ink-2)] sm:text-[18px]";
 
-function Primary({ children, href = "/login" }: { children: React.ReactNode; href?: string }) {
+export function Label({ children, tone = "ink" }: { children: React.ReactNode; tone?: "ink" | "light" }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1.5 rounded-[10px] bg-[var(--mk-indigo)] px-5 py-3 text-[16px] font-medium text-white transition-colors hover:bg-[var(--mk-indigo-deep)]">
+    <p className={`mk-bit inline-flex items-center gap-2 ${tone === "light" ? "text-[#8fe3f3]" : "text-[var(--mk-indigo)]"}`}>
+      <span aria-hidden className={`inline-block h-2 w-2 ${tone === "light" ? "bg-[#8fe3f3]" : "bg-[var(--mk-indigo)]"}`} />
       {children}
-    </Link>
+    </p>
   );
 }
-function Secondary({ children, href }: { children: React.ReactNode; href: string }) {
+
+function Ctas() {
   return (
-    <a href={href} className="inline-flex items-center gap-1.5 rounded-[10px] px-5 py-3 text-[16px] font-medium text-[var(--mk-indigo)] transition-colors hover:bg-[var(--mk-indigo-soft)]">
-      {children}
-    </a>
+    <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+      <Link href="/login" className="mk-btn inline-flex items-center gap-2 rounded-[4px] bg-[var(--mk-indigo)] px-6 py-3.5 text-[15px] font-semibold tracking-tight text-white">
+        Get Collabrr free <ArrowRight className="h-4 w-4" />
+      </Link>
+      <a href={DEMO} className="mk-btn inline-flex items-center rounded-[4px] bg-white px-6 py-3.5 text-[15px] font-semibold tracking-tight text-[var(--mk-ink)]">
+        Book a demo
+      </a>
+    </div>
   );
 }
 
@@ -41,23 +49,21 @@ const DIRECTION = [
 
 export default function LandingV2() {
   return (
-    <div className="min-h-screen bg-white text-[#191919]">
+    <div className="min-h-screen overflow-x-clip bg-[var(--mk-paper)] text-[var(--mk-ink)]">
       <Nav />
       <main>
         {/* 1. Hero */}
-        <section id="conversations" className="scroll-mt-16 pb-16 pt-16 sm:pb-24 sm:pt-24">
+        <section id="conversations" className="mk-grid scroll-mt-16 border-b border-[var(--mk-ink)] pb-16 pt-14 sm:pb-24 sm:pt-20">
           <div className={wrap}>
-            <div className="mx-auto max-w-[920px] text-center">
-              <h1 className="text-[2.7rem] font-bold leading-[1.04] tracking-[-0.045em] text-[#191919] sm:text-[4rem] lg:text-[4.5rem]">
+            <div className="mx-auto max-w-[940px] text-center">
+              <h1 className="mk-display text-[2.8rem] sm:text-[4.2rem] lg:text-[4.8rem]">
                 Where your team&apos;s core thinking shapes direction, together with AI.
+                <span className="mk-cursor" aria-hidden />
               </h1>
-              <p className="mx-auto mt-6 max-w-[640px] text-[18px] leading-[1.5] text-[#6b6b6b] sm:text-[21px]">
-                Documentation, written as linked conversations on the go, on a social whiteboard.
+              <p className="mx-auto mt-7 max-w-[660px] text-[18px] leading-[1.5] tracking-[-0.01em] text-[var(--mk-ink-2)] sm:text-[21px]">
+                Documentation, crafted as a linked conversation in place, on a social whiteboard.
               </p>
-              <div className="mt-9 flex flex-wrap items-center justify-center gap-2">
-                <Primary>Get Collabrr free</Primary>
-                <Secondary href={DEMO}>Book a demo</Secondary>
-              </div>
+              <Ctas />
             </div>
             <div className="mx-auto mt-14 max-w-[1080px] sm:mt-20">
               <HeroWindow />
@@ -66,27 +72,27 @@ export default function LandingV2() {
         </section>
 
         {/* 2. AI at the point of action */}
-        <section id="point-of-action" className="scroll-mt-16 py-16 sm:py-24">
+        <section id="point-of-action" className="mk-scan scroll-mt-16 bg-[var(--mk-ink)] py-20 text-white sm:py-28">
           <div className={wrap}>
-            <div className="mx-auto max-w-[760px] text-center">
-              <p className={eyebrow}>Collabrr AI</p>
-              <h2 className={h2}>Thinking at the point of action.</h2>
-              <p className={lede}>
+            <div className="mx-auto max-w-[780px] text-center">
+              <Label tone="light">Collabrr AI</Label>
+              <h2 className="mk-display mt-4 text-[2.4rem] sm:text-[3.4rem]">Thinking at the point of action.</h2>
+              <p className="mt-6 text-[17px] leading-[1.6] tracking-[-0.01em] text-white/70 sm:text-[18px]">
                 AI lives on the card you&apos;re reading, beside the point being argued. It suggests the next card, answers from the space or
                 the web, and maps where people agree. People still make the call.
               </p>
             </div>
-            <div className="mt-12 rounded-[20px] bg-[#0d0e18] p-4 text-white sm:p-8 lg:p-10">
+            <div className="mt-14">
               <PointOfActionDemo />
             </div>
           </div>
         </section>
 
         {/* 3. Jelly mind */}
-        <section id="jelly-mind" className="scroll-mt-16 bg-[#f9f9f8] py-16 sm:py-24">
+        <section id="jelly-mind" className="scroll-mt-16 border-b border-[var(--mk-ink)] bg-white py-20 sm:py-28">
           <div className={wrap}>
-            <div className="mx-auto max-w-[760px] text-center">
-              <p className={eyebrow}>Thinking in overlap</p>
+            <div className="mx-auto max-w-[780px] text-center">
+              <Label>Thinking in overlap</Label>
               <h2 className={h2}>A jelly mind for your team.</h2>
               <p className={lede}>
                 Brainstorms keep ideas solid and side by side. In Collabrr, views stay soft over days, so they overlap, reshape each other,
@@ -100,24 +106,24 @@ export default function LandingV2() {
         </section>
 
         {/* 4. Ideas up, commitment down */}
-        <section id="direction" className="scroll-mt-16 py-16 sm:py-24">
+        <section id="direction" className="scroll-mt-16 border-b border-[var(--mk-ink)] py-20 sm:py-28">
           <div className={wrap}>
-            <div className="mx-auto max-w-[760px] text-center">
-              <p className={eyebrow}>Converge and trace</p>
+            <div className="mx-auto max-w-[780px] text-center">
+              <Label>Converge and trace</Label>
               <h2 className={h2}>Ideas up. Commitment down.</h2>
               <p className={lede}>
                 The decision is still owned at the top. What changes is the aim: every angle pulls, so the call lands on what holds up and
                 is less likely to reverse.
               </p>
             </div>
-            <div className="mt-12">
+            <div className="mk-hard mx-auto mt-12 max-w-[900px] rounded-[6px] bg-white px-4 py-8 sm:px-8">
               <Forces />
             </div>
-            <div className="mx-auto mt-14 grid max-w-[1000px] gap-8 sm:grid-cols-3">
+            <div className="mx-auto mt-14 grid max-w-[1000px] border-l border-t border-[var(--mk-ink)] sm:grid-cols-3">
               {DIRECTION.map((d) => (
-                <div key={d.t}>
-                  <h3 className="text-[17px] font-semibold tracking-[-0.02em]">{d.t}</h3>
-                  <p className="mt-2 text-[15px] leading-[1.55] text-[#6b6b6b]">{d.d}</p>
+                <div key={d.t} className="border-b border-r border-[var(--mk-ink)] bg-white p-6">
+                  <h3 className="text-[17px] font-bold tracking-[-0.03em]">{d.t}</h3>
+                  <p className="mt-2 text-[15px] leading-[1.55] tracking-tight text-[var(--mk-ink-2)]">{d.d}</p>
                 </div>
               ))}
             </div>
@@ -125,29 +131,29 @@ export default function LandingV2() {
         </section>
 
         {/* 5. Close */}
-        <section className="border-t border-[#efefed] py-20 sm:py-28">
+        <section className="mk-grid py-20 sm:py-28">
           <div className={wrap}>
-            <div className="mx-auto max-w-[760px] text-center">
-              <h2 className="text-[2.5rem] font-bold leading-[1.05] tracking-[-0.04em] sm:text-[3.6rem]">Before it&apos;s knowledge, it&apos;s thinking.</h2>
+            <div className="mx-auto max-w-[780px] text-center">
+              <h2 className="mk-display text-[2.6rem] sm:text-[3.8rem]">
+                Before it&apos;s knowledge, it&apos;s thinking.
+                <span className="mk-cursor" aria-hidden />
+              </h2>
               <p className={lede}>Give your team&apos;s hardest questions a place to take shape.</p>
-              <div className="mt-9 flex flex-wrap items-center justify-center gap-2">
-                <Primary>Get Collabrr free</Primary>
-                <Secondary href={DEMO}>Book a demo</Secondary>
-              </div>
+              <Ctas />
             </div>
 
             <div className="mx-auto mt-20 max-w-[1080px]">
               <div className="flex items-end justify-between gap-4">
-                <h3 className="text-[20px] font-semibold tracking-[-0.02em]">The thinking behind Collabrr</h3>
-                <Link href="/thinking" className="inline-flex items-center gap-1 text-[14.5px] font-medium text-[var(--mk-indigo)] hover:underline">
+                <Label>The thinking behind Collabrr</Label>
+                <Link href="/thinking" className="inline-flex items-center gap-1 text-[14px] font-semibold tracking-tight text-[var(--mk-indigo)] hover:underline">
                   All thinking <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
-              <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 {THINKING.map((t) => (
-                  <Link key={t.slug} href={`/thinking/${t.slug}`} className="group rounded-[12px] border border-[#ececec] p-4 transition-colors hover:bg-[#f9f9f8]">
-                    <span className="block text-[15px] font-semibold tracking-[-0.02em] group-hover:text-[var(--mk-indigo)]">{t.title}</span>
-                    <span className="mt-1.5 block text-[13.5px] leading-[1.45] text-[#6b6b6b]">{t.line}</span>
+                  <Link key={t.slug} href={`/thinking/${t.slug}`} className="mk-hard-sm mk-lift group rounded-[5px] bg-white p-4">
+                    <span className="block text-[15px] font-bold tracking-[-0.03em] group-hover:text-[var(--mk-indigo)]">{t.title}</span>
+                    <span className="mt-1.5 block text-[13.5px] leading-[1.45] tracking-tight text-[var(--mk-ink-2)]">{t.line}</span>
                   </Link>
                 ))}
               </div>
@@ -162,24 +168,24 @@ export default function LandingV2() {
 
 export function Footer() {
   return (
-    <footer className="border-t border-[#efefed] py-10">
+    <footer className="border-t border-[var(--mk-ink)] bg-[var(--mk-paper)] py-10">
       <div className={`${wrap} flex flex-wrap items-center justify-between gap-6`}>
-        <Logo size={20} />
-        <nav className="flex flex-wrap gap-5 text-[14px] text-[#6b6b6b]" aria-label="Footer">
-          <Link href="/thinking" className="hover:text-[#191919]">
+        <Logo size={22} />
+        <nav className="flex flex-wrap gap-5 text-[14px] tracking-tight text-[var(--mk-ink-2)]" aria-label="Footer">
+          <Link href="/thinking" className="hover:text-[var(--mk-ink)]">
             Thinking
           </Link>
-          <a href={MEDIUM} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-[#191919]">
+          <a href={MEDIUM} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-[var(--mk-ink)]">
             Essays <ArrowUpRight className="h-3.5 w-3.5" />
           </a>
-          <a href={DEMO} className="hover:text-[#191919]">
+          <a href={DEMO} className="hover:text-[var(--mk-ink)]">
             Book a demo
           </a>
-          <Link href="/login" className="hover:text-[#191919]">
+          <Link href="/login" className="hover:text-[var(--mk-ink)]">
             Log in
           </Link>
         </nav>
-        <p className="text-[13px] text-[#9b9a97]">© {new Date().getFullYear()} Collabrr</p>
+        <p className="mk-pixel text-[10.5px] text-[var(--mk-ink-2)]">© {new Date().getFullYear()} Collabrr</p>
       </div>
     </footer>
   );

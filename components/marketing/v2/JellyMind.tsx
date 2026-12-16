@@ -108,7 +108,7 @@ export default function JellyMind() {
   return (
     <div ref={root}>
       <div className="mb-5 flex justify-center">
-        <div className="inline-flex rounded-full border border-[#e9e9e7] bg-[#f6f5f4] p-1 text-[13.5px] font-medium" role="group" aria-label="Choose a picture">
+        <div className="mk-hard-sm inline-flex rounded-[4px] bg-white p-1 text-[13.5px] font-semibold tracking-tight" role="group" aria-label="Choose a picture">
           {[
             { v: 0 as const, label: "A meeting" },
             { v: 1 as const, label: "Collabrr" },
@@ -120,14 +120,14 @@ export default function JellyMind() {
                 type="button"
                 aria-pressed={pin === o.v}
                 onClick={() => setPin(o.v)}
-                className={`rounded-full px-4 py-1.5 transition-colors ${on ? "bg-white text-[#191919] shadow-[0_1px_2px_rgba(0,0,0,0.08)]" : "text-[#6b6b6b]"}`}
+                className={`rounded-[3px] px-4 py-1.5 transition-colors ${on ? "bg-[var(--mk-ink)] text-white" : "text-[var(--mk-ink-2)] hover:text-[var(--mk-ink)]"}`}
               >
                 {o.label}
               </button>
             );
           })}
           {pin !== null && !still && (
-            <button type="button" onClick={() => setPin(null)} className="rounded-full px-3 py-1.5 text-[#9b9a97] hover:text-[#191919]">
+            <button type="button" onClick={() => setPin(null)} className="rounded-[3px] px-3 py-1.5 text-[var(--mk-ink-2)] hover:text-[var(--mk-ink)]">
               Loop
             </button>
           )}
@@ -147,7 +147,7 @@ export default function JellyMind() {
             <stop offset="100%" stopColor="#fff" stopOpacity="0" />
           </radialGradient>
           <marker id="jm-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-            <path d="M0 0L10 5L0 10z" fill="#191919" />
+            <path d="M0 0L10 5L0 10z" fill="var(--mk-ink)" />
           </marker>
         </defs>
 
@@ -173,15 +173,15 @@ export default function JellyMind() {
         {/* Solid: a gap filled in the dominant view, and the direction from the top */}
         <g opacity={solid}>
           <circle cx={CX} cy={CY} r={13} fill="#f0a030" />
-          <path d="M 360 64 L 360 18" stroke="#191919" strokeWidth={2} markerEnd="url(#jm-arrow)" opacity={0.85} />
-          <text x={372} y={34} className="fill-[#191919] text-[13px]">
+          <path d="M 360 64 L 360 18" stroke="var(--mk-ink)" strokeWidth={2} markerEnd="url(#jm-arrow)" opacity={0.85} />
+          <text x={372} y={34} className="fill-[var(--mk-ink)] text-[13px]">
             direction from the top
           </text>
-          <path d="M 372 254 L 500 224" stroke="#9b9a97" strokeDasharray="2 4" />
-          <text x={506} y={218} className="fill-[#6b6b6b] text-[13px]">
+          <path d="M 372 254 L 500 224" stroke="var(--mk-ink-2)" strokeDasharray="2 4" />
+          <text x={506} y={218} className="fill-[var(--mk-ink-2)] text-[13px]">
             gaps filled in
           </text>
-          <text x={506} y={234} className="fill-[#6b6b6b] text-[13px]">
+          <text x={506} y={234} className="fill-[var(--mk-ink-2)] text-[13px]">
             the dominant view
           </text>
         </g>
@@ -189,16 +189,16 @@ export default function JellyMind() {
         {/* Jelly: a shared core, and the direction leaving from it */}
         <g opacity={Math.max(0, (e - 0.55) / 0.45)}>
           <circle cx={CX} cy={CY} r={34} fill="url(#jm-core)" />
-          <circle cx={CX} cy={CY} r={4} fill="#191919" />
-          <path d={`M ${CX + 8} ${CY - 6} C 470 220, 560 140, 640 96`} stroke="#191919" strokeWidth={2} strokeDasharray="7 6" fill="none" markerEnd="url(#jm-arrow)" />
-          <text x={560} y={74} className="fill-[#191919] text-[13.5px] font-semibold">
+          <circle cx={CX} cy={CY} r={4} fill="var(--mk-ink)" />
+          <path d={`M ${CX + 8} ${CY - 6} C 470 220, 560 140, 640 96`} stroke="var(--mk-ink)" strokeWidth={2} strokeDasharray="7 6" fill="none" markerEnd="url(#jm-arrow)" />
+          <text x={560} y={74} className="fill-[var(--mk-ink)] text-[13.5px] font-semibold">
             the direction,
           </text>
-          <text x={560} y={92} className="fill-[#191919] text-[13.5px] font-semibold">
+          <text x={560} y={92} className="fill-[var(--mk-ink)] text-[13.5px] font-semibold">
             from what holds up
           </text>
-          <path d={`M ${CX - 6} ${CY + 6} L 230 410`} stroke="#9b9a97" strokeDasharray="2 4" />
-          <text x={130} y={426} className="fill-[#6b6b6b] text-[13px]">
+          <path d={`M ${CX - 6} ${CY + 6} L 230 410`} stroke="var(--mk-ink-2)" strokeDasharray="2 4" />
+          <text x={130} y={426} className="fill-[var(--mk-ink-2)] text-[13px]">
             a core none of them brought in
           </text>
         </g>
@@ -218,13 +218,13 @@ export default function JellyMind() {
         ))}
       </svg>
 
-      <div className="mx-auto mt-6 grid max-w-[760px] gap-4 text-[15px] leading-[1.55] text-[#6b6b6b] sm:grid-cols-2">
+      <div className="mx-auto mt-6 grid max-w-[760px] gap-4 text-[15px] leading-[1.55] text-[var(--mk-ink-2)] sm:grid-cols-2">
         <p className={`transition-opacity duration-500 ${jellyOn ? "opacity-45" : "opacity-100"}`}>
-          <span className="font-semibold text-[#191919]">In a meeting,</span> formed views touch only at the surface. People fill gaps in
+          <span className="font-semibold text-[var(--mk-ink)]">In a meeting,</span> formed views touch only at the surface. People fill gaps in
           the dominant view, and rank sets the direction.
         </p>
         <p className={`transition-opacity duration-500 ${jellyOn ? "opacity-100" : "opacity-45"}`}>
-          <span className="font-semibold text-[#191919]">In Collabrr,</span> views stay soft long enough to overlap. Each one reshapes the
+          <span className="font-semibold text-[var(--mk-ink)]">In Collabrr,</span> views stay soft long enough to overlap. Each one reshapes the
           others, and the direction comes from the core they share.
         </p>
       </div>
