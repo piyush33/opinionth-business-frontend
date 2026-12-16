@@ -9,7 +9,7 @@
 // 6. Before it's knowledge, it's thinking.
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import Nav, { DEMO, Logo } from "./Nav";
+import Nav, { AppLink, DEMO, Logo } from "./Nav";
 import HeroWindow from "./HeroWindow";
 import JellyMind from "./JellyMind";
 import Forces from "./Forces";
@@ -245,9 +245,7 @@ export function Footer() {
           <a href={DEMO} className="hover:text-white">
             Book a demo
           </a>
-          <Link href="/login" className="hover:text-white">
-            Log in
-          </Link>
+          <AppLink className="hover:text-white" />
         </nav>
         <p className="mk-pixel text-[10.5px] text-white/50">© {new Date().getFullYear()} Collabrr</p>
       </div>
