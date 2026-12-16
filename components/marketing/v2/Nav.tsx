@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ChevronDown, Menu, X } from "lucide-react";
-import { MEDIUM, THINKING } from "./thinking";
+import { THINKING } from "./thinking";
 
 // Where the new landing lives. While it's in preview this is the preview
 // route; at launch it becomes "/".
@@ -118,9 +118,6 @@ export default function Nav() {
           <Link href="/thinking" className={link}>
             Thinking
           </Link>
-          <a href={MEDIUM} target="_blank" rel="noopener noreferrer" className={link}>
-            Essays
-          </a>
           {menu && (
             <div className="mk-hard absolute left-0 top-[calc(100%+10px)] w-[620px] rounded-[6px] bg-white">
               <ProductMenu onPick={() => setMenu(false)} />
@@ -155,9 +152,6 @@ export default function Nav() {
             <Link href={`${HOME}#use-cases`} onClick={() => setMobile(false)} className={link}>
               Use cases
             </Link>
-            <a href={MEDIUM} target="_blank" rel="noopener noreferrer" className={link}>
-              Essays
-            </a>
             <a href={DEMO} className={link}>
               Book a demo
             </a>
