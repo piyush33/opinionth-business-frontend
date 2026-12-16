@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import Nav from "@/components/marketing/v2/Nav";
 import { Footer, Label } from "@/components/marketing/v2/LandingV2";
-import DesignPartnerForm from "@/components/marketing/DesignPartnerForm";
+import DemoForm from "@/components/marketing/v2/DemoForm";
 
 export const metadata: Metadata = {
   title: "Book a demo · Collabrr",
@@ -21,7 +21,7 @@ export default function Page() {
     <div className="min-h-screen bg-[var(--mk-paper)] text-[var(--mk-ink)]">
       <Nav />
       <main className="mk-grid">
-        <div className="mx-auto grid w-full max-w-6xl gap-12 px-4 pb-24 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1fr_560px]">
+        <div className="mx-auto grid w-full max-w-6xl gap-12 px-4 pb-24 pt-14 sm:px-6 sm:pt-20 gap-y-10 lg:grid-cols-[1fr_440px] lg:items-start">
           <div>
             <Label>Book a demo</Label>
             <h1 className="mk-display mt-4 text-[2.6rem] sm:text-[3.6rem]">
@@ -29,9 +29,16 @@ export default function Page() {
               <span className="mk-cursor" aria-hidden />
             </h1>
             <p className="mt-6 max-w-[520px] text-[18px] leading-[1.6] tracking-[-0.01em] text-[var(--mk-ink-2)]">
-              Tell us a little about your team and we&apos;ll email you to find a time.
+              Leave your name and work email. We&apos;ll email you to find a time.
             </p>
-            <ul className="mt-10 grid max-w-[520px] gap-5">
+          </div>
+          {/* The form comes straight after the headline on phones, and sits in
+              the right column on wide screens. */}
+          <div className="relative lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <DemoForm />
+          </div>
+          <div className="lg:col-start-1">
+            <ul className="grid max-w-[520px] gap-5">
               {POINTS.map((p, i) => (
                 <li key={p.t} className="flex gap-4">
                   <span className="grid h-7 w-7 shrink-0 place-items-center border-2 border-[var(--mk-ink)] bg-white text-[12px] font-bold">{i + 1}</span>
@@ -42,15 +49,6 @@ export default function Page() {
                 </li>
               ))}
             </ul>
-          </div>
-          <div className="relative">
-            <DesignPartnerForm
-              source="collabrr.io · demo"
-              idPrefix="demo"
-              submitLabel="Book a demo"
-              sentTitle="Thanks. We'll be in touch."
-              sentText="We'll email you to find a time. Bring the decision you mentioned, or any other."
-            />
           </div>
         </div>
       </main>
