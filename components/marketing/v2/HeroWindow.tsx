@@ -43,12 +43,11 @@ const CARDS: C[] = [
     h: 268,
     phase: "Seed",
     roles: ["Question"],
-    title: "Should we retire the free plan this quarter?",
-    desc: "80% of signups, 4% of revenue.",
+    title: "Rebuild the catalogue around one attribute model?",
+    desc: "New categories take six weeks.",
     text: (
       <>
-        Support load is climbing. Before we decide: who actually converts (<R n={14} />), and what do we lose at the top of the
-        funnel (<R n={13} />)?
+        Every category has its own tables. Can one schema stay fast (<R n={14} />), and what breaks downstream (<R n={13} />)?
       </>
     ),
     who: "amit",
@@ -60,11 +59,11 @@ const CARDS: C[] = [
     h: 232,
     phase: "Hypothesis",
     roles: ["Risk"],
-    title: "Retiring free could cut the top of our funnel",
-    desc: "Big deals often start as a free team.",
+    title: "Partner feeds break if the schema changes",
+    desc: "Three marketplaces read our export.",
     text: (
       <>
-        Six of last quarter&apos;s ten largest deals began on free. Mitigation: a capped free tier. Answers <R n={12} />.
+        A new format stops listings syncing. Mitigation: version the feed. Answers <R n={12} />.
       </>
     ),
     who: "arun",
@@ -76,11 +75,11 @@ const CARDS: C[] = [
     h: 252,
     phase: "Discovery",
     roles: ["Claim"],
-    title: "Free users rarely convert, so the plan is pure cost",
-    desc: "Conversion from free sits at 2.1%.",
+    title: "Generic attributes make a new category a config change",
+    desc: "Merchandisers add attributes, no migrations.",
     text: (
       <>
-        Most free workspaces go quiet within a month. Cutting them frees support for paying customers. Answers <R n={12} />.
+        Categories become data, not code, and search and filters read one schema. Answers <R n={12} />.
       </>
     ),
     who: "lena",
@@ -92,11 +91,11 @@ const CARDS: C[] = [
     h: 330,
     phase: "Hypothesis",
     roles: ["Counter-claim"],
-    title: "Conversion happens later than we measure",
-    desc: "We count 30 days; teams upgrade in month three.",
+    title: "Generic attributes slow every filter query",
+    desc: "Each filtered attribute adds a join.",
     text: (
       <>
-        Upgrades peak when a second team joins. Challenges <R n={14} />.
+        In the prototype, latency triples past five filters. Challenges <R n={14} />.
       </>
     ),
     image: "cohort",
@@ -109,11 +108,11 @@ const CARDS: C[] = [
     h: 252,
     phase: "Discovery",
     roles: ["Evidence"],
-    title: "Most free-user tickets are first-week setup",
-    desc: "From last quarter's ticket export.",
+    title: "Typed core plus indexed JSON attributes",
+    desc: "From the database docs.",
     text: (
       <>
-        71% are setup questions an in-app guide could answer. The teams who get past setup are the ones who upgrade later. Supports <R n={17} />.
+        Keep price, stock and SKU typed; put category attributes in indexed JSON. Supports <R n={17} />.
       </>
     ),
     weblink: true,
@@ -126,12 +125,11 @@ const CARDS: C[] = [
     h: 286,
     phase: "Decision",
     roles: ["Convergence"],
-    title: "Keep a capped free plan, and fix first-week setup",
-    desc: "Backed by 3 of 4. Lena dissents on timing.",
+    title: "Typed core, indexed JSON attributes, versioned feed",
+    desc: "Backed by 3 of 4. Lena dissents: full EAV is more flexible.",
     text: (
       <>
-        Upgrades arrive in month three (<R n={17} />), support cost is mostly setup (<R n={19} />), and big deals start free (<R n={13} />). Revisit
-        the cap in Q2.
+        Generic joins are too slow (<R n={17} />), indexed JSON keeps filters fast (<R n={19} />), and partners get a versioned feed (<R n={13} />). Revisit after two new categories.
       </>
     ),
     who: "priya",
@@ -151,9 +149,9 @@ const LINKS: [number, number][] = [
 
 const OUTLINE: { phase: string; tone: string; items: string[] }[] = [
   { phase: "Seed", tone: "#4f50ef", items: ["The question"] },
-  { phase: "Discovery", tone: "#0ea3c3", items: ["Free rarely converts", "Setup tickets"] },
-  { phase: "Hypothesis", tone: "#b85c0a", items: ["Upgrades come later", "Funnel risk"] },
-  { phase: "Decision", tone: "#0d0e18", items: ["Capped free plan"] },
+  { phase: "Discovery", tone: "#0ea3c3", items: ["Generic attributes", "Typed core + JSON"] },
+  { phase: "Hypothesis", tone: "#b85c0a", items: ["Filters slow down", "Partner feed risk"] },
+  { phase: "Decision", tone: "#0d0e18", items: ["Hybrid schema"] },
 ];
 
 const AVATAR: Record<string, string> = { amit: "var(--mk-indigo)", lena: "var(--mk-cyan)", marcus: "#d8628a", priya: "#1c7548", arun: "#6b5a3e" };
@@ -172,20 +170,20 @@ function path(a: C, b: C) {
   return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
 }
 
-/** The counter-claim's image: upgrades by month since signup. */
+/** The counter-claim's image: filter latency as attributes are added. */
 function CohortChart() {
-  const bars = [2, 4, 12, 7, 5, 4, 3];
+  const bars = [2, 3, 4, 6, 9, 13, 15];
   return (
     <div className="relative mt-3 aspect-[16/7] w-full overflow-hidden rounded-[4px] border border-[var(--mk-ink)] bg-[#0d0e18]">
       <svg viewBox="0 0 240 105" className="absolute inset-0 h-full w-full" aria-hidden>
         <text x="10" y="16" fill="#8fe3f3" fontSize="9" fontFamily="ui-monospace, monospace">
-          upgrades by month since signup
+          p95 latency by filters
         </text>
         {bars.map((b, i) => (
           <g key={i}>
-            <rect x={14 + i * 31} y={88 - b * 5.4} width="18" height={b * 5.4} fill={b > 8 ? "#d8628a" : "#4f50ef"} />
+            <rect x={14 + i * 31} y={88 - b * 4.4} width="18" height={b * 4.4} fill={b > 8 ? "#d8628a" : "#4f50ef"} />
             <text x={23 + i * 31} y={100} fill="#ffffff" fillOpacity="0.5" fontSize="7.5" textAnchor="middle" fontFamily="ui-monospace, monospace">
-              m{i + 1}
+              f{i + 1}
             </text>
           </g>
         ))}
@@ -260,7 +258,7 @@ export default function HeroWindow() {
           <span className="h-2 w-2 bg-[#868896]" />
           <span className="h-2 w-2 bg-[#c2c4cc]" />
         </span>
-        <span className="truncate text-[10.5px] font-semibold uppercase tracking-[0.09em]">space://free-plan</span>
+        <span className="truncate text-[10.5px] font-semibold uppercase tracking-[0.09em]">space://catalogue-architecture</span>
         <span className="mk-pixel ml-auto hidden gap-1 text-[9.5px] text-[var(--mk-ink-2)] sm:flex">
           {["Seed", "Discovery", "Hypothesis", "Decision"].map((p, i) => (
             <span key={p} className={`rounded-[3px] border px-1.5 py-0.5 ${i === 3 ? "border-[var(--mk-ink)] bg-[var(--mk-ink)] text-white" : "border-[var(--mk-rule)] bg-white"}`}>
@@ -274,12 +272,12 @@ export default function HeroWindow() {
         className="relative w-full bg-[var(--mk-paper)]"
         style={{ height: H * scale }}
         role="img"
-        aria-label="A Collabrr space on whether to retire the free plan: an outline beside linked cards for a question, a claim, a counter-claim with a chart, evidence with a web link and a risk, converging on a decision that cites the cards behind it"
+        aria-label="A Collabrr space on rethinking the product catalogue architecture: an outline beside linked cards for a question, a claim, a counter-claim with a chart, evidence with a web link and a risk, converging on a decision that cites the cards behind it"
       >
         <div className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H, transform: `scale(${scale})` }}>
           {/* Doc outline */}
           <div className="absolute left-0 top-0 h-full border-r border-[var(--mk-ink)] bg-white px-5 py-6" style={{ width: RAIL }}>
-            <p className="text-[15px] font-bold leading-tight tracking-[-0.03em] text-[var(--mk-ink)]">The free plan</p>
+            <p className="text-[15px] font-bold leading-tight tracking-[-0.03em] text-[var(--mk-ink)]">Catalogue architecture</p>
             <p className="mt-1 text-[11.5px] text-[var(--mk-ink-2)]">6 cards · 5 people · 3 days</p>
             <p className="mk-pixel mt-6 text-[9.5px] text-[var(--mk-ink-2)]">Outline</p>
             <div className="mt-2 space-y-3.5">
@@ -291,7 +289,7 @@ export default function HeroWindow() {
                   </p>
                   <ul className="mt-1 space-y-1 border-l border-[var(--mk-rule)] pl-3 text-[12px] leading-snug text-[var(--mk-ink-2)]">
                     {o.items.map((it) => (
-                      <li key={it} className={it === "Capped free plan" ? "font-semibold text-[var(--mk-indigo)]" : ""}>
+                      <li key={it} className={it === "Hybrid schema" ? "font-semibold text-[var(--mk-indigo)]" : ""}>
                         {it}
                       </li>
                     ))}
@@ -318,7 +316,7 @@ export default function HeroWindow() {
           >
             <Sparkles className="h-4 w-4" aria-hidden />
             <span>
-              <b className="font-semibold">Where it stands:</b> split on cost, agreed on the funnel risk. Marcus&apos;s cohort data (#17) shaped the call.
+              <b className="font-semibold">Where it stands:</b> split on flexibility, agreed on the feed risk. Marcus&apos;s latency test (#17) shaped the call.
             </span>
           </div>
         </div>
