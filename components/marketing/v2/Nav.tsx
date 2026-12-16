@@ -20,6 +20,29 @@ export const FEATURES = [
   { id: "direction", title: "Converge and trace", line: "A decision owned at the top, aimed by everyone." },
 ];
 
+/** Whether this browser has a Collabrr session (the app keeps its token in localStorage). */
+export function useSignedIn() {
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    try {
+      setSignedIn(!!localStorage.getItem("token"));
+    } catch {
+      /* storage blocked */
+    }
+  }, []);
+  return signedIn;
+}
+
+/** "Open Collabrr" for someone signed in, "Log in" otherwise. */
+export function AppLink({ className }: { className?: string }) {
+  const signedIn = useSignedIn();
+  return (
+    <Link href={signedIn ? "/explore" : "/login"} className={className}>
+      {signedIn ? "Open Collabrr" : "Log in"}
+    </Link>
+  );
+}
+
 export function Logo({ size = 26, light = false }: { size?: number; light?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
@@ -64,18 +87,13 @@ function ProductMenu({ onPick }: { onPick: () => void }) {
 }
 
 export default function Nav({ dark = false }: { dark?: boolean }) {
-  const [signedIn, setSignedIn] = useState(false);
+  const signedIn = useSignedIn();
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
   const [mobile, setMobile] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try {
-      setSignedIn(!!localStorage.getItem("token"));
-    } catch {
-      /* storage blocked */
-    }
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
