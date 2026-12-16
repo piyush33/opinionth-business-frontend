@@ -26,7 +26,7 @@ type C = {
   title: string;
   desc: string;
   text: React.ReactNode;
-  image?: "dupes";
+  image?: "cohort";
   weblink?: boolean;
   who: string;
   selected?: boolean;
@@ -43,12 +43,12 @@ const CARDS: C[] = [
     h: 268,
     phase: "Seed",
     roles: ["Question"],
-    title: "Should billing move to usage-based pricing this quarter?",
-    desc: "Mid-market deals stall on seat counts.",
+    title: "Should we retire the free plan this quarter?",
+    desc: "80% of signups, 4% of revenue.",
     text: (
       <>
-        Finance wants revenue to follow usage, and sales wants a simpler story. Before we commit: can we meter accurately (<R n={14} />), and what
-        happens to annual plans (<R n={13} />)?
+        Support load is climbing. Before we decide: who actually converts (<R n={14} />), and what do we lose at the top of the
+        funnel (<R n={13} />)?
       </>
     ),
     who: "amit",
@@ -60,11 +60,11 @@ const CARDS: C[] = [
     h: 232,
     phase: "Hypothesis",
     roles: ["Risk"],
-    title: "Annual customers could get a surprise bill",
-    desc: "A third of revenue is on annual plans.",
+    title: "Retiring free could cut the top of our funnel",
+    desc: "Big deals often start as a free team.",
     text: (
       <>
-        A switch mid-term reads as a price rise. Mitigation: keep annual plans as they are until renewal. Answers <R n={12} />.
+        Six of last quarter&apos;s ten largest deals began on free. Mitigation: a capped free tier. Answers <R n={12} />.
       </>
     ),
     who: "arun",
@@ -76,11 +76,11 @@ const CARDS: C[] = [
     h: 252,
     phase: "Discovery",
     roles: ["Claim"],
-    title: "Event-driven billing makes usage pricing easy",
-    desc: "Every usage event flows straight into the invoice.",
+    title: "Free users rarely convert, so the plan is pure cost",
+    desc: "Conversion from free sits at 2.1%.",
     text: (
       <>
-        We already emit an event per API call. Meter them and invoice monthly, no nightly batch. Answers <R n={12} />.
+        Most free workspaces go quiet within a month. Cutting them frees support for paying customers. Answers <R n={12} />.
       </>
     ),
     who: "lena",
@@ -92,14 +92,14 @@ const CARDS: C[] = [
     h: 330,
     phase: "Hypothesis",
     roles: ["Counter-claim"],
-    title: "Provider retries arrive out of order",
-    desc: "Naive metering bills a retried event twice.",
+    title: "Conversion happens later than we measure",
+    desc: "We count 30 days; teams upgrade in month three.",
     text: (
       <>
-        Last week 0.8% of events arrived twice. Challenges <R n={14} />.
+        Upgrades peak when a second team joins. Challenges <R n={14} />.
       </>
     ),
-    image: "dupes",
+    image: "cohort",
     who: "marcus",
   },
   {
@@ -109,11 +109,11 @@ const CARDS: C[] = [
     h: 252,
     phase: "Discovery",
     roles: ["Evidence"],
-    title: "Webhooks are delivered at least once",
-    desc: "From the provider's docs.",
+    title: "Most free-user tickets are first-week setup",
+    desc: "From last quarter's ticket export.",
     text: (
       <>
-        Retried events can arrive after newer ones. The docs say to dedupe on an idempotency key per event. Supports <R n={17} />.
+        71% are setup questions an in-app guide could answer. The teams who get past setup are the ones who upgrade later. Supports <R n={17} />.
       </>
     ),
     weblink: true,
@@ -126,12 +126,12 @@ const CARDS: C[] = [
     h: 286,
     phase: "Decision",
     roles: ["Convergence"],
-    title: "Patch the sync pipeline with idempotency keys",
+    title: "Keep a capped free plan, and fix first-week setup",
     desc: "Backed by 3 of 4. Lena dissents on timing.",
     text: (
       <>
-        Duplicates are real (<R n={17} />) and delivery is at least once (<R n={19} />). Annual plans wait for renewal (<R n={13} />). Revisit
-        event-driven billing in Q2.
+        Upgrades arrive in month three (<R n={17} />), support cost is mostly setup (<R n={19} />), and big deals start free (<R n={13} />). Revisit
+        the cap in Q2.
       </>
     ),
     who: "priya",
@@ -151,9 +151,9 @@ const LINKS: [number, number][] = [
 
 const OUTLINE: { phase: string; tone: string; items: string[] }[] = [
   { phase: "Seed", tone: "#4f50ef", items: ["The question"] },
-  { phase: "Discovery", tone: "#0ea3c3", items: ["Event-driven billing", "At-least-once delivery"] },
-  { phase: "Hypothesis", tone: "#b85c0a", items: ["Retries double-count", "Annual plan risk"] },
-  { phase: "Decision", tone: "#0d0e18", items: ["Patch with keys"] },
+  { phase: "Discovery", tone: "#0ea3c3", items: ["Free rarely converts", "Setup tickets"] },
+  { phase: "Hypothesis", tone: "#b85c0a", items: ["Upgrades come later", "Funnel risk"] },
+  { phase: "Decision", tone: "#0d0e18", items: ["Capped free plan"] },
 ];
 
 const AVATAR: Record<string, string> = { amit: "var(--mk-indigo)", lena: "var(--mk-cyan)", marcus: "#d8628a", priya: "#1c7548", arun: "#6b5a3e" };
@@ -172,19 +172,24 @@ function path(a: C, b: C) {
   return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
 }
 
-/** The counter-claim's image: duplicate events per day, from the logs. */
-function DupesChart() {
-  const bars = [3, 5, 2, 9, 4, 12, 6];
+/** The counter-claim's image: upgrades by month since signup. */
+function CohortChart() {
+  const bars = [2, 4, 12, 7, 5, 4, 3];
   return (
     <div className="relative mt-3 aspect-[16/7] w-full overflow-hidden rounded-[4px] border border-[var(--mk-ink)] bg-[#0d0e18]">
       <svg viewBox="0 0 240 105" className="absolute inset-0 h-full w-full" aria-hidden>
         <text x="10" y="16" fill="#8fe3f3" fontSize="9" fontFamily="ui-monospace, monospace">
-          duplicate events / day
+          upgrades by month since signup
         </text>
         {bars.map((b, i) => (
-          <rect key={i} x={14 + i * 31} y={92 - b * 5.6} width="18" height={b * 5.6} fill={b > 8 ? "#d8628a" : "#4f50ef"} />
+          <g key={i}>
+            <rect x={14 + i * 31} y={88 - b * 5.4} width="18" height={b * 5.4} fill={b > 8 ? "#d8628a" : "#4f50ef"} />
+            <text x={23 + i * 31} y={100} fill="#ffffff" fillOpacity="0.5" fontSize="7.5" textAnchor="middle" fontFamily="ui-monospace, monospace">
+              m{i + 1}
+            </text>
+          </g>
         ))}
-        <line x1="8" y1="92.5" x2="232" y2="92.5" stroke="#ffffff" strokeOpacity="0.35" />
+        <line x1="8" y1="88.5" x2="232" y2="88.5" stroke="#ffffff" strokeOpacity="0.35" />
       </svg>
     </div>
   );
@@ -217,7 +222,7 @@ function CardView({ c, i }: { c: C; i: number }) {
       <p className={`text-[17px] font-bold leading-[1.22] tracking-[-0.03em] ${c.selected ? "text-[var(--mk-indigo)]" : "text-[var(--mk-ink)]"}`}>{c.title}</p>
       <p className="mt-1.5 text-[13.5px] italic leading-[1.5] tracking-[-0.01em] text-[var(--mk-ink-2)]">{c.desc}</p>
       <p className="mt-2 text-[13.5px] leading-[1.6] tracking-[-0.01em] text-[var(--mk-ink)]">{c.text}</p>
-      {c.image === "dupes" && <DupesChart />}
+      {c.image === "cohort" && <CohortChart />}
       <div className="mt-auto flex items-center gap-2 border-t border-[var(--mk-rule)] pt-2.5 text-[12.5px] tracking-tight text-[var(--mk-ink-2)]">
         <span className="grid h-5 w-5 shrink-0 place-items-center rounded-[3px] text-[10px] font-bold text-white" style={{ background: AVATAR[c.who] }}>
           {c.who[0].toUpperCase()}
@@ -255,7 +260,7 @@ export default function HeroWindow() {
           <span className="h-2 w-2 bg-[#868896]" />
           <span className="h-2 w-2 bg-[#c2c4cc]" />
         </span>
-        <span className="truncate text-[10.5px] font-semibold uppercase tracking-[0.09em]">space://usage-based-billing</span>
+        <span className="truncate text-[10.5px] font-semibold uppercase tracking-[0.09em]">space://free-plan</span>
         <span className="mk-pixel ml-auto hidden gap-1 text-[9.5px] text-[var(--mk-ink-2)] sm:flex">
           {["Seed", "Discovery", "Hypothesis", "Decision"].map((p, i) => (
             <span key={p} className={`rounded-[3px] border px-1.5 py-0.5 ${i === 3 ? "border-[var(--mk-ink)] bg-[var(--mk-ink)] text-white" : "border-[var(--mk-rule)] bg-white"}`}>
@@ -269,12 +274,12 @@ export default function HeroWindow() {
         className="relative w-full bg-[var(--mk-paper)]"
         style={{ height: H * scale }}
         role="img"
-        aria-label="A Collabrr space: an outline beside linked cards for a question, a claim, a counter-claim with a chart, evidence with a web link and a risk, converging on a decision that cites the cards behind it"
+        aria-label="A Collabrr space on whether to retire the free plan: an outline beside linked cards for a question, a claim, a counter-claim with a chart, evidence with a web link and a risk, converging on a decision that cites the cards behind it"
       >
         <div className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H, transform: `scale(${scale})` }}>
           {/* Doc outline */}
           <div className="absolute left-0 top-0 h-full border-r border-[var(--mk-ink)] bg-white px-5 py-6" style={{ width: RAIL }}>
-            <p className="text-[15px] font-bold leading-tight tracking-[-0.03em] text-[var(--mk-ink)]">Usage-based billing</p>
+            <p className="text-[15px] font-bold leading-tight tracking-[-0.03em] text-[var(--mk-ink)]">The free plan</p>
             <p className="mt-1 text-[11.5px] text-[var(--mk-ink-2)]">6 cards · 5 people · 3 days</p>
             <p className="mk-pixel mt-6 text-[9.5px] text-[var(--mk-ink-2)]">Outline</p>
             <div className="mt-2 space-y-3.5">
@@ -286,7 +291,7 @@ export default function HeroWindow() {
                   </p>
                   <ul className="mt-1 space-y-1 border-l border-[var(--mk-rule)] pl-3 text-[12px] leading-snug text-[var(--mk-ink-2)]">
                     {o.items.map((it) => (
-                      <li key={it} className={it === "Patch with keys" ? "font-semibold text-[var(--mk-indigo)]" : ""}>
+                      <li key={it} className={it === "Capped free plan" ? "font-semibold text-[var(--mk-indigo)]" : ""}>
                         {it}
                       </li>
                     ))}
@@ -313,7 +318,7 @@ export default function HeroWindow() {
           >
             <Sparkles className="h-4 w-4" aria-hidden />
             <span>
-              <b className="font-semibold">Where it stands:</b> split on the approach, agreed on the risk. Marcus&apos;s counter (#17) shaped the call.
+              <b className="font-semibold">Where it stands:</b> split on cost, agreed on the funnel risk. Marcus&apos;s cohort data (#17) shaped the call.
             </span>
           </div>
         </div>
