@@ -80,7 +80,7 @@ export default function LandingV2() {
                 <span className="mk-cursor" aria-hidden />
               </h1>
               <p className="mx-auto mt-7 max-w-[660px] text-[18px] leading-[1.5] tracking-[-0.01em] text-[var(--mk-ink-2)] sm:text-[21px]">
-                Documentation, crafted as a linked conversation in-place, on a social whiteboard.
+                Live documentation, crafted as a linked conversation in-place, on a social whiteboard.
               </p>
               <Ctas />
             </div>
