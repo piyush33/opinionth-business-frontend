@@ -56,9 +56,9 @@ function Block({ b }: { b: EssayBlock }) {
       return <hr className="my-12 border-white/15" />;
     case "img":
       return (
-        <figure className="my-10 sm:-mx-10">
+        <figure className="my-10">
           <div className="overflow-hidden rounded-[5px]">
-            <Image src={b.src} alt={b.alt} width={b.w} height={b.h} className="h-auto w-full" sizes="(min-width: 860px) 800px, 100vw" />
+            <Image src={b.src} alt={b.alt} width={b.w} height={b.h} className="h-auto w-full" sizes="(min-width: 760px) 672px, 100vw" />
           </div>
           {b.caption && (
             <figcaption className={`mx-auto mt-3 max-w-[640px] text-center text-[14px] leading-[1.5] text-white/55 ${prose}`} dangerouslySetInnerHTML={{ __html: b.caption }} />
