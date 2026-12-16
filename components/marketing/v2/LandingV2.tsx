@@ -8,14 +8,14 @@
 // 5. Use cases: wherever a decision has a multi-day tail.
 // 6. Before it's knowledge, it's thinking.
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Nav, { DEMO, Logo } from "./Nav";
 import HeroWindow from "./HeroWindow";
 import JellyMind from "./JellyMind";
 import Forces from "./Forces";
 import PointOfActionDemo from "../PointOfActionDemo";
 import { DitherBand } from "../Bitmap";
-import { MEDIUM, THINKING } from "./thinking";
+import { THINKING } from "./thinking";
 
 const wrap = "mx-auto w-full max-w-6xl px-4 sm:px-6";
 const h2 = "mk-display mt-4 text-[2.4rem] sm:text-[3.4rem]";
@@ -242,9 +242,6 @@ export function Footer() {
           <Link href="/thinking" className="hover:text-white">
             Thinking
           </Link>
-          <a href={MEDIUM} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-white">
-            Essays <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
           <a href={DEMO} className="hover:text-white">
             Book a demo
           </a>
