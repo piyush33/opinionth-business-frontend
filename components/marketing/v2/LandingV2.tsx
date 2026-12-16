@@ -30,13 +30,20 @@ export function Label({ children, tone = "ink" }: { children: React.ReactNode; t
   );
 }
 
-function Ctas() {
+function Ctas({ dark = false }: { dark?: boolean }) {
   return (
     <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
       <Link href="/login" className="mk-btn inline-flex items-center gap-2 rounded-[4px] bg-[var(--mk-indigo)] px-6 py-3.5 text-[15px] font-semibold tracking-tight text-white">
         Get Collabrr free <ArrowRight className="h-4 w-4" />
       </Link>
-      <a href={DEMO} className="mk-btn inline-flex items-center rounded-[4px] bg-white px-6 py-3.5 text-[15px] font-semibold tracking-tight text-[var(--mk-ink)]">
+      <a
+        href={DEMO}
+        className={
+          dark
+            ? "inline-flex items-center rounded-[4px] border border-white px-6 py-3.5 text-[15px] font-semibold tracking-tight text-white transition-colors hover:bg-white hover:text-[var(--mk-ink)]"
+            : "mk-btn inline-flex items-center rounded-[4px] bg-white px-6 py-3.5 text-[15px] font-semibold tracking-tight text-[var(--mk-ink)]"
+        }
+      >
         Book a demo
       </a>
     </div>
@@ -145,7 +152,7 @@ export default function LandingV2() {
         </section>
 
         {/* 5. Use cases */}
-        <section id="use-cases" className="scroll-mt-16 border-b border-[var(--mk-ink)] bg-white py-20 sm:py-28">
+        <section id="use-cases" className="scroll-mt-16 bg-white py-20 sm:py-28">
           <div className={wrap}>
             <div className="mx-auto max-w-[780px] text-center">
               <Label>Use cases</Label>
@@ -183,35 +190,44 @@ export default function LandingV2() {
         </section>
 
         {/* 6. Close */}
-        <section className="mk-grid py-20 sm:py-28">
+        <DitherBand color="var(--mk-ink)" flip className="bg-white" />
+        <section className="mk-scan bg-[var(--mk-ink)] py-20 text-white sm:py-28">
           <div className={wrap}>
             <div className="mx-auto max-w-[780px] text-center">
               <h2 className="mk-display text-[2.6rem] sm:text-[3.8rem]">
                 Before it&apos;s knowledge, it&apos;s thinking.
                 <span className="mk-cursor" aria-hidden />
               </h2>
-              <p className={lede}>Give your team&apos;s hardest questions a place to take shape.</p>
-              <Ctas />
+              <p className="mt-6 text-[17px] leading-[1.6] tracking-[-0.01em] text-white/70 sm:text-[18px]">
+                Give your team&apos;s hardest questions a place to take shape.
+              </p>
+              <Ctas dark />
             </div>
 
             <div className="mx-auto mt-20 max-w-[1080px]">
               <div className="flex items-end justify-between gap-4">
-                <Label>The thinking behind Collabrr</Label>
-                <Link href="/thinking" className="inline-flex items-center gap-1 text-[14px] font-semibold tracking-tight text-[var(--mk-indigo)] hover:underline">
-                  All thinking <ArrowRight className="h-4 w-4" />
+                <Label tone="light">The thinking behind Collabrr</Label>
+                <Link href="/thinking" className="inline-flex items-center gap-1 text-[14px] font-semibold tracking-tight text-[#8fe3f3] hover:underline">
+                  All essays <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
               <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 {THINKING.map((t) => (
-                  <Link key={t.slug} href={`/thinking/${t.slug}`} className="mk-hard-sm mk-lift group rounded-[5px] bg-white p-4">
-                    <span className="block text-[15px] font-bold tracking-[-0.03em] group-hover:text-[var(--mk-indigo)]">{t.title}</span>
-                    <span className="mt-1.5 block text-[13.5px] leading-[1.45] tracking-tight text-[var(--mk-ink-2)]">{t.line}</span>
+                  <Link
+                    key={t.slug}
+                    href={`/thinking/${t.slug}`}
+                    className="group rounded-[5px] border border-white/25 bg-white/[0.04] p-4 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-white hover:shadow-[3px_3px_0_var(--mk-cyan)]"
+                  >
+                    <span className="block text-[15px] font-bold tracking-[-0.03em] group-hover:text-[#8fe3f3]">{t.title}</span>
+                    <span className="mt-1.5 block text-[13.5px] leading-[1.45] tracking-tight text-white/60">{t.line}</span>
+                    <span className="mk-pixel mt-3 block text-[9.5px] text-white/45">{t.essay.minutes} min read</span>
                   </Link>
                 ))}
               </div>
             </div>
           </div>
         </section>
+        <DitherBand color="var(--mk-ink)" className="bg-[var(--mk-paper)]" />
       </main>
       <Footer />
     </div>
