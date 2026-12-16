@@ -9,13 +9,13 @@ import { ArrowLeft, ArrowUp, Compass, ExternalLink, GitMerge, Lock, Pause, PenLi
 
 type Actor = "human" | "space" | "web";
 const STEPS: { actor: Actor; text: string; where: string; ms: number }[] = [
-  { actor: "human", text: "Lena hovers her claim that event-driven billing makes usage pricing easy. The suggested next card rises beside it.", where: "Card suggestion · Hypothesis", ms: 7600 },
-  { actor: "space", text: "She asks why this card. The answer points to Marcus's card 151: provider retries arrive out of order.", where: "Ask AI · This card", ms: 6600 },
-  { actor: "web", text: "She switches scope and asks how the provider handles retries. The reply quotes the docs and lists its sources.", where: "Ask AI · Web", ms: 7400 },
+  { actor: "human", text: "Lena hovers her claim that generic attributes make a new category a config change. The suggested next card rises beside it.", where: "Card suggestion · Hypothesis", ms: 7600 },
+  { actor: "space", text: "She asks why this card. The answer points to Marcus's card 151: generic attributes slow filter queries.", where: "Ask AI · This card", ms: 6600 },
+  { actor: "web", text: "She switches scope and asks how databases index flexible attributes. The reply quotes the docs and lists its sources.", where: "Ask AI · Web", ms: 7400 },
   { actor: "human", text: "She stops typing for a while. Marcus's point is stronger than she expected. She doesn't ask the AI what to think.", where: "Nowhere in particular", ms: 5200 },
   { actor: "space", text: "She turns the exchange into a card. It becomes evidence, placed in Discovery, linked to 142 and 151.", where: "Turn into card → Draft", ms: 6200 },
-  { actor: "space", text: "The next reading of the space marks \"event-driven or patch the sync pipeline?\" as split, with the cards behind each side.", where: "Converge · Hypothesis", ms: 6400 },
-  { actor: "human", text: "A two-day timer goes on the point. Lena backs event-driven; the other three back \"patch with idempotency keys\", and it converges.", where: "Converge · votes and timer", ms: 7000 },
+  { actor: "space", text: "The next reading of the space marks \"fully generic, or a typed core?\" as split, with the cards behind each side.", where: "Converge · Hypothesis", ms: 6400 },
+  { actor: "human", text: "A two-day timer goes on the point. Lena backs fully generic; the other three back \"typed core with indexed JSON\", and it converges.", where: "Converge · votes and timer", ms: 7000 },
   { actor: "space", text: "The convergence card says \"Backed by 3 of 4\", names Lena's dissent, and places itself in Decision.", where: "Convergence card", ms: 7200 },
 ];
 
@@ -44,9 +44,9 @@ const W = 660;
 const H = 470;
 
 const Q1 = "Why this card?";
-const A1 = "Your claim assumes usage events arrive in order. Marcus's card #151 says the provider retries them out of order, so the next thing this phase needs is evidence either way.";
-const Q2 = "How does the provider handle retries?";
-const A2 = "Webhooks are delivered at least once and can arrive out of order after a retry. The docs recommend an idempotency key on every event.";
+const A1 = "Your claim assumes generic attributes stay fast. Marcus's card #151 says filter latency triples past five filters, so the next thing this phase needs is evidence either way.";
+const Q2 = "How do databases index flexible attributes?";
+const A2 = "JSON columns can be indexed per key, so filters stay fast without a join per attribute. The docs recommend typed columns for hot fields like price and stock.";
 
 /** Reveal `text` from `start` at `cps` characters a second. */
 const typed = (text: string, t: number, start: number, cps = 75) => {
@@ -202,10 +202,10 @@ function Scene({ i, t }: { i: number; t: number }) {
           >
             <li className="text-[8.5px] font-semibold uppercase tracking-[0.09em] text-[var(--mk-ink-2)]">Sources</li>
             <li data-t="source1" className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[var(--mk-cyan-deep)]">
-              <ExternalLink className="h-2.5 w-2.5" /> Provider docs · Webhook retries
+              <ExternalLink className="h-2.5 w-2.5" /> Database docs · JSON indexing
             </li>
             <li className="flex items-center gap-1 text-[10.5px] font-semibold text-[var(--mk-cyan-deep)]">
-              <ExternalLink className="h-2.5 w-2.5" /> Provider docs · Idempotent requests
+              <ExternalLink className="h-2.5 w-2.5" /> Database docs · Expression indexes
             </li>
           </ul>
           {past(2, 5900) && (
@@ -225,9 +225,9 @@ function Scene({ i, t }: { i: number; t: number }) {
             <span className="text-[var(--mk-indigo)]">Discovery</span>
             <span className="text-[var(--mk-cyan)]"> · Evidence</span>
           </p>
-          <p className="text-[12px] font-bold leading-snug tracking-[-0.02em]">Provider retries arrive out of order</p>
+          <p className="text-[12px] font-bold leading-snug tracking-[-0.02em]">Hot filters need typed or indexed attributes</p>
           <p className="mt-0.5 text-[10.5px] italic leading-snug text-[var(--mk-ink-2)]">
-            <Refs text="So usage events need idempotency keys. Builds on #142 and #151." />
+            <Refs text="Index per key, type price and stock. Builds on #142 and #151." />
           </p>
           <span data-t="draftPreview" className="mk-btn mt-2 inline-flex items-center gap-1 rounded-[4px] bg-[var(--mk-indigo-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--mk-indigo-deep)]">
             <PenLine className="h-3 w-3" /> Draft this card
@@ -258,8 +258,8 @@ function Scene({ i, t }: { i: number; t: number }) {
   })();
 
   const POS = [
-    { stance: "Move billing to event-driven", sum: "Events make usage pricing a stream, not a batch.", refs: "#142 #148", votes: votesA, dt: "posA" },
-    { stance: "Patch the sync pipeline with idempotency keys", sum: "Fixes the retry problem without a rebuild.", refs: "#151 #163", votes: votesB, dt: "posB" },
+    { stance: "Go fully generic (EAV)", sum: "Every category becomes data, not code.", refs: "#142 #148", votes: votesA, dt: "posA" },
+    { stance: "Typed core with indexed JSON attributes", sum: "Keeps filters fast without a full rebuild.", refs: "#151 #163", votes: votesB, dt: "posB" },
   ];
 
   return (
@@ -269,7 +269,7 @@ function Scene({ i, t }: { i: number; t: number }) {
         <span className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--mk-ink)] px-1.5 py-0.5 text-[10px] font-semibold">
           <ArrowLeft className="h-3 w-3" /> Back
         </span>
-        <span className="text-[14px] font-bold tracking-[-0.03em]">Billing rework</span>
+        <span className="text-[14px] font-bold tracking-[-0.03em]">Catalogue architecture</span>
         <span className="ml-auto inline-flex items-center gap-1 rounded-[4px] border border-[var(--mk-ink)] bg-white px-2 py-0.5 text-[10.5px] font-semibold shadow-[2px_2px_0_var(--mk-ink)]">
           <Sparkles className="h-3 w-3 text-[var(--mk-indigo)]" /> Summary
         </span>
@@ -289,8 +289,8 @@ function Scene({ i, t }: { i: number; t: number }) {
                 who="Anika"
                 phase="Decision"
                 role="Convergence"
-                title="Patch the sync pipeline with idempotency keys"
-                desc="Backed by 3 of 4 contributors. Lena's dissent: event-driven is cleaner long term."
+                title="Typed core with indexed JSON attributes"
+                desc="Backed by 3 of 4 contributors. Lena's dissent: full EAV is more flexible long term."
                 fresh
                 dataT="decisionCard"
               />
@@ -301,9 +301,9 @@ function Scene({ i, t }: { i: number; t: number }) {
         <PhaseHead n={2} name="Hypothesis" count={3} converge={past(5, 0)} dataT="convergeBtn" />
         <div className="grid grid-cols-3 gap-3 pb-4 pt-3">
           {[
-            { id: 142, who: "Lena", role: "Claim", title: "Event-driven billing makes usage pricing easy", desc: "Every usage event flows straight into the invoice, no nightly batch.", dataT: "card142", hover: hover142 },
-            { id: 148, who: "Priya", role: "Support", title: "Streaming fits per-seat and per-call pricing", desc: "Both models become a sum over events." },
-            { id: 163, who: "Marcus", role: "Counter", title: "A rebuild is a quarter we don't have", desc: "Patching the sync pipeline ships this month." },
+            { id: 142, who: "Lena", role: "Claim", title: "Generic attributes make a new category a config change", desc: "Merchandisers add attributes, no migrations.", dataT: "card142", hover: hover142 },
+            { id: 148, who: "Priya", role: "Support", title: "One schema serves search and filters", desc: "Facets read one set of attributes." },
+            { id: 163, who: "Marcus", role: "Counter", title: "A full rebuild is a quarter we don't have", desc: "A typed core ships this month." },
           ].map((c) => (
             <div key={c.id} className="h-[128px]">
               <MiniCard phase="Hypothesis" {...c} />
@@ -314,7 +314,7 @@ function Scene({ i, t }: { i: number; t: number }) {
         <PhaseHead n={1} name="Discovery" count={newCard ? 2 : 1} />
         <div className="grid grid-cols-3 gap-3 pt-3">
           <div className="h-[128px]">
-            <MiniCard id={151} who="Marcus" phase="Discovery" role="Evidence" title="Provider retries arrive out of order" desc="Seen in last month's sync logs: retried events land after newer ones." />
+            <MiniCard id={151} who="Marcus" phase="Discovery" role="Evidence" title="Generic attributes slow filter queries" desc="p95 latency triples past five filters." />
           </div>
           <div
             className="h-[128px] transition-all duration-500 ease-out"
@@ -325,8 +325,8 @@ function Scene({ i, t }: { i: number; t: number }) {
               who="Lena"
               phase="Discovery"
               role="Evidence"
-              title="Retries need idempotency keys"
-              desc="Builds on #142 and #151: the provider can retry out of order."
+              title="Hot filters need typed or indexed attributes"
+              desc="Builds on #142 and #151: a join per filter."
               fresh={newCard && !past(5, 0)}
               dataT="newCard"
             />
@@ -383,7 +383,7 @@ function Scene({ i, t }: { i: number; t: number }) {
               <div className="flex h-[33px] shrink-0 items-center gap-2 px-2.5">
                 <span className="text-[9px] font-semibold uppercase tracking-[0.09em] text-[var(--mk-indigo)]">Suggested card</span>
                 <span className={`min-w-0 flex-1 truncate text-[11px] font-semibold transition-opacity duration-300 ${askOpen ? "opacity-100" : "opacity-0"}`}>
-                  Do provider retries arrive in order?
+                  Do generic attributes stay fast under filters?
                 </span>
                 <ChevronDown className={`h-3.5 w-3.5 text-[var(--mk-ink-2)] transition-transform duration-500 ${askOpen ? "" : "rotate-180"}`} />
               </div>
@@ -393,7 +393,7 @@ function Scene({ i, t }: { i: number; t: number }) {
                     <Tag className="h-3 w-3" /> Evidence
                   </span>
                   <h3 data-t="sugTitle" className="mt-2 text-[15px] font-bold leading-tight tracking-[-0.03em]">
-                    Do provider retries arrive in order?
+                    Do generic attributes stay fast under filters?
                   </h3>
                   <p className="mt-1.5 text-[11.5px] leading-relaxed text-[var(--mk-ink-2)]">
                     <Refs text="The claim in #142 depends on it, and #151 suggests they don't. One check settles which way this phase goes." />
@@ -520,7 +520,7 @@ function Scene({ i, t }: { i: number; t: number }) {
                 <div className="ai-fade-in mt-3 rounded-[5px] border border-[var(--mk-ink)] p-3 shadow-[2px_2px_0_var(--mk-ink)]">
                   <div className="flex items-start gap-2.5">
                     <span className="mk-display text-[20px] leading-none text-[var(--mk-indigo)]">1</span>
-                    <h3 className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug tracking-[-0.025em]">Event-driven, or patch the sync pipeline?</h3>
+                    <h3 className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug tracking-[-0.025em]">Fully generic, or a typed core with indexed JSON?</h3>
                     <span
                       className={`rounded-[3px] border px-1.5 py-px text-[9px] font-semibold uppercase tracking-[0.09em] transition-colors duration-500 ${
                         converged ? "border-[var(--mk-indigo)] bg-[var(--mk-indigo)] text-white" : "border-[var(--mk-amber)] bg-[var(--mk-amber-soft)] text-[var(--mk-amber)]"
@@ -563,7 +563,7 @@ function Scene({ i, t }: { i: number; t: number }) {
                   </div>
                   <p className="mt-2 text-[10.5px] text-[var(--mk-ink-2)]">
                     {converged
-                      ? "Converged: 3 of 4 contributors back “Patch the sync pipeline with idempotency keys”. Lena’s dissent goes on the card."
+                      ? "Converged: 3 of 4 contributors back “Typed core with indexed JSON attributes”. Lena’s dissent goes on the card."
                       : `${votesA + votesB} of 4 contributors have voted. A position needs 3 to converge.`}
                   </p>
                   <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -612,7 +612,7 @@ function Scene({ i, t }: { i: number; t: number }) {
                     <span className="text-[var(--mk-indigo)]">Decision</span>
                     <span className="text-[var(--mk-cyan)]"> · Convergence</span>
                   </p>
-                  <p className="mt-1 text-[13px] font-bold leading-snug tracking-[-0.02em]">Patch the sync pipeline with idempotency keys</p>
+                  <p className="mt-1 text-[13px] font-bold leading-snug tracking-[-0.02em]">Typed core with indexed JSON attributes</p>
                   <p
                     className="mt-1.5 inline-flex items-center gap-1 rounded-[3px] bg-[var(--mk-green-soft)] px-1.5 py-px text-[10px] font-semibold text-[var(--mk-green)] transition-opacity duration-500"
                     style={{ opacity: past(7, 2000) ? 1 : 0 }}
@@ -620,7 +620,7 @@ function Scene({ i, t }: { i: number; t: number }) {
                     Backed by 3 of 4 contributors
                   </p>
                   <p className="mt-1.5 text-[10.5px] italic leading-snug text-[var(--mk-ink-2)] transition-opacity duration-500" style={{ opacity: past(7, 2500) ? 1 : 0 }}>
-                    Dissent: Lena holds that event-driven is cleaner long term. Set aside until usage pricing ships.
+                    Dissent: Lena holds that full EAV is more flexible long term. Set aside until two new categories ship.
                   </p>
                   <span data-t="useCard" className="mk-btn mt-2 inline-flex items-center gap-1 rounded-[4px] bg-[var(--mk-indigo-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--mk-indigo-deep)]">
                     <PenLine className="h-3 w-3" /> Draft this card
@@ -676,7 +676,7 @@ function MomentOverlay({ i, t, still }: { i: number; t: number; still: boolean }
           {kind === 6 && "The team decides"}
         </p>
         <p className="text-[12.5px] leading-snug" style={{ marginTop: 6, maxWidth: 340, color: WARM.deep }}>
-          {kind === 0 && "Event-driven billing makes usage pricing easy. Is it still true?"}
+          {kind === 0 && "Generic attributes make a new category a config change. Is it still true?"}
           {kind === 3 && "Marcus's point is stronger than she expected. The AI waits; nothing is posted."}
           {kind === 6 && "Only the people who wrote in this phase vote. More than half settles it."}
         </p>
@@ -753,8 +753,8 @@ function VotingGraphic({ t }: { t: number }) {
   const b = voters.filter((v) => v.side === "B" && t >= v.at).length;
   const done = t >= 4800;
   const SIDE = {
-    A: { bg: "var(--mk-cyan-soft)", line: "var(--mk-cyan)", ink: "var(--mk-cyan-deep)", label: "Event-driven" },
-    B: { bg: "var(--mk-indigo-soft)", line: "var(--mk-indigo)", ink: "var(--mk-indigo-deep)", label: "Patch" },
+    A: { bg: "var(--mk-cyan-soft)", line: "var(--mk-cyan)", ink: "var(--mk-cyan-deep)", label: "Generic" },
+    B: { bg: "var(--mk-indigo-soft)", line: "var(--mk-indigo)", ink: "var(--mk-indigo-deep)", label: "Typed core" },
   } as const;
   return (
     <div style={{ width: 370 }}>

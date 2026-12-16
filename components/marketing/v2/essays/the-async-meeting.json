@@ -1,0 +1,325 @@
+{
+ "slug": "the-async-meeting",
+ "title": "Thinking In The Overlap: The Meeting Below the Surface — the async meeting",
+ "subtitle": "Complex thinking is slow and asynchronous. We turn an idea over from every angle, refine it privately, and the real insight arrives later, through a new frame. A live meeting forces all of that into one hour. On minds as solid spheres in meetings and as jelly on Collabrr, as an async meeting.",
+ "date": "2026-12-15",
+ "minutes": 10,
+ "url": "https://medium.com/@blue___gene/thinking-in-the-overlap-the-meeting-below-the-surface-the-async-meeting-acb3212b6108",
+ "blocks": [
+  {
+   "t": "p",
+   "html": "Seven people sit down for a Monday product review. The agenda says “Q3 onboarding plan”. It is booked for forty-five minutes."
+  },
+  {
+   "t": "p",
+   "html": "Everyone arrives with a view. The director has already told two people the fix is a guided tour. The PM has a spreadsheet showing most people quit at bank linking, not on the welcome screen. The engineer knows the linking provider times out on one large bank. The designer has five user interviews she hasn’t summarized yet."
+  },
+  {
+   "t": "p",
+   "html": "The director opens with the guided tour. The PM says the tour should also cover bank linking. The engineer mentions the timeouts, and someone adds “and fix the timeout” to the plan. The designer shares one quote. At minute forty, the director says, “So, a guided tour that covers bank linking, plus the timeout fix. Sounds like we’re aligned.” Everyone nods."
+  },
+  {
+   "t": "p",
+   "html": "Nobody behaved badly. But the guided tour went in as the frame and came out as the frame. The PM’s data became a step inside it, and the engineer’s fact became a line item. Everyone contributed. Nobody’s mind changed below the surface, the director’s included."
+  },
+  {
+   "t": "p",
+   "html": "On Wednesday, walking back from lunch, the designer realizes what her interviews were saying. Four of the five people paused at the same screen, and none of them were confused. They were wary of handing a new app their bank password. By then the plan has gone out, the work is in motion and there is no place to bring it to, or change direction."
+  },
+  {
+   "t": "p",
+   "html": "This essay continues a series. <em>Thinking in the Overlap</em> argued that a team’s thinking has to meet, not just be handed over. <em>Ideas Up, Commitment Down</em> argued that accountability and ideas run along different lines. This one is about time. Hard thinking keeps its own clock, and a live meeting runs on a different one."
+  },
+  {
+   "t": "h2",
+   "html": "Thinking runs on its own clock"
+  },
+  {
+   "t": "p",
+   "html": "Watch how one person thinks through a hard problem. You attack the idea from one angle, then another. What does it cost? Who does it help? What breaks? You compare it with the alternatives, side by side. Most of this happens quietly, in your own head. You refine the idea privately, because you want to know what you think before you defend it."
+  },
+  {
+   "t": "p",
+   "html": "Then, often, nothing happens for a while. Later, in the shower or on a walk, something regroups. Graham Wallas called this incubation. Henri Poincaré described a mathematical insight arriving as he stepped onto a bus, after days away from the problem. The insight wasn’t deduced at the desk. It surfaced on its own schedule."
+  },
+  {
+   "t": "p",
+   "html": "What surfaces is usually not a better answer within the same frame. It is a new frame, and each frame brings its own set of angles."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/the-async-meeting/1.png",
+   "w": 1024,
+   "h": 554,
+   "alt": "One idea, three frames, each with its own set of angles. You can be thorough inside one frame and still miss the other two entirely. New frames tend to arrive later, and often from someone else.",
+   "caption": "<em>One idea, three frames, each with its own set of angles. You can be thorough inside one frame and still miss the other two entirely. New frames tend to arrive later, and often from someone else.</em>"
+  },
+  {
+   "t": "p",
+   "html": "Through a usability frame, the guided tour is reasonable, and its angles can be worked through carefully. Through a reliability frame, a different set appears: timeouts, one large bank, retries. Through a trust frame, another: the fear of typing a bank password into an unknown app. Each set is invisible from inside the others. The insight is rarely “a better tour”. It is “this isn’t a usability problem”."
+  },
+  {
+   "t": "p",
+   "html": "<strong><em>Complex thinking is slow and asynchronous by nature. The angles take time, the frames arrive late, and they arrive for different people at different times.</em></strong>"
+  },
+  {
+   "t": "p",
+   "html": "Put four people on the same problem and each runs this process at their own pace, from their own frame. Their insights won’t arrive together. That isn’t a coordination failure. It is what thinking is like."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/the-async-meeting/2.png",
+   "w": 1024,
+   "h": 485,
+   "alt": "An illustrative week. The meeting samples each mind at one moment, early, after an angle or two. The new frames and insights come later, and at different times for each person. Nothing in the week lines up with the meeting.",
+   "caption": "<em>An illustrative week. The meeting samples each mind at one moment, early, after an angle or two. The new frames and insights come later, and at different times for each person. Nothing in the week lines up with the meeting.</em>"
+  },
+  {
+   "t": "p",
+   "html": "A live meeting samples this slow process once, at a fixed time, for everyone at once. It catches each mind one or two angles in, still inside its first frame. Then it closes the question before the frame shifts can arrive."
+  },
+  {
+   "t": "h2",
+   "html": "Picture one: solid spheres"
+  },
+  {
+   "t": "p",
+   "html": "Here is that Monday, drawn."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/the-async-meeting/3.png",
+   "w": 1024,
+   "h": 731,
+   "alt": "The live meeting as solid spheres. Each view is frozen wherever its thinking had reached, so people touch only at the surface, where the seams glow. Small facts get wedged into the gaps around the senior view, which settles where everything else comes to rest.",
+   "caption": "<em>The live meeting as solid spheres. Each view is frozen wherever its thinking had reached, so people touch only at the surface, where the seams glow. Small facts get wedged into the gaps around the senior view, which settles where everything else comes to rest.</em>"
+  },
+  {
+   "t": "p",
+   "html": "Each person is a solid sphere, their view frozen at whatever point their thinking had reached when the meeting began. People aren’t rigid by nature. A mind in the middle of a slow process, asked to perform on the spot, hardens around what it has so far. And solid spheres can only touch at the surface. The seams glow, because that’s where the talk is, but nothing passes through them."
+  },
+  {
+   "t": "p",
+   "html": "Three things happen at the surface."
+  },
+  {
+   "t": "p",
+   "html": "<strong>Slight adjustments.</strong> The tour “should also cover bank linking.” A date moves by a week. The outline of a view changes, from inside the same frame."
+  },
+  {
+   "t": "p",
+   "html": "<strong>Gap filling.</strong> This is the amber in the picture, and the most common contribution in a meeting. A fact the dominant story is missing gets wedged into the nearest gap: “and fix the timeout.” But the engineer’s fact was the edge of a whole reliability frame. The meeting took the fact and left the frame behind. What decides whether a contribution is welcome is whether it fits."
+  },
+  {
+   "t": "p",
+   "html": "<strong>Settling under weight.</strong> When the clock runs out, the spheres don’t settle around the best idea. They settle around the heaviest sphere, the one with the most rank."
+  },
+  {
+   "t": "p",
+   "html": "<strong><em>In a live meeting, the overlap is a surface, and the thing that settles it is weight.</em></strong>"
+  },
+  {
+   "t": "h2",
+   "html": "Why minds go solid in the room"
+  },
+  {
+   "t": "p",
+   "html": "The format hardens people, in four ways, and each comes back to the clock."
+  },
+  {
+   "t": "ul",
+   "items": [
+    "<strong>No time to turn the idea over.</strong> Comparing angles and finding a new frame takes hours or days. In a meeting you have the length of someone else’s sentence, so people react from the frame they already have.",
+    "<strong>Views go public before they’re finished.</strong> Morton Deutsch and Harold Gerard found in 1955 that people who committed to a judgment publicly were much less likely to change it. A meeting turns every half-formed thought into a public position within minutes.",
+    "<strong>One person talks at a time.</strong> Michael Diehl and Wolfgang Stroebe called this production blocking: while one person speaks, the others hold, forget or bend their ideas. Groups that thought asynchronously, each person working an idea alone before pooling, did better than groups thinking together in real time.",
+    "<strong>Rank sets the frame.</strong> The senior view arrives first and its frame becomes the frame. Offering a new frame in front of everyone costs far more than adding a fact to the existing one. So everyone else gap-fills."
+   ]
+  },
+  {
+   "t": "h2",
+   "html": "Picture two: jelly"
+  },
+  {
+   "t": "p",
+   "html": "The same three people, with views that are soft because they are still allowed to move."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/the-async-meeting/4.png",
+   "w": 1024,
+   "h": 641,
+   "alt": "The async meeting as jelly. Views stay soft while they are still forming, so they can overlap deeply. Each person’s own thread of thinking bends toward the frames the others found, and the direction leaves from the shared core.",
+   "caption": "<em>The async meeting as jelly. Views stay soft while they are still forming, so they can overlap deeply. Each person’s own thread of thinking bends toward the frames the others found, and the direction leaves from the shared core.</em>"
+  },
+  {
+   "t": "p",
+   "html": "Jelly overlaps. The PM’s funnel data doesn’t press against the guided tour from outside; it flows in, and the tour reshapes around it. The engineer’s timeout arrives with its whole frame and pushes on both views until they change shape."
+  },
+  {
+   "t": "p",
+   "html": "Inside each shape, the person’s thread of thinking bends toward what the others found. That is the slow process from the start of this essay, happening between people. You take someone else’s frame, go away, look at your idea through it, and come back with something you didn’t have. Thinking deeply in a team means rebuilding your view through each new lens, rather than defending its outline."
+  },
+  {
+   "t": "p",
+   "html": "So the direction comes from somewhere new: the region where all three overlap, a core none of them brought in, built from the angles that survived every frame. That is a direction resting on the merit of ideas rather than rank. The director still owns it. She is just committing to something far more likely to be right."
+  },
+  {
+   "t": "p",
+   "html": "<strong><em>Solid minds trade surfaces. Soft minds share a core.</em></strong>"
+  },
+  {
+   "t": "h2",
+   "html": "What drives convergence in the room"
+  },
+  {
+   "t": "p",
+   "html": "Kurt Lewin described a group’s situation as a field of forces, and the outcome as where they balance. That is what a decision should be: each person pulls in the direction their angles and frames point, and the direction is the sum of those pulls, weighted by how well each holds up."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/the-async-meeting/5.png",
+   "w": 1024,
+   "h": 476,
+   "alt": "Drawn to scale. Left: the resultant of a senior view and two gap fills is the senior view, nudged. Right: four pulls of similar strength produce a direction none of them pointed in alone. In both, the senior person owns the call. Only the aim differs.",
+   "caption": "<em>Drawn to scale. Left: the resultant of a senior view and two gap fills is the senior view, nudged. Right: four pulls of similar strength produce a direction none of them pointed in alone. In both, the senior person owns the call. Only the aim differs.</em>"
+  },
+  {
+   "t": "p",
+   "html": "In a live meeting the forces are unequal, and most haven’t finished forming. The senior view is amplified by rank and by being said first. The others arrive as gap fills, measured on Monday morning before their owners found their second frame. The resultant is the senior view, slightly adjusted: one person’s understanding, made a little more complete by everyone else’s early facts."
+  },
+  {
+   "t": "p",
+   "html": "The async panel doesn’t take the decision away from anyone. The director still owns it and answers for it, and commitment still runs down from her. What changes is the aim. A direction built from everyone’s fully formed views has already absorbed the frames that would otherwise surface on Wednesday, or three sprints later. It is more precise, and less likely to be reversed."
+  },
+  {
+   "t": "p",
+   "html": "<strong><em>A live meeting measures the forces before they’ve formed, and records most of them as nudges.</em></strong>"
+  },
+  {
+   "t": "h2",
+   "html": "What keeps minds soft"
+  },
+  {
+   "t": "p",
+   "html": "Async runs on the same clock as thought, so each hardening force has a natural opposite."
+  },
+  {
+   "t": "ul",
+   "items": [
+    "<strong>Time to turn the idea over.</strong> The PM can take an afternoon to re-cut the funnel, and the night after it, where incubation happens.",
+    "<strong>Refine before you’re exposed.</strong> Kahneman, Sibony and Sunstein recommend collecting independent judgments before discussion. In a space, people work through their own angles before challenging the just found director’s view.",
+    "<strong>Insights land when they arrive.</strong> The designer’s Wednesday realization becomes a card on Wednesday, while the question is still open. A late frame is still on time.",
+    "<strong>Changing your mind is quiet.</strong> It happens in a new card, written after looking through someone else’s frame, not mid-sentence in front of an audience."
+   ]
+  },
+  {
+   "t": "p",
+   "html": "Async alone isn’t enough. An email thread is async, and minds go just as solid there. Soft minds need a surface built for overlap, one that keeps the question open long enough for slow insights to land."
+  },
+  {
+   "t": "h2",
+   "html": "Collabrr as an async meeting"
+  },
+  {
+   "t": "p",
+   "html": "Collabrr is a discourse platform built on cards. A team opens a space for a problem, members post cards into it, and each card sits in a phase and does one job: a question, a claim, a counter-claim, evidence, a risk. Cards link to each other by number, and every card has its own AI thread. Take a meeting apart, and every part has a counterpart in a space."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/the-async-meeting/6.png",
+   "w": 1024,
+   "h": 672,
+   "alt": ""
+  },
+  {
+   "t": "p",
+   "html": "Four pieces turn async into jelly rather than another email thread."
+  },
+  {
+   "t": "p",
+   "html": "<strong>Angles are built in.</strong> Phases and card roles ask for discovery, hypotheses, risks and evidence separately: comparative analysis as a structure. The AI on each card can look across the space, every space in the workspace, or the web, and bring back a frame another team has already used."
+  },
+  {
+   "t": "p",
+   "html": "<strong>Converge points at the overlap.</strong> It skips what everyone agrees on and finds where cards disagree, the places hidden under the seams. A disagreement is often two frames meeting."
+  },
+  {
+   "t": "p",
+   "html": "<strong>Contribution, not rank, closes a point.</strong> A position converges when more than half of the phase’s contributors back it. The director still owns the decision card, but the direction has been through everyone’s frames. The AI maps and drafts, and is never counted. Afterwards, Collabrr shows which cards were decisive, so the designer can see her Wednesday card turned the direction."
+  },
+  {
+   "t": "p",
+   "html": "<strong>Clocks keep it from dissolving.</strong> Anyone can put a timer on a point, and points with less than a day left float above the page. The timer gives incubation a deadline without pretending it fits in an hour."
+  },
+  {
+   "t": "h2",
+   "html": "The Monday meeting, replayed"
+  },
+  {
+   "t": "p",
+   "html": "Same team, same week. No meeting on Monday, just a space that stays open through Thursday."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/the-async-meeting/7.png",
+   "w": 1024,
+   "h": 695,
+   "alt": ""
+  },
+  {
+   "t": "p",
+   "html": "Look at the days. The reliability frame came on Tuesday and sent the PM back to the funnel. The unexplained 44% sent the designer back to her interviews, and the trust frame came on Wednesday. Each step was slow, and each depended on the one before it, from a different person. No moment in the week could have held all of it in one room."
+  },
+  {
+   "t": "p",
+   "html": "The director still set the intent and made the call. Her tour is still there, parked for a reason anyone can read. But the direction she committed to came through three frames, and none of the four had it on Monday."
+  },
+  {
+   "t": "h2",
+   "html": "Where async goes wrong"
+  },
+  {
+   "t": "ul",
+   "items": [
+    "<strong>It hardens too.</strong> People post a position and never look through anyone else’s frame. Linked cards and Converge push attention to the disagreements.",
+    "<strong>It never closes.</strong> Slow thinking can become no thinking. Timers, a contributor majority and a short final call keep it moving.",
+    "<strong>It favors fluent writers.</strong> A smaller bias than favoring fast talkers, but real. Cards are short, and the AI on each one helps anyone sharpen what they mean.",
+    "<strong>It loses the room’s warmth.</strong> Trust and energy are social. Keep meetings for relationships, and for the last fifteen minutes of a hard call."
+   ]
+  },
+  {
+   "t": "h2",
+   "html": "What stays live"
+  },
+  {
+   "t": "img",
+   "src": "/thinking/the-async-meeting/8.png",
+   "w": 1024,
+   "h": 311,
+   "alt": ""
+  },
+  {
+   "t": "p",
+   "html": "<strong><em>Thinking is asynchronous by nature. Meet to connect, and to close. Do the thinking where it can keep its own time.</em></strong>"
+  },
+  {
+   "t": "p",
+   "html": "The Monday meeting will always feel more decisive. But decisiveness in a room is often just the heaviest sphere coming to rest, a few days before the insight that would have moved it. The decision that holds up waited for the overlap: every view had time to turn, the late frames got to land, and the person who answers for the direction committed to one aimed by every idea that survived."
+  },
+  {
+   "t": "h2",
+   "html": "Key learnings"
+  },
+  {
+   "t": "ol",
+   "items": [
+    "Complex thinking is slow and asynchronous: many angles, private refinement, and insights that arrive later through a new frame.",
+    "A live meeting samples that process once, early, for everyone. Minds freeze into solid spheres that touch only at the surface.",
+    "Most meeting contributions are gap fills: one fact from a whole new frame, slotted into the dominant story.",
+    "Convergence in the room follows rank. A good direction is the balance of fully formed forces, still owned at the top, but aimed better and reversed less.",
+    "Async runs on the same clock as thought, but needs a surface built for overlap: angles built in, attention and space for disagreement, convergence by contributors, and clocks.",
+    "Keep meetings for connection and the last step. Move the thinking to where it can keep its own time."
+   ]
+  }
+ ]
+}
