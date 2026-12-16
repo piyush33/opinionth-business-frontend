@@ -14,6 +14,7 @@ import HeroWindow from "./HeroWindow";
 import JellyMind from "./JellyMind";
 import Forces from "./Forces";
 import PointOfActionDemo from "../PointOfActionDemo";
+import { DitherBand } from "../Bitmap";
 import { MEDIUM, THINKING } from "./thinking";
 
 const wrap = "mx-auto w-full max-w-6xl px-4 sm:px-6";
@@ -64,7 +65,7 @@ export default function LandingV2() {
       <Nav />
       <main>
         {/* 1. Hero */}
-        <section id="conversations" className="mk-grid scroll-mt-16 border-b border-[var(--mk-ink)] pb-16 pt-14 sm:pb-24 sm:pt-20">
+        <section id="conversations" className="mk-grid scroll-mt-16 pb-16 pt-14 sm:pb-24 sm:pt-20">
           <div className={wrap}>
             <div className="mx-auto max-w-[940px] text-center">
               <h1 className="mk-display text-[2.8rem] sm:text-[4.2rem] lg:text-[4.8rem]">
@@ -83,6 +84,7 @@ export default function LandingV2() {
         </section>
 
         {/* 2. AI at the point of action */}
+        <DitherBand color="var(--mk-ink)" flip className="bg-[var(--mk-paper)]" />
         <section id="point-of-action" className="mk-scan scroll-mt-16 bg-[var(--mk-ink)] py-20 text-white sm:py-28">
           <div className={wrap}>
             <div className="mx-auto max-w-[780px] text-center">
@@ -98,6 +100,7 @@ export default function LandingV2() {
             </div>
           </div>
         </section>
+        <DitherBand color="var(--mk-ink)" className="bg-white" />
 
         {/* 3. Jelly mind */}
         <section id="jelly-mind" className="scroll-mt-16 border-b border-[var(--mk-ink)] bg-white py-20 sm:py-28">
