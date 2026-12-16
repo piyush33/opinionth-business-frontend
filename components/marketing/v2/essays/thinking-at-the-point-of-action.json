@@ -1,0 +1,287 @@
+{
+ "slug": "thinking-at-the-point-of-action",
+ "title": "Thinking at the Point of Action — with AI",
+ "subtitle": "AI is most useful in group thinking when it is tied to the card, the space and the open question in front of you, and moves with the work as it widens and then narrows. Three kinds of thinking, the world’s, the team’s and our own, should interleave in one place.",
+ "date": "2026-11-28",
+ "minutes": 14,
+ "url": "https://medium.com/@blue___gene/thinking-at-the-point-of-action-with-ai-1d3c5d6c4d39",
+ "blocks": [
+  {
+   "t": "p",
+   "html": "Most AI in our tools sits beside the work rather than in it. The common layout today is a chat pane on the left and a canvas on the right holding the document, the code or the design. You describe what you want, the model goes away, and it comes back with a batch of changes. You open a diff tab, scan the red and green, and accept or reject. The help is next to the work, but it doesn’t arrive at the moment of the work, and it doesn’t arrive at the size the work is being thought in."
+  },
+  {
+   "t": "p",
+   "html": "By <em>the point of action</em> I mean two things. The first is the exact place: the card you are reading, the claim you doubt, the question the team is stuck on. The second is the exact moment, at the grain your thinking is happening at: one sentence, one objection, one piece of evidence, now. A separate chat window misses the place. Bundled edits reviewed in a diff miss the moment, because they gather many small acts of judgment into one large act of approval."
+  },
+  {
+   "t": "p",
+   "html": "For quick questions none of this matters much. For the work a team does together, weighing options, testing a claim, deciding what to build, it is the wrong shape. Every use of a distant assistant costs a round trip, and every bundle turns thinking into auditing. Most of the value leaks away in those two places."
+  },
+  {
+   "t": "p",
+   "html": "This essay argues for the opposite arrangement. The AI should act at the point of action: attached to the thing you are looking at, working one step at a time at the grain of the thought, with its reason attached. It should behave differently when the group is opening a question up and when it is closing one down. And it should work alongside two other kinds of thinking: the team’s accumulated reasoning, and the quiet judgment that only people can supply. I will draw on what we built into Collabrr, but the argument is about how thinking works, and it applies to any tool where people reason together."
+  },
+  {
+   "t": "h2",
+   "html": "1. The round trip"
+  },
+  {
+   "t": "p",
+   "html": "Moving attention between places has a cost that is easy to underrate. Sophie Leroy’s work on <em>attention residue</em> showed that when people switch tasks, part of their attention stays with the previous one, and performance on the new task drops. A separate chat window is a small task switch every time, and in a long discussion you make dozens of them."
+  },
+  {
+   "t": "p",
+   "html": "Don Norman described two gulfs between a person and a system: the gulf of execution, between what you want and what the system lets you do, and the gulf of evaluation, between what the system shows and what you can make of it. A detached chat widens both. To execute, you have to rebuild context in words the model can use. To evaluate, you have to map a generic answer back onto your actual situation. Neither step is thinking about the problem. Both are overhead."
+  },
+  {
+   "t": "p",
+   "html": "Granular AI turns this around. It starts at the grain you are thinking at, one card or one claim, and you can widen it from there whenever the thought needs more. Ask about this card. Then the whole space: has this claim already been countered, and where? Then every space in the workspace: is this “new” idea already alive in another team’s space under a different name? Then the whole world: how have other teams solved it, and what does the research say? Each step outward keeps the card you started from in view, so what comes back lands right where it started, on the claim it is about."
+  },
+  {
+   "t": "quote",
+   "html": "<strong><em>Start at the grain, then build outward: this card, this space, every space, the world.</em></strong>"
+  },
+  {
+   "t": "h2",
+   "html": "2. Bundles and the diff tab"
+  },
+  {
+   "t": "p",
+   "html": "The chat-plus-canvas layout fixed part of the round trip. The model can see the document, and its changes land in place. But it kept a deeper mismatch: the model works in bundles, and people think in grains."
+  },
+  {
+   "t": "p",
+   "html": "A bundle collapses many decisions into one. Each changed sentence, each reworded claim, each moved paragraph was a judgment: is this true, is this what we mean, is this better. Bundling asks you to approve all of those judgments at once, after the fact, by reading red and green."
+  },
+  {
+   "t": "p",
+   "html": "We know how that goes from code review. A widely cited study of about 2,500 reviews at Cisco found that reviewers’ effectiveness drops sharply beyond 200 to 400 lines at a time. Past that, people skim. Human-factors research calls the next step <em>automation bias</em>: when a capable system proposes something, people tend to accept it without checking, and they miss errors they would have caught doing the work themselves (Parasuraman and Manzey surveyed this in 2010). A large AI diff gets the worst of both. It is long, it looks fluent, and it comes from something that is usually right."
+  },
+  {
+   "t": "p",
+   "html": "There is a cost to understanding as well. Psychologists call it the <em>generation effect</em>: people remember and understand material they produce themselves far better than material they only read (Slamecka and Graf, 1978). Reviewing a finished bundle puts you in the reader’s seat. The reasoning that produced the changes happened somewhere you weren’t, so the result is less yours, even after you accept it."
+  },
+  {
+   "t": "p",
+   "html": "Then there is the loop. Bret Victor argued that creators need an immediate connection with what they are making, and Mihaly Csikszentmihalyi found that flow depends on immediate feedback. Prompt, wait, open the diff, accept: that is a slow loop with a context switch in the middle. Thought that moves at the speed of a sentence can’t be steered through it."
+  },
+  {
+   "t": "p",
+   "html": "Undo suffers too. When a bundle is half right, you can take all of it or none of it. At the grain of a single claim you can keep this one, rework that one, and drop the third, which is how people actually edit their own thinking."
+  },
+  {
+   "t": "quote",
+   "html": "<strong><em>The more judgment a change contains, the smaller its unit should be.</em></strong>"
+  },
+  {
+   "t": "p",
+   "html": "Bundles are fine for mechanical work, such as renaming, reformatting or applying a style. They go wrong when each change is a claim about the world or a choice the team will live with. That kind of change should arrive one at a time, at the place it applies, with its reason next to it, so the person can think about it rather than just approve it."
+  },
+  {
+   "t": "p",
+   "html": "This is why the unit in Collabrr is the card, and a card does one job: one question, one claim, one piece of evidence, one risk. When the AI suggests something, it suggests one card, and it says why (“why this card”, with the cards it responds to). When you ask it to sharpen the card or turn it into a mitigation, it changes that card and you see the result in place, not in a diff of the space. When a chat becomes useful, it becomes one card, which a person edits and posts. Converge works the same way: one point at a time, one vote at a time. The unit of AI action matches the unit of thought, so every step stays small enough to think about."
+  },
+  {
+   "t": "h2",
+   "html": "3. Thinking is situated"
+  },
+  {
+   "t": "p",
+   "html": "Cognitive science has been saying for decades that thinking is not confined to heads. Edwin Hutchins studied navigation teams on a naval ship and found that the cognition was spread across people, charts, instruments and procedures; no single sailor held the whole computation. Andy Clark and David Chalmers argued that a notebook can be part of a mind if it is reliably there and trusted when needed. Lucy Suchman showed that people rarely execute plans. They act in situations, using whatever the situation offers."
+  },
+  {
+   "t": "p",
+   "html": "Heidegger made a related point about tools. A hammer in use is <em>ready-to-hand</em>: you do not notice it, you notice the nail. It becomes <em>present-at-hand</em>, an object you have to think about, when it breaks or goes missing. A chat window you have to travel to is permanently present-at-hand. You are always aware of operating it."
+  },
+  {
+   "t": "p",
+   "html": "<strong><em>The point is that a good tool disappears from your attention while you use it, so your attention goes to the problem instead.</em></strong>"
+  },
+  {
+   "t": "p",
+   "html": "Good AI for thinking should behave like the hammer. When it is attached to the card in front of you, your attention stays on the claim, the evidence and the question, and the AI stays in the background until it has something to add. When it lives in a separate window, part of your attention always goes to operating it: opening it, explaining the context, carrying the answer back. The more the tool disappears, the more of your attention goes to the thinking."
+  },
+  {
+   "t": "h2",
+   "html": "4. Two movements: opening and closing"
+  },
+  {
+   "t": "p",
+   "html": "J. P. Guilford separated <em>divergent</em> thinking, which produces many possibilities, from <em>convergent</em> thinking, which narrows them to an answer. Design practice turned this into the double diamond: widen, narrow, widen, narrow. Alex Osborn’s rule for brainstorming, defer judgment, exists because the two movements interfere when you try to do them at once."
+  },
+  {
+   "t": "p",
+   "html": "Group discussion goes through the same rhythm, and an AI should not behave the same way in both halves."
+  },
+  {
+   "t": "h3",
+   "html": "When the group is opening up"
+  },
+  {
+   "t": "p",
+   "html": "In expansion the AI’s job is to widen the field without taking it over. Stuart Kauffman’s phrase, the <em>adjacent possible</em>, fits here: the next useful move is usually one step from where you already are. In Collabrr that shows up in three places. Hover over a card and the AI proposes the next card it could invite, a counter-claim, missing evidence or a risk. Open the summary and it names the topic that has emerged and what each phase is still missing. On Explore, it reads across spaces and categories and suggests a new space that nobody has started yet."
+  },
+  {
+   "t": "h3",
+   "html": "When the group is closing in"
+  },
+  {
+   "t": "p",
+   "html": "In convergence the job reverses. The AI should compress: find where the cards actually disagree, lay out the positions with the cards behind each, and say what evidence would settle it. Then it should stop. It can draft the card that records the outcome, but the outcome belongs to the people who did the thinking. In Collabrr a position converges only when more than half of the people who contributed to that phase back it. Until then, drafting is locked."
+  },
+  {
+   "t": "p",
+   "html": "This division protects against two known failures. In expansion, an assistant that judges too early kills ideas before they are developed. In convergence, an assistant that decides produces what Irving Janis called groupthink by proxy: agreement that nobody actually reached."
+  },
+  {
+   "t": "h2",
+   "html": "5. Three kinds of thinking"
+  },
+  {
+   "t": "p",
+   "html": "Across both movements there are three different sources of thought, each with its own strengths and its own way of going wrong."
+  },
+  {
+   "t": "h3",
+   "html": "AI thinking across the world"
+  },
+  {
+   "t": "p",
+   "html": "General knowledge and the live web. This is breadth: how other teams have handled the same problem, what the research says, what a vendor’s documentation actually guarantees. Its failure mode is genericness. It answers the average version of your question, and on its own it knows nothing about your constraints."
+  },
+  {
+   "t": "h3",
+   "html": "AI thinking across the space"
+  },
+  {
+   "t": "p",
+   "html": "The team’s own record: this space’s cards, other spaces in the workspace, a specific card cited by number. This is memory and synthesis. It can tell you that the objection you are about to raise was answered by card 151, or that finance has a freeze that overlaps your migration. Its failure mode is the echo: it can only rearrange what has been written, and a team that only consults its own record narrows over time."
+  },
+  {
+   "t": "h3",
+   "html": "Human-only thinking"
+  },
+  {
+   "t": "p",
+   "html": "Judgment, values, taste and commitment. The part where someone decides that a risk is acceptable, that a principle matters more than a deadline, that this is the option they will put their name to. Graham Wallas called one stage of creative work <em>incubation</em>: the unforced period away from the problem when an answer forms. No tool should try to fill that silence. Its failure modes are familiar: limited memory, fatigue, bias, and the loudest voice in the room."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/thinking-at-the-point-of-action/1.png",
+   "w": 1024,
+   "h": 654,
+   "alt": "Two movements against three kinds of thinking, with where each shows up in Collabrr.",
+   "caption": "Two movements against three kinds of thinking, with where each shows up in Collabrr."
+  },
+  {
+   "t": "h2",
+   "html": "6. How real thinking moves"
+  },
+  {
+   "t": "p",
+   "html": "Nobody thinks in one of those cells at a time. A real session jumps between them, sometimes within a minute, and the jumps are where most of the insight comes from. Here is one, lightly edited from a space about rebuilding a billing system."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/thinking-at-the-point-of-action/2.png",
+   "w": 1024,
+   "h": 1382,
+   "alt": ""
+  },
+  {
+   "t": "p",
+   "html": "Notice what never happened. Nobody opened another app. Nobody re-explained the situation. Nothing arrived as a bundle to approve: every step was one question, one answer, one card or one vote, small enough to think about while it happened. The AI never decided anything, and the most important step, the fourth one, had no AI in it at all."
+  },
+  {
+   "t": "p",
+   "html": "Every move in that session happened next to the thing it was about. The chat sat beside the card, the summary or the open point, in its own box. You could fold it away and come back. Its input stayed within reach. The conversation itself was scratch paper: nothing went into the space until a person chose to turn it into a card."
+  },
+  {
+   "t": "h2",
+   "html": "7. Design principles"
+  },
+  {
+   "t": "p",
+   "html": "Building this taught us a set of rules. Most of them came from getting it wrong first."
+  },
+  {
+   "t": "ol",
+   "items": [
+    "<strong>Put the AI where the action is.</strong> On the card being read, in the summary being skimmed, beside the point being argued. Every place gets the same chat, already looking at the right thing.",
+    "<strong>Match the grain of thought.</strong> One card, one claim, one point, one vote at a time, each change in place with its reason beside it. Keep bundles for mechanical edits; anything that carries judgment arrives small enough to think about, and can be kept or undone on its own.",
+    "<strong>Keep the work and the conversation separate but adjacent.</strong> Two boxes in one place, the suggestion with its actions and the chat with its input. One expands while the other folds to a line. Switching between them takes a click, never a trip.",
+    "<strong>Chat is scratch; a card is a commitment.</strong> Nothing the AI says is posted. A person turns a reply into a card, edits it, and posts it. The record contains only what someone was willing to stand behind.",
+    "<strong>Let people choose what the AI looks at.</strong> This card, this space, all spaces, the web, or nothing in particular. On general and web questions, team context comes in only when the person refers to it, by naming the space, a phase or a card. Attention and privacy both benefit.",
+    "<strong>Show where every claim comes from.</strong> Cards are cited by number and open where they live, even in another space. Web answers list their sources. A claim you cannot trace is a claim you should not build on.",
+    "<strong>Place work by what it does.</strong> A card is filed in the phase its content belongs to. Agreement on a fact goes in Discovery, agreement on how to build in Specs. Decision is reserved for commitments to act.",
+    "<strong>Convergence belongs to the people who did the thinking.</strong> A majority of the contributors to that phase, with dissent recorded on the card. The AI maps the disagreement and drafts the record. It does not vote and it does not decide.",
+    "<strong>Once people engage, the AI may not rewrite the question.</strong> A point that has a vote or a timer is locked. Later readings can add new points but cannot reword, merge or drop that one until it converges.",
+    "<strong>Deadlines should be visible and gentle.</strong> Anyone can set a timer on a point and anyone can pause it. Those due within a day float above the page, most urgent first. Bluma Zeigarnik observed that unfinished tasks stay in mind; a visible open loop with a clock gives that pressure somewhere useful to go.",
+    "<strong>Meetings are the last step, and they come back as cards.</strong> When a point is still split, the tool plans a 15-minute call on that point only. Notes from the call become a card, so the decision joins the reasoning instead of living in someone’s memory."
+   ]
+  },
+  {
+   "t": "h2",
+   "html": "8. Ergonomics for thinking"
+  },
+  {
+   "t": "p",
+   "html": "Ergonomics began as the study of fitting work to the body: chair heights, reach distances, the angle of a screen. The same idea applies to thinking. Reach distance becomes the number of steps between a doubt and the evidence that settles it. Posture becomes whether you can hold the problem and the help in view at once. Fatigue becomes the cost of rebuilding context every time."
+  },
+  {
+   "t": "p",
+   "html": "Add one more measure: <em>grain</em>, the size of the step between one thought and the next. A bundle of edits is a heavy object to lift. You have to hold all of it in mind to judge any of it. A single card with its reason is light enough to pick up, turn over and put back."
+  },
+  {
+   "t": "p",
+   "html": "Measured this way, a distant chat window has poor ergonomics even when its answers are excellent, and a chat-plus-canvas that returns large diffs is only partly better. An assistant at the point of action has good ergonomics even when its answers are ordinary, because it shortens the reach, keeps the problem in view and keeps every step small."
+  },
+  {
+   "t": "p",
+   "html": "In an earlier essay I described the interplay between two modes: human plus AI, where a person’s work is enriched by the machine, and AI plus human, where the machine’s draft is enriched by people. Locality is what lets those modes trade places quickly. On the same card, within the same minute, the AI can be the one adding and then the one being added to, and neither handoff requires going anywhere."
+  },
+  {
+   "t": "h2",
+   "html": "9. What stays human"
+  },
+  {
+   "t": "p",
+   "html": "Aristotle distinguished <em>techne</em>, the skill of making, from <em>phronesis</em>, practical wisdom: knowing what matters in a particular situation and acting on it. AI is becoming very good at a kind of techne for thought. It produces options, summaries, counter-arguments and drafts quickly and in quantity."
+  },
+  {
+   "t": "p",
+   "html": "Phronesis stays with the people. Deciding which option is worth the risk, when to stop gathering evidence, whose concern deserves more weight, and what the team will commit to are judgments that depend on caring about the outcome. The tool’s job is to put the AI’s breadth and the team’s memory right beside those judgments, so that the people making them have everything in reach and nothing in the way."
+  },
+  {
+   "t": "p",
+   "html": "The best version of this is mostly unremarkable in use. You hover, you ask, you switch to the web, you think quietly for a while, you draft, you vote, and the question closes. The thinking stays where it started."
+  },
+  {
+   "t": "h2",
+   "html": "Further reading"
+  },
+  {
+   "t": "ul",
+   "items": [
+    "Sophie Leroy, “Why is it so hard to do my work? The challenge of attention residue when switching between work tasks”, <em>Organizational Behavior and Human Decision Processes</em>, 2009.",
+    "Donald Norman, <em>The Design of Everyday Things</em> (gulfs of execution and evaluation), 1988.",
+    "Edwin Hutchins, <em>Cognition in the Wild</em>, 1995.",
+    "Andy Clark and David Chalmers, “The Extended Mind”, <em>Analysis</em>, 1998.",
+    "Lucy Suchman, <em>Plans and Situated Actions</em>, 1987.",
+    "Martin Heidegger, <em>Being and Time</em> (ready-to-hand and present-at-hand), 1927.",
+    "Jason Cohen, <em>Best Kept Secrets of Peer Code Review</em> (the SmartBear study of Cisco’s code reviews), 2006.",
+    "Raja Parasuraman and Dietrich Manzey, “Complacency and bias in human use of automation: an attentional integration”, <em>Human Factors</em>, 2010.",
+    "Norman Slamecka and Peter Graf, “The generation effect: delineation of a phenomenon”, <em>Journal of Experimental Psychology: Human Learning and Memory</em>, 1978.",
+    "Bret Victor, “Inventing on Principle”, talk, 2012.",
+    "Mihaly Csikszentmihalyi, <em>Flow: The Psychology of Optimal Experience</em>, 1990.",
+    "J. P. Guilford, “Creativity”, <em>American Psychologist</em>, 1950.",
+    "Graham Wallas, <em>The Art of Thought</em>, 1926.",
+    "Stuart Kauffman, <em>Investigations</em> (the adjacent possible), 2000.",
+    "Irving Janis, <em>Victims of Groupthink</em>, 1972.",
+    "Bluma Zeigarnik, “On finished and unfinished tasks”, 1927.",
+    "Aristotle, <em>Nicomachean Ethics</em>, Book VI."
+   ]
+  }
+ ]
+}

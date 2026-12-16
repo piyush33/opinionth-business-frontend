@@ -112,6 +112,9 @@ export default function Nav() {
           <button type="button" className={`${link} inline-flex items-center gap-1`} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
             Product <ChevronDown className={`h-3.5 w-3.5 transition-transform ${menu ? "rotate-180" : ""}`} />
           </button>
+          <Link href={`${HOME}#use-cases`} className={link}>
+            Use cases
+          </Link>
           <Link href="/thinking" className={link}>
             Thinking
           </Link>
@@ -149,6 +152,9 @@ export default function Nav() {
         <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-[var(--mk-ink)] bg-[var(--mk-paper)] md:hidden">
           <ProductMenu onPick={() => setMobile(false)} />
           <div className="flex flex-col border-t border-[var(--mk-rule)] p-4">
+            <Link href={`${HOME}#use-cases`} onClick={() => setMobile(false)} className={link}>
+              Use cases
+            </Link>
             <a href={MEDIUM} target="_blank" rel="noopener noreferrer" className={link}>
               Essays
             </a>

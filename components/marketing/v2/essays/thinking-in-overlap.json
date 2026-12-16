@@ -1,0 +1,275 @@
+{
+ "slug": "thinking-in-overlap",
+ "title": "Thinking in the Overlap",
+ "subtitle": "AI has made each person’s private thinking deeper and left the place where people think together exactly where it was. Two pictures of a team thinking with AI, pillars and an overlap, and notes on building the second one into Collabrr: an AI thread on every card, a way to converge without a meeting, and decisions that don’t slide back.",
+ "date": "2026-11-30",
+ "minutes": 12,
+ "url": "https://medium.com/@blue___gene/thinking-in-the-overlap-7ddc5745c299",
+ "blocks": [
+  {
+   "t": "p",
+   "html": "Watch a team work with AI for a week and you can draw what you see. Each person has a long, private conversation with a model, and the conversation makes them sharper. Then each of them puts a finished thing in a shared place: a doc, a deck, a ticket, a comment. The thinking happened in one place and the meeting of minds is supposed to happen in another, and the two hardly touch."
+  },
+  {
+   "t": "p",
+   "html": "I’ve spent the last few weeks building the opposite arrangement into Collabrr. Collabrr is a discourse platform built on cards. A team opens a space for a problem, members post cards into it, each card sits in a phase (seed, discovery, hypothesis, specs, decision, task, documentation, retro) and does one job, such as a question, a claim, a counter-claim, a piece of evidence or a risk. Cards link to each other by number. In an earlier essay, <em>Thinking at the Point of Action</em>, I wrote about putting AI on the card in front of you instead of in a pane beside the work. This essay is about the same idea one level up: what happens between people, once each of them has an AI of their own."
+  },
+  {
+   "t": "p",
+   "html": "It comes down to two pictures."
+  },
+  {
+   "t": "h2",
+   "html": "Two pictures"
+  },
+  {
+   "t": "p",
+   "html": "The first is a building seen from the side. Tall, narrow pillars rise from one wide floor. Each pillar is a person thinking with an AI. The floor is the shared layer, the things we agree to call the work."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/thinking-in-overlap/1.png",
+   "w": 1024,
+   "h": 505,
+   "alt": "Pillars on a floor, the shape of nearly every AI tool today. Thinking goes up, sharing goes sideways, and only conclusions reach the floor. A bridge from C fills a gap in B, but nobody’s pillar meets anybody else’s.",
+   "caption": "<em>Pillars on a floor, the shape of nearly every AI tool today. Thinking goes up, sharing goes sideways, and only conclusions reach the floor. A bridge from C fills a gap in B, but nobody’s pillar meets anybody else’s.</em>"
+  },
+  {
+   "t": "p",
+   "html": "The thinking is vertical and the sharing is horizontal. Each pillar goes deep and no pillar knows what the others are finding. What reaches the floor is the residue: the polished output, without the doubt, the dead ends or the reasons. Collaboration starts only after thinking has finished, so the floor becomes a place where finished things sit side by side. When they disagree, we have the tools we always had. Editing the same document gives you too many cooks. Comments give you a place with no state, where nobody has to resolve anything and quiet gets mistaken for agreement."
+  },
+  {
+   "t": "p",
+   "html": "The usual improvement is a bridge, the arrow in the picture: shared context, memory across chats, a handoff that fills a gap in my thinking with something you worked out. Bridges carry information. They don’t carry tension, because a conflict isn’t a missing fact. It is two reasonable positions that can’t both hold, and you can’t transfer your way out of that. You have to meet."
+  },
+  {
+   "t": "p",
+   "html": "The second picture has no floor. It is soft, irregular shapes pressed together, like cells under a microscope. Each shape is a person, and each still has its own thread of AI thinking running through it. But the shapes overlap, and their edges deform where they meet."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/thinking-in-overlap/2.png",
+   "w": 1024,
+   "h": 635,
+   "alt": "The second picture. Everyone keeps a private thread of AI thinking, but the shapes overlap, and the overlap is where the work happens. This is the shape Collabrr is built on.",
+   "caption": "<em>The second picture. Everyone keeps a private thread of AI thinking, but the shapes overlap, and the overlap is where the work happens. This is the shape Collabrr is built on.</em>"
+  },
+  {
+   "t": "p",
+   "html": "The overlap is where the work is: the territory that belongs to two people at once, where my hypothesis meets your constraint and the hard questions have nowhere to hide. Topics form where voices cluster, ideas become claims that can be linked, challenged, merged or split, and structure comes out of the discussion instead of being imposed on it."
+  },
+  {
+   "t": "p",
+   "html": "The second picture doesn’t replace the first. It contains it. The research on the wisdom of crowds says many minds beat one only when people think independently, know different things, and then have some way to combine what they know. A crowd that talks first loses its independence to the earliest confident voice, which is why Daniel Kahneman and his coauthors advise collecting independent judgments before any discussion. The thread inside each shape is where independence lives. The overlap is where it gets combined and tested. Today’s tools have built the first stage beautifully and left the second to meetings, comments and luck."
+  },
+  {
+   "t": "p",
+   "html": "<strong><em>The pillar is where independence lives. The overlap is where it gets tested.</em></strong>"
+  },
+  {
+   "t": "h2",
+   "html": "Two old ideas behind the two pictures"
+  },
+  {
+   "t": "p",
+   "html": "The pillar is Montaigne’s tower. In 1571 he withdrew to a round tower on his estate, with a library on the top floor, and wrote the <em>Essays</em> there, alone, testing his own mind. It is the best image I know of private thinking done well, and a model in a chat window is a tireless companion for it. Yet Montaigne himself, in the essay on the art of conversation, called discussion the most fruitful exercise of the mind. He liked being contradicted. The man in the tower knew the tower wasn’t enough."
+  },
+  {
+   "t": "p",
+   "html": "The overlap is polyphony. Mikhail Bakhtin described Dostoevsky’s novels as made of independent voices the author couldn’t fully control, with the meaning living in how they press on each other. The same suspicion runs from Heraclitus through Hegel: truth is produced when positions collide, not reached by one mind reasoning toward it. Hugo Mercier and Dan Sperber give it a cognitive basis. Their argumentative theory says human reason evolved mainly for producing and judging reasons between people. Alone we are good at justifying ourselves and poor at catching our own errors. In argument with others, we do better."
+  },
+  {
+   "t": "p",
+   "html": "Seen this way, a private AI is the best tower anyone has had, and still a tower. It can play devil’s advocate, but it is your devil’s advocate, summoned by you and bounded by what you thought to ask. Charlan Nemeth’s experiments found that groups given an assigned devil’s advocate considered fewer alternatives than groups who met someone who really held the other view. People discount dissent they know is staged. The stubborn perspective of someone with a different stake and a different thing to lose only exists in the overlap."
+  },
+  {
+   "t": "h2",
+   "html": "What the pillars cost"
+  },
+  {
+   "t": "p",
+   "html": "The cost of the first picture isn’t visible on any single day. It shows up in the quality of decisions over months, in four ways."
+  },
+  {
+   "t": "p",
+   "html": "<strong>The frame goes untested.</strong> Decision analysts describe decision quality as a chain of six links: frame, alternatives, information, values, reasoning, commitment. A chain is as strong as its weakest link, and a brilliant analysis of the wrong question is a wrong decision delivered with confidence."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/thinking-in-overlap/3.png",
+   "w": 1024,
+   "h": 186,
+   "alt": "The chain of decision quality. A private AI conversation strengthens three links. The link that fails most often, the frame, can only be tested from somewhere else.",
+   "caption": "<em>The chain of decision quality. A private AI conversation strengthens three links. The link that fails most often, the frame, can only be tested from somewhere else.</em>"
+  },
+  {
+   "t": "p",
+   "html": "A private AI strengthens three links very well. It knows a lot, it produces alternatives on demand, and it checks reasoning patiently. The link that fails most often is the frame, and the frame is the thing you look through, so you can’t see it from inside. A better assistant sharpens the view through your window. It doesn’t tell you the window is the wrong size."
+  },
+  {
+   "t": "p",
+   "html": "<strong>The deciding fact arrives late.</strong> When an organization reverses a decision, we say it changed its mind. Usually someone knew something on day one, and the decision found out on day ninety. The launch slipped because of a dependency nobody mentioned; the pricing change was rolled back because support saw the reaction coming. The reversal was the delivery date of a fact that was already in the building."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/thinking-in-overlap/4.png",
+   "w": 1024,
+   "h": 386,
+   "alt": ""
+  },
+  {
+   "t": "p",
+   "html": "Garold Stasser and William Titus showed why buried knowledge stays buried. In their hidden-profile experiments, each member of a group held part of the picture, and the best answer appeared only when the pieces were pooled. Groups mostly failed. They discussed what everyone already knew, and facts held by one person rarely came up, even when they were decisive. Pillars make this sharper. In my private chat my unique knowledge is fully present; on the floor I leave only the conclusion. The fact that would have changed your mind never makes the trip."
+  },
+  {
+   "t": "p",
+   "html": "<strong>One voice gets counted many times.</strong> Condorcet showed that if each voter is a little better than chance and their errors are independent, a majority becomes very reliable. If their errors are correlated, adding voters adds almost nothing. A team where everyone reasons with the same model shares that model’s blind spots and its agreeableness. Each person feels independently confirmed, but the confirmations come from one source. Anil Doshi and Oliver Hauser found in 2024 that stories written with AI ideas were rated better one by one and were more alike as a set. A team can feel well checked while it echoes a single voice."
+  },
+  {
+   "t": "p",
+   "html": "<strong>The reason evaporates.</strong> Version two of a plan fixes a problem in version one, and version three brings it back, because nobody remembers why version two changed. We version files carefully and version arguments almost never. The floor keeps the answer and loses the argument."
+  },
+  {
+   "t": "h2",
+   "html": "Building the overlap"
+  },
+  {
+   "t": "p",
+   "html": "Here is what we built, and what each piece is for. All of it is live in Collabrr today."
+  },
+  {
+   "t": "h3",
+   "html": "A thread that starts at a card"
+  },
+  {
+   "t": "p",
+   "html": "We kept the pillars on purpose, because independence matters. Every card has its own Ask AI, and you choose how far it looks: this card, this space, every space you can see, or the web. On general and web questions, the team’s context comes in only when you refer to it. The conversation is scratch paper. Nothing in it reaches anyone until a person turns it into a card, edits it and posts it under their own name."
+  },
+  {
+   "t": "p",
+   "html": "What changed is where the thread begins and ends. It starts at a card other people can see, and “Turn into card” brings the result back as a card in the phase it belongs to, linked to the cards it answers. So private thinking stops ending in a conclusion set down beside other conclusions. It ends as a counter-claim on the claim it disputes, or evidence on the hypothesis it tests, with sources attached. The tower has a door, and the door opens onto the overlap."
+  },
+  {
+   "t": "h3",
+   "html": "Disagreement with an address"
+  },
+  {
+   "t": "p",
+   "html": "Converge is the feature the second picture asked for. It reads a space and finds the open points: places where cards actually disagree, each tagged with its phase. For each point it shows the positions, the cards behind each position, and what is missing to settle it. A point is open, leaning or split. It needs at least three cards before there’s anything to read."
+  },
+  {
+   "t": "p",
+   "html": "The design choice that matters is what it leaves out. Converge doesn’t summarize what everyone agrees on. Stasser and Titus’s groups spent their time on shared knowledge; this points attention at the differences, where the unshared knowledge is. Agreement needs a glance. Divergence needs the work."
+  },
+  {
+   "t": "h3",
+   "html": "The people who did the thinking close the point"
+  },
+  {
+   "t": "p",
+   "html": "Each person backs one position per point. A position converges when more than half of the people who contributed to that phase back it; for points that cut across phases, it is everyone who contributed to the space. Then anyone can draft the convergence card, which states the balance of the vote, names the dissent, and files itself in the phase that fits what it settles. Agreement on a fact belongs in discovery, not decision."
+  },
+  {
+   "t": "p",
+   "html": "This is a vote, and it comes after the differences are on the table, with the cards behind each side in view. Eligibility follows contribution, so the point is closed by the people who put their thinking into the phase, not by whoever happens to pass by."
+  },
+  {
+   "t": "p",
+   "html": "The AI is never counted. It maps the positions and drafts the card. It does not vote and it does not decide. If one model’s view counted in the overlap, the same voice would be counted once for every person who consulted it, and the crowd would quietly become a chorus."
+  },
+  {
+   "t": "p",
+   "html": "The goal isn’t zero reversals. Some reversals are the system working, because the world changed or a new fact appeared. The goal is zero accidental reversals, the kind that happen because the information was late or the reason was lost. With the count, the dissent and the reason on the convergence card, the next version of a plan starts from the resolved tension instead of rediscovering it."
+  },
+  {
+   "t": "h3",
+   "html": "Clocks and short calls"
+  },
+  {
+   "t": "p",
+   "html": "Anyone can put a timer on a point, and anyone can pause, resume or clear it. Points with less than a day left float above the page, most urgent first, until they converge. Bluma Zeigarnik observed that unfinished tasks stay on the mind; a visible clock gives that pressure somewhere useful to go, and an open question can’t die quietly."
+  },
+  {
+   "t": "p",
+   "html": "When a point is still split, Converge offers a 15-minute call on that point alone, with an agenda built from the positions and the cards behind them. After the call, someone jots what it settled, and the AI turns the notes into a card in whichever phase the outcome belongs. Meetings become the last step of the reasoning, and their outcome joins the record instead of living in someone’s memory."
+  },
+  {
+   "t": "h3",
+   "html": "Bridges that land somewhere"
+  },
+  {
+   "t": "p",
+   "html": "The overlap needs bridges too, but bridges that land on a claim. Asking across every space is how you learn that the objection you’re about to raise was answered in another team’s space, or that finance has a freeze overlapping your migration. The deciding fact often sits in the wrong space as well as the wrong head. And when Collabrr suggests a new space, which I wrote about in <em>Humans at Both Ends</em>, it reads across categories; the best suggestions have joined groups that weren’t talking to each other."
+  },
+  {
+   "t": "h2",
+   "html": "Where this can go wrong"
+  },
+  {
+   "t": "ul",
+   "items": [
+    "<strong>An echo with extra steps.</strong> If every position in a point was drafted by the same model, the overlap only looks plural. Mitigation: positions are built from cards people posted under their names, and the AI never counts.",
+    "<strong>Closing too early.</strong> A quick majority can form before the quiet person speaks. Mitigation: a timer gives a point a visible deadline instead of a race, and the dissent stays on the convergence card for the nex version to start from.",
+    "<strong>The active decide for everyone.</strong> Eligibility follows contribution, so people who read but never post don’t vote. That is deliberate, and it has a cost. Mitigation: anyone can join by posting a card in the phase.",
+    "<strong>A pawl on a bad question.</strong> Locking a point people engaged with also locks its wording, even if the framing was poor. Mitigation: a later reading can add a better-framed point beside it.",
+    "<strong>Converging to make the panel go away.</strong> If convergence becomes the goal, people will vote to be done. Mitigation: judge the tool by reversals, not by how many points converge."
+   ]
+  },
+  {
+   "t": "h2",
+   "html": "How we’ll know"
+  },
+  {
+   "t": "p",
+   "html": "Whether tension with an address, a state and a pawl actually reduces accidental reversals is a hypothesis, not a result. Here is how any team can test it, us included. Over a quarter, take the decisions that were reversed or heavily revised and track three things."
+  },
+  {
+   "t": "img",
+   "src": "/thinking/thinking-in-overlap/5.png",
+   "w": 1024,
+   "h": 333,
+   "alt": ""
+  },
+  {
+   "t": "p",
+   "html": "The day-one audit is the one to try this week. Take your last three reversals and ask: who knew? If the answer is usually “someone did”, you don’t have a thinking problem. You have a transport problem, and smarter individual assistants won’t fix it, because the knowledge was never missing from the building. It was missing from the room."
+  },
+  {
+   "t": "p",
+   "html": "Two things no tool can do. It can’t make you form your own view before you read everyone else’s, and it can’t make the quiet person dissent. Those are disciplines a team keeps. A place can make room for them."
+  },
+  {
+   "t": "h2",
+   "html": "Why it matters more now"
+  },
+  {
+   "t": "p",
+   "html": "The better the models get, the cheaper it becomes to form a confident private view. We will arrive at meetings with more polish and more conviction, and with less awareness that the conviction was built in a room with one other participant, one designed to be helpful to us. The risk isn’t that AI makes us think worse. It is that it lets us feel finished sooner, while the real disagreements stay buried until they come back as reversed decisions."
+  },
+  {
+   "t": "p",
+   "html": "<strong><em>The taller the pillars grow, the more the overlap is worth, because it is the only place one confident view can be corrected by another.</em></strong>"
+  },
+  {
+   "t": "p",
+   "html": "Montaigne went up into his tower to think, and came down to argue. We have built extraordinary towers. The unfinished work is the place where minds meet: an overlap made of claims instead of conclusions, where every private thread starts and ends, where disagreement has an address, and where the machine carries what we know without ever counting as one of us."
+  },
+  {
+   "t": "h2",
+   "html": "Key learnings"
+  },
+  {
+   "t": "ol",
+   "items": [
+    "There are two pictures: pillars on a floor, where only conclusions meet, and an overlap, where minds press on each other. Nearly every AI tool is the first.",
+    "Keep the pillars. Independence comes first; the overlap comes after it, never instead of it.",
+    "Bridges carry information. Only the overlap carries tension, and tension is where the frame gets tested.",
+    "Start every private thread at something shared, so what it finds lands on the claim it is about.",
+    "Give disagreement an address and a state, and point attention at the differences.",
+    "Let the people who did the thinking close a point. Never count the AI.",
+    "Add a pawl: once people engage, the question stays put, and the argument is kept with the answer.",
+    "Measure reversals and who knew on day one, not how many points converged."
+   ]
+  }
+ ]
+}

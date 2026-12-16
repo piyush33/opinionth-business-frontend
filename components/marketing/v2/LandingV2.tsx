@@ -1,11 +1,12 @@
-// collabrr.io, the clean version: five folds, one idea each, in Collabrr's
+// collabrr.io, the clean version: six folds, one idea each, in Collabrr's
 // own look (paper and ink, pixel labels, hard offset shadows, indigo and
 // cyan), with far fewer elements than before.
 // 1. The big message and a quiet product window.
 // 2. AI at the point of action, live.
 // 3. The jelly mind: why thinking in overlap beats a meeting or a brainstorm.
 // 4. Ideas up, commitment down.
-// 5. Before it's knowledge, it's thinking.
+// 5. Use cases: wherever a decision has a multi-day tail.
+// 6. Before it's knowledge, it's thinking.
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Nav, { DEMO, Logo } from "./Nav";
@@ -41,6 +42,16 @@ function Ctas() {
   );
 }
 
+const USE_CASES = [
+  { t: "Product discovery and development", d: "Customer problems, opportunities, ideas, requirements, trade-offs and decisions.", who: "PM, design, engineering, research, founders", tag: "Strongest fit" },
+  { t: "Technical and architectural reasoning", d: "Architecture proposals, RFCs, design reviews, engineering trade-offs and incident analysis.", who: "Tech leads, architects, engineers, CTOs", tag: "Strongest fit" },
+  { t: "Strategic planning and decision-making", d: "Priorities, market opportunities, resource allocation, business models and org changes.", who: "Founders, leadership, department heads", tag: "Strong fit" },
+  { t: "Problem-solving and root-cause analysis", d: "Collecting evidence, testing explanations and agreeing on corrective actions.", who: "Operations, customer success, engineering" },
+  { t: "Research and knowledge synthesis", d: "Research questions, hypotheses, experimental design, and synthesising findings.", who: "Research teams, R&D" },
+  { t: "Creative and campaign development", d: "Developing concepts, challenging directions and refining a shared creative strategy.", who: "Marketing, brand, communications" },
+  { t: "Consulting and client problem-solving", d: "Problem framing, hypotheses, evidence, recommendations and client decisions.", who: "Consultants, analysts, client teams" },
+];
+
 const DIRECTION = [
   { t: "Ideas rise on merit", d: "Every view is a card anyone can build on, so the strongest idea leads, not the loudest voice." },
   { t: "Converge, with dissent named", d: "People vote on the open point. AI drafts the convergence card; it never decides." },
@@ -61,7 +72,7 @@ export default function LandingV2() {
                 <span className="mk-cursor" aria-hidden />
               </h1>
               <p className="mx-auto mt-7 max-w-[660px] text-[18px] leading-[1.5] tracking-[-0.01em] text-[var(--mk-ink-2)] sm:text-[21px]">
-                Documentation, crafted as a linked conversation in place, on a social whiteboard.
+                Documentation, crafted as a linked conversation in-place, on a social whiteboard.
               </p>
               <Ctas />
             </div>
@@ -76,7 +87,7 @@ export default function LandingV2() {
           <div className={wrap}>
             <div className="mx-auto max-w-[780px] text-center">
               <Label tone="light">Collabrr AI</Label>
-              <h2 className="mk-display mt-4 text-[2.4rem] sm:text-[3.4rem]">Thinking at the point of action.</h2>
+              <h2 className="mk-display mt-4 text-[2.4rem] sm:text-[3.4rem]">Thinking at the point of action, with AI.</h2>
               <p className="mt-6 text-[17px] leading-[1.6] tracking-[-0.01em] text-white/70 sm:text-[18px]">
                 AI lives on the card you&apos;re reading, beside the point being argued. It suggests the next card, answers from the space or
                 the web, and maps where people agree. People still make the call.
@@ -130,7 +141,45 @@ export default function LandingV2() {
           </div>
         </section>
 
-        {/* 5. Close */}
+        {/* 5. Use cases */}
+        <section id="use-cases" className="scroll-mt-16 border-b border-[var(--mk-ink)] bg-white py-20 sm:py-28">
+          <div className={wrap}>
+            <div className="mx-auto max-w-[780px] text-center">
+              <Label>Use cases</Label>
+              <h2 className={h2}>Wherever a decision has a multi-day tail.</h2>
+              <p className={lede}>
+                The discussions that matter recur, involve several people, run over days, have real consequences, and lose their continuity
+                in today&apos;s tools.
+              </p>
+            </div>
+            <div className="mx-auto mt-12 grid max-w-[1080px] border-l border-t border-[var(--mk-ink)] sm:grid-cols-2 lg:grid-cols-4">
+              {USE_CASES.map((u, i) => (
+                <div key={u.t} className="flex flex-col border-b border-r border-[var(--mk-ink)] bg-white p-6">
+                  <div className="flex h-5 items-center justify-between gap-3">
+                    <span className="mk-pixel text-[10px] tabular-nums text-[var(--mk-ink-2)]">{String(i + 1).padStart(2, "0")}</span>
+                    {u.tag && (
+                      <span className="mk-pixel border border-[var(--mk-green)] bg-[var(--mk-green-soft)] px-1.5 py-0.5 text-[9px] text-[var(--mk-green)]">{u.tag}</span>
+                    )}
+                  </div>
+                  <h3 className="mt-3 text-[17px] font-bold leading-tight tracking-[-0.03em]">{u.t}</h3>
+                  <p className="mt-2 flex-1 text-[14.5px] leading-[1.55] tracking-tight text-[var(--mk-ink-2)]">{u.d}</p>
+                  <p className="mt-4 text-[12.5px] font-semibold tracking-tight">{u.who}</p>
+                </div>
+              ))}
+              <a href={DEMO} className="group flex flex-col justify-between border-b border-r border-[var(--mk-ink)] bg-[var(--mk-indigo)] p-6 text-white">
+                <span className="mk-pixel text-[10px] text-white/75">Not on the list?</span>
+                <span className="mt-3 block text-[17px] font-bold leading-tight tracking-[-0.03em]">
+                  If it takes days, involves several people and has real consequences, it belongs in Collabrr.
+                </span>
+                <span className="mt-5 inline-flex items-center gap-2 text-[14px] font-semibold tracking-tight">
+                  Talk to us <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                </span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* 6. Close */}
         <section className="mk-grid py-20 sm:py-28">
           <div className={wrap}>
             <div className="mx-auto max-w-[780px] text-center">

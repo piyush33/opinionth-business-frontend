@@ -1,0 +1,240 @@
+{
+ "slug": "humans-at-both-ends",
+ "title": "Humans at Both Ends",
+ "subtitle": "Introducing an AI-native platform for collaborative thinking, and the ergonomics we learned building it.",
+ "date": "2026-11-25",
+ "minutes": 11,
+ "url": "https://medium.com/@blue___gene/humans-at-both-ends-ebdac1d50dae",
+ "blocks": [
+  {
+   "t": "p",
+   "html": "There are two futures for AI in the places where teams think together."
+  },
+  {
+   "t": "p",
+   "html": "In the first, AI talks to AI. Agents draft the documents, other agents summarise them, a third set replies, and people skim what’s left. The amount of text goes up. The amount of thought in it goes down."
+  },
+  {
+   "t": "p",
+   "html": "In the second, the point stays human. People are the ones who mean something, feel what’s at stake and need to be understood by someone else. AI joins the effort of getting there. It doesn’t replace either end."
+  },
+  {
+   "t": "p",
+   "html": "We’ve been building the second kind into <strong>Collabrr</strong>, a discourse platform built on cards. A team opens a space for a problem, and members post cards into it. Each card sits in a phase (seed, discovery, hypothesis, specs, decision, task, documentation, retro) and has a role: question, claim, counter-claim, evidence, risk or decision rationale. Cards link to each other with @id, the way a good argument cites its sources."
+  },
+  {
+   "t": "p",
+   "html": "This piece introduces the platform through a lens borrowed from chairs and cockpits: <strong>ergonomics</strong>, the fit between a tool and the body and mind using it. Seats have ergonomics. So do interaction patterns. An AI feature can be clever and still fit badly: it interrupts at the wrong moment, frames a debate too early, or speaks in a voice nobody would sign. The questions that mattered most to us were about fit. Where does attention go? Who holds the pen? Whose words end up in the record?"
+  },
+  {
+   "t": "p",
+   "html": "The answer we kept arriving at became our first principle: <strong>keep humans at both ends.</strong> A person is trying to reach other people, and those people are trying to understand. Everything in between is shared work."
+  },
+  {
+   "t": "h2",
+   "html": "Two modes, one loop"
+  },
+  {
+   "t": "p",
+   "html": "The shared work comes in two modes, and naming them changed how we designed everything else."
+  },
+  {
+   "t": "p",
+   "html": "<strong>Human + AI.</strong> People’s work is the base, and the AI enriches it. It reads, condenses, names, connects and points at what’s missing."
+  },
+  {
+   "t": "p",
+   "html": "<strong>AI + human.</strong> The AI’s work is the base, and people enrich it. They reword it, cut it, argue with it and build the next cards on it."
+  },
+  {
+   "t": "p",
+   "html": "Neither mode ranks above the other. They mesh. The AI turns a pile of cards into a topic, a gap or a draft. A person turns that draft into a card they stand behind, and that card becomes part of what the AI reads next. Richer cards give the AI more to read; better drafts give people more to push against. The loop stays healthy only while it runs both ways."
+  },
+  {
+   "t": "p",
+   "html": "None of this is new. J. C. R. Licklider called it man-computer symbiosis in 1960, and Douglas Engelbart framed it as augmenting human intellect two years later. What’s new is that the machine can now play both roles in the same conversation: it can enrich human work, and it can write a base for humans to enrich."
+  },
+  {
+   "t": "p",
+   "html": "Two older ideas describe the modes even better."
+  },
+  {
+   "t": "p",
+   "html": "Human + AI is <strong>marginalia</strong>. Medieval scholars wrote glosses around a text: summaries, cross-references, disagreements. The text stayed the text. A good gloss made it easier to read without competing with it."
+  },
+  {
+   "t": "p",
+   "html": "AI + human is <strong>scaffolding</strong>. In 1976, Wood, Bruner and Ross described how a tutor helps a learner by doing part of a task, then stepping back. A draft card is a scaffold, and it has an ergonomic advantage: it swaps recall for recognition. A blank card asks you to remember what the discussion needs. A draft asks you to recognise whether it’s right, and fix it if it isn’t. Recognition is the lighter load."
+  },
+  {
+   "t": "p",
+   "html": "The roles don’t belong to a species. People gloss the AI’s work whenever they argue with a suggestion. And people’s cards are the scaffold the AI stands on: every @id link someone made by hand is structure the model reads, and every phase someone chose tells it what kind of move comes next."
+  },
+  {
+   "t": "p",
+   "html": "That gives us our second ergonomic rule: <strong>always show who holds the base.</strong> Nobody should mistake a gloss for the text, or a scaffold for the building. The test for every enrichment, in either direction, stays the same: <em>did it help a person reach a person?</em>"
+  },
+  {
+   "t": "h2",
+   "html": "Three features across the life of a discussion"
+  },
+  {
+   "t": "p",
+   "html": "Each feature does a different job: making sense of a discussion, moving it forward, and starting the next one. In each, the two modes hand off to each other, and each one taught us an ergonomic rule."
+  },
+  {
+   "t": "h3",
+   "html": "Consolidation: a topic nobody chose"
+  },
+  {
+   "t": "p",
+   "html": "Collabrr reads a whole space and writes a summary: a topic, a tagline, the themes, and where the discussion stands, phase by phase. In our own workspace, a space full of cards about spec sheets, Shopify variants and API contracts became “Product Catalogue Development”. Nobody typed that title. It condensed out of the cards."
+  },
+  {
+   "t": "p",
+   "html": "The ergonomic problem here is working memory. People hold about four meaningful chunks at once (Nelson Cowan’s revision of Miller’s famous seven). A space with forty cards across six phases is far past that. A summary is chunking done for you: forty cards become five themes and a sentence per phase."
+  },
+  {
+   "t": "p",
+   "html": "Biologists call coordination through traces left in a shared environment <em>stigmergy</em>, after Pierre-Paul Grassé’s termites, which build nests without a plan. Cards are traces. The summary doesn’t impose a shape on them; it shows the shape they’re already making, the way a desire path shows where people actually walk."
+  },
+  {
+   "t": "p",
+   "html": "That’s why the topic waits until a space has ten cards. Tversky and Kahneman showed that an early frame pulls later judgements towards it. Name a discussion at card two and the team argues inside the AI’s frame. <strong>Rule: let the base speak before you enrich it.</strong> The frame comes from the bottom, and it’s regenerated as the cards change."
+  },
+  {
+   "t": "p",
+   "html": "One more design choice keeps the loop alive. Every point in the summary links to the cards behind it, and the topic in the header is itself navigation. If people read only the summary, they stop hearing each other. So the summary is a way back into what people said, not a replacement for it."
+  },
+  {
+   "t": "h3",
+   "html": "Expansion: from a pointer to a draft"
+  },
+  {
+   "t": "p",
+   "html": "Hover over a card and Collabrr proposes what that phase is missing: a question nobody answered, a risk without a mitigation, a claim without evidence. Finding the gap is human + AI. Drafting the card is AI + human."
+  },
+  {
+   "t": "p",
+   "html": "The ergonomic problem here is attention. Eric Horvitz’s 1999 principles for mixed-initiative interfaces say an assistant should weigh the value of acting against the cost of interrupting. A hover is weak evidence of attention, because people sweep the pointer across a page all the time. Generation, though, takes about ten seconds."
+  },
+  {
+   "t": "p",
+   "html": "So we split the work in two. Computing starts the moment the pointer lands on a card. Showing waits until the pointer has stayed on the same card for ten seconds. There’s a 300-millisecond grace period, so crossing the gap between a card and its suggestion doesn’t count as leaving. Skim past and nothing appears. Linger, and the suggestion is already waiting. <strong>Rule: compute on intent, disclose on commitment.</strong> Waiting is free when the work is already done."
+  },
+  {
+   "t": "p",
+   "html": "The second problem is voice. Our early drafts all read like to-do lists, which is right for a task and wrong for almost everything else. J. L. Austin and John Searle’s speech act theory explains why: words <em>do</em> things. A decision declares, a hypothesis bets, a question asks, and only a task directs. A decision drafted as a to-do hands the person a base they have to tear down before they can build. So the model picks the card’s role before it writes. A hypothesis reads “We believe X because Y; we’ll know we’re right if Z.” A decision reads “We decided X over Y because Z.” Stephen Toulmin’s model of argument (claim, data, warrant, rebuttal) maps almost one to one onto our role types. <strong>Rule: lay a base worth enriching.</strong>"
+  },
+  {
+   "t": "p",
+   "html": "Then a person takes over. “Draft this card” opens the editor with the text filled in, and they post it under their own name. That step is the point, not a formality. The generation effect shows people remember what they produce far better than what they read. The IKEA effect shows they value what they helped build. A draft posted untouched wastes the scaffold. A draft someone has worked on becomes their own thinking."
+  },
+  {
+   "t": "h3",
+   "html": "Initiation: a base where there was none"
+  },
+  {
+   "t": "p",
+   "html": "On the Explore page, Collabrr proposes new spaces to start. It reads every space a person can see from the top down, then every card across all categories from the bottom up, and looks for what no space owns: a thread raised in several places, a tension between cards, the next chapter after a space concluded."
+  },
+  {
+   "t": "p",
+   "html": "Our strongest early ideas crossed categories, such as a Marketing space built on pain points recorded in Design. That fits Ronald Burt’s research on structural holes: good ideas come disproportionately from people who bridge groups that don’t talk to each other. Reading every category makes the AI a cheap bridge. The person who starts the space is the one who crosses it."
+  },
+  {
+   "t": "p",
+   "html": "The ergonomic lesson here came from a mistake. The first version opened in a modal. It looked polished and felt wrong. A modal stops the page and demands an answer, which puts the AI’s suggestion on a higher plane than the cards people wrote. Mark Weiser and John Seely Brown’s idea of <em>calm technology</em> names the alternative: things that move between the centre and the edge of attention without commanding it. Now the suggestion opens in the page, on the same grid, drawn by the same card component, under the reader’s own name, in soft colours. <strong>Rule: same plane as the people.</strong> A scaffold should look like the building it’s for."
+  },
+  {
+   "t": "h2",
+   "html": "The engineering that holds the ergonomics up"
+  },
+  {
+   "t": "p",
+   "html": "Good interaction rules die quickly in bad infrastructure. Latency is an ergonomic property: a suggestion that arrives after the thought has moved on is the wrong size for the mind using it."
+  },
+  {
+   "t": "p",
+   "html": "Our first version called the model from the web tier. The hosting platform cuts requests off at 28 seconds, and a suggestion with full reasoning took 33 to 36. People saw “Could not get suggestions”. Turning off the model’s extended reasoning for suggestions brought them to about ten seconds, with comparable quality. Then we moved all generation to background jobs. The browser starts a job and checks on it every two seconds, so no request ever has to wait on a model. The design rule (compute early, show late) only works because the architecture lets work run ahead of the person."
+  },
+  {
+   "t": "p",
+   "html": "The numbers we chose are starting points, not laws, but each one has a reason:"
+  },
+  {
+   "t": "img",
+   "src": "/thinking/humans-at-both-ends/1.png",
+   "w": 1024,
+   "h": 351,
+   "alt": ""
+  },
+  {
+   "t": "p",
+   "html": "One engineering choice is also an ethical one. Every result is saved against a fingerprint of the exact cards the person could see when it was made. Someone with access to a private card gets their own result. Nobody is ever shown a summary built from cards they can’t open. A synthesis can leak what a single card can’t, so <strong>the rule is: enrich only what the reader may read.</strong>"
+  },
+  {
+   "t": "h2",
+   "html": "What’s next: automation that keeps people in practice"
+  },
+  {
+   "t": "p",
+   "html": "Today all three features run when someone asks: a hover, a click, opening a summary. Next comes automation, and this is where most AI products go wrong."
+  },
+  {
+   "t": "p",
+   "html": "Lisanne Bainbridge’s 1983 paper “Ironies of Automation” is the warning. Automate the easy parts of a job and you leave people with the hard parts, less practised and less aware. Parasuraman, Sheridan and Wickens later split automation into four stages: gathering information, analysing it, choosing an action and carrying it out. The ergonomic lesson isn’t to hand people the leftovers. It’s to automate the first two stages generously and the last two barely at all."
+  },
+  {
+   "t": "p",
+   "html": "So we’re automating the preparation, not the speaking:"
+  },
+  {
+   "t": "ul",
+   "items": [
+    "<strong>Keep the enrichment current.</strong> When a card is posted, the space’s summary updates in the background. Nightly, cards across the org are grouped into themes, and we measure which themes no space owns.",
+    "<strong>Have bases ready before people reach for them.</strong> Simple rules will spot the gaps, such as a risk with no mitigation after three days or a decision with no rationale, and the model will draft the missing card in advance.",
+    "<strong>Make human enrichment feel like writing, not approving.</strong> What people keep, cut, rewrite or dismiss shapes the next round. A card that argues with a suggestion counts as enrichment, not rejection.",
+    "<strong>Surface at natural seams.</strong> Drafts will appear right after you post, or when you open a space, never as notifications. Gloria Mark’s research found that people make up for interruptions by working faster, at the cost of more stress. An assistant that interrupts to help has already made things worse.",
+    "<strong>Never speak for a person.</strong> No automatic posts, no automatic spaces, no automatic decisions. A card in the shared record is a person speaking to people."
+   ]
+  },
+  {
+   "t": "p",
+   "html": "We’ll measure success by whether the loop keeps turning, not by clicks. A click on “Start this space” is weak evidence. A space with five or more cards from two or more people, thirty days later, is strong evidence. Goodhart’s law tells us what happens otherwise: optimise for acceptance rate and you get drafts that are easy to accept rather than worth building on, and the human half of the loop goes quiet."
+  },
+  {
+   "t": "h2",
+   "html": "The ergonomics, in one place"
+  },
+  {
+   "t": "ol",
+   "items": [
+    "<strong>Humans at both ends.</strong> Judge every feature by whether it helps a person reach a person.",
+    "<strong>Always show who holds the base.</strong> Never blend human and AI work so nobody can tell whose thinking a card carries.",
+    "<strong>Let the base speak first.</strong> Frame a discussion only after it has said what it’s about.",
+    "<strong>Compute on intent, disclose on commitment.</strong> Start early on a weak signal; show only on a strong one.",
+    "<strong>Lay a base worth enriching.</strong> Match the wording to the speech act the moment calls for.",
+    "<strong>Same plane as the people.</strong> In the page, in the same card, in quiet colours.",
+    "<strong>Enrich only what the reader may read.</strong>",
+    "<strong>Keep the loop turning both ways.</strong> Watch for either direction going quiet."
+   ]
+  },
+  {
+   "t": "h2",
+   "html": "Who it’s for"
+  },
+  {
+   "t": "p",
+   "html": "Aristotle separated knowing how things work (<em>episteme</em>) and knowing how to make things (<em>techne</em>) from <em>phronesis</em>: knowing what to do, here, now, with these people. Models are getting very good at the first two. The third stays with the team, because it depends on stakes a model can’t hold."
+  },
+  {
+   "t": "p",
+   "html": "That’s why the interplay is worth designing as carefully as a chair or a cockpit. In the effort, AI and people trade places freely: either can lay the base, either can enrich it, and each makes the other better. In the purpose, they don’t trade places. The meaning starts with a person, it’s meant for a person, and only people can tell whether it landed."
+  },
+  {
+   "t": "p",
+   "html": "Let either side lay the base. Keep the loop turning. And keep humans at both ends: the ones who mean, and the ones who understand."
+  }
+ ]
+}
