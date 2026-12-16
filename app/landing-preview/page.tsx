@@ -1,12 +1,6 @@
-// Preview of the new landing page. Not indexed; it replaces "/" at launch.
-import type { Metadata } from "next";
-import LandingV2 from "@/components/marketing/v2/LandingV2";
-
-export const metadata: Metadata = {
-  title: "Collabrr · Where your team's core thinking shapes direction",
-  robots: { index: false, follow: false },
-};
+// The preview route from before launch; the landing now lives at "/".
+import { permanentRedirect } from "next/navigation";
 
 export default function Page() {
-  return <LandingV2 />;
+  permanentRedirect("/");
 }

@@ -9,9 +9,8 @@ import Image from "next/image";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { THINKING } from "./thinking";
 
-// Where the new landing lives. While it's in preview this is the preview
-// route; at launch it becomes "/".
-export const HOME = "/landing-preview";
+// Where the landing lives.
+export const HOME = "/";
 export const DEMO = "mailto:sales@collabrr.io?subject=Collabrr%20demo";
 
 export const FEATURES = [

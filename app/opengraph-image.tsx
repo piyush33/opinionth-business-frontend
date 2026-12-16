@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { LOGO_ROWS } from "@/components/marketing/Bitmap";
 
-export const alt = "Collabrr: a home for the discussions that outgrow chat";
+export const alt = "Collabrr: where your team's core thinking shapes direction, together with AI";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -68,16 +68,16 @@ export default async function OpengraphImage() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: PAPER, fontFamily: "Inter" }}>
         <div style={{ display: "flex", flex: 1, alignItems: "center", padding: "0 72px" }}>
-          <div style={{ display: "flex", flexDirection: "column", width: 700 }}>
+          <div style={{ display: "flex", flexDirection: "column", width: 720 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <div style={{ width: 12, height: 12, background: "#4f50ef" }} />
               <div style={{ fontSize: 26, fontWeight: 800, color: INK, letterSpacing: -0.8 }}>Collabrr</div>
             </div>
-            <div style={{ marginTop: 34, fontSize: 76, fontWeight: 800, lineHeight: 0.98, color: INK, letterSpacing: -3.4 }}>
-              A home for the discussions that outgrow chat
+            <div style={{ marginTop: 34, fontSize: 58, fontWeight: 800, lineHeight: 1.0, color: INK, letterSpacing: -2.4 }}>
+              Where your team&apos;s core thinking shapes direction, together with AI.
             </div>
             <div style={{ marginTop: 28, fontSize: 28, fontWeight: 500, lineHeight: 1.3, color: "#4a4e62", letterSpacing: -0.4 }}>
-              The reasoning layer between quick chat and finished docs, built first for distributed product teams.
+              Live documentation, crafted as a linked conversation in-place, on a social whiteboard.
             </div>
           </div>
           <div style={{ display: "flex", flex: 1, justifyContent: "flex-end" }}>

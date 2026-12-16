@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Silkscreen } from "next/font/google";
-import Landing from "@/components/marketing/Landing";
+import LandingV2 from "@/components/marketing/v2/LandingV2";
 
 // Inter (from the root layout) is the typeface; this pixel face is only
 // for small labels, the site's nod to 1960s-70s bitmap screens.
@@ -18,22 +18,22 @@ export const metadata: Metadata = {
   // so tell search engines which one is canonical.
   alternates: { canonical: "https://collabrr.io/" },
   applicationName: "Collabrr",
-  title: "Collabrr · Where complex discussions live",
+  title: "Collabrr · Where your team's core thinking shapes direction, with AI",
   description:
-    "When a thread outgrows chat and the meeting would span three time zones, Collabrr gives the discussion a home: questions, claims, evidence, risks and decisions as linked cards your team develops asynchronously, with the reasoning kept.",
+    "Live documentation, crafted as a linked conversation in-place, on a social whiteboard. Questions, claims, evidence, risks and decisions as linked cards, with AI at the point of action and every decision traced back to its why.",
   openGraph: {
-    title: "Collabrr · Where complex discussions live",
+    title: "Collabrr · Where your team's core thinking shapes direction, with AI",
     description:
-      "The reasoning layer between quick chat and finished docs, built first for distributed product teams.",
+      "Live documentation as a linked conversation, on a social whiteboard. Thinking in overlap, with AI.",
     url: "https://collabrr.io",
     siteName: "Collabrr",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Collabrr · Where complex discussions live",
+    title: "Collabrr · Where your team's core thinking shapes direction, with AI",
     description:
-      "The reasoning layer between quick chat and finished docs, built first for distributed product teams.",
+      "Live documentation as a linked conversation, on a social whiteboard. Thinking in overlap, with AI.",
   },
 };
 
@@ -62,7 +62,7 @@ const JSON_LD = {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       description:
-        "The reasoning layer between quick chat and finished docs. Distributed teams think through complex decisions together, asynchronously, as linked cards: questions, claims, evidence, risks and decisions.",
+        "Live documentation, crafted as a linked conversation on a social whiteboard. Teams think through complex decisions together, with AI, as linked cards: questions, claims, evidence, risks and decisions.",
       publisher: { "@id": "https://collabrr.io/#organization" },
     },
   ],
@@ -91,7 +91,7 @@ export default async function Page({
         // with its name, logo and profiles.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
       />
-      <Landing />
+      <LandingV2 />
     </div>
   );
 }
