@@ -193,7 +193,9 @@ function Layer({ k, className = "", children }: { k: number; className?: string;
 // After the build: the flow layer, then each corner expands and the topic it
 // opens emerges, left then right, then back to the board.
 // One rhythm throughout: every beat is STEP ms, with no pauses between them.
-const FLOW_AT = PILL_AT + STEP;
+// The flow waits for the last card to finish typing.
+const TYPE_MAX_MS = 2400;
+const FLOW_AT = Math.max(PILL_AT + STEP, enter(LAST) + 250 + TYPE_MAX_MS + 300);
 const EXP_L_AT = FLOW_AT + STEP + 250; // the chips finish arriving
 const TOPIC_L_AT = EXP_L_AT + STEP;
 const EXP_R_AT = TOPIC_L_AT + STEP;
@@ -389,8 +391,8 @@ function CohortChart() {
 // Typing: the author writes the card's text in place, with a caret in their
 // colour and a name flag, as in a live space. At most TYPE_MAX ms per card,
 // so a long card types faster and the run keeps its rhythm.
-const TYPE_MAX = 1600;
-const TYPE_CHAR = 26;
+const TYPE_MAX = TYPE_MAX_MS;
+const TYPE_CHAR = 40;
 
 function Typed({ text, who, delay, className = "" }: { text: string; who: string; delay: number; className?: string }) {
   const [n, setN] = useState(0);
