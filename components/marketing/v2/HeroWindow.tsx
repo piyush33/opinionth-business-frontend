@@ -5,7 +5,8 @@
 // the real one in the app (components/card.tsx): a kicker with the phase in
 // indigo and roles in cyan, the title, an italic description, the text with
 // card references, an optional image or web link, and a hairline footer with
-// the author and card number. Drawn at a fixed size and scaled to fit; cards
+// the author, card number and thinking shape (persona). Drawn at a fixed size
+// and scaled to fit; cards
 // arrive one by one, the links draw in, then it rests.
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Sparkles } from "lucide-react";
@@ -156,6 +157,41 @@ const OUTLINE: { phase: string; tone: string; items: string[] }[] = [
 
 const AVATAR: Record<string, string> = { amit: "var(--mk-indigo)", lena: "var(--mk-cyan)", marcus: "#d8628a", priya: "#1c7548", arun: "#6b5a3e" };
 
+// Each author's thinking shape, as the real card footer shows it: seven bars,
+// one per persona (Explorer, Challenger, Investigator, Experimenter,
+// Synthesizer, Builder, Chronicler), with the main one in indigo and a close
+// second in light indigo.
+const PERSONA: Record<string, { name: string; shape: number[]; main: number; second?: number }> = {
+  amit: { name: "Explorer", shape: [9, 3, 2, 4, 3, 2, 1], main: 0, second: 3 },
+  arun: { name: "Challenger", shape: [2, 9, 4, 1, 2, 3, 1], main: 1, second: 2 },
+  lena: { name: "Experimenter", shape: [3, 1, 3, 9, 2, 5, 1], main: 3, second: 5 },
+  marcus: { name: "Investigator", shape: [2, 5, 9, 3, 2, 1, 1], main: 2, second: 1 },
+  priya: { name: "Synthesizer", shape: [3, 2, 3, 2, 9, 3, 4], main: 4 },
+};
+
+function PersonaChip({ who }: { who: string }) {
+  const p = PERSONA[who];
+  if (!p) return null;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+      <span aria-hidden>·</span>
+      <span aria-hidden className="flex h-3 items-end gap-[1px]">
+        {p.shape.map((v, k) => (
+          <span
+            key={k}
+            className="block w-[3px]"
+            style={{
+              height: `${Math.max(2, Math.round((v / 9) * 12))}px`,
+              background: k === p.main ? "var(--mk-indigo)" : k === p.second ? "var(--mk-indigo-bright)" : "var(--mk-rule)",
+            }}
+          />
+        ))}
+      </span>
+      <span className="font-medium text-[var(--mk-indigo-deep)]">{p.name}</span>
+    </span>
+  );
+}
+
 const at = (id: number) => CARDS.find((c) => c.id === id)!;
 function path(a: C, b: C) {
   if (a.x === b.x) {
@@ -225,8 +261,9 @@ function CardView({ c, i }: { c: C; i: number }) {
         <span className="grid h-5 w-5 shrink-0 place-items-center rounded-[3px] text-[10px] font-bold text-white" style={{ background: AVATAR[c.who] }}>
           {c.who[0].toUpperCase()}
         </span>
-        <span className="font-semibold text-[var(--mk-ink)]">@{c.who}</span>
-        <span className="tabular-nums">· No. {c.id}</span>
+        <span className="shrink-0 font-semibold text-[var(--mk-ink)]">@{c.who}</span>
+        <span className="shrink-0 tabular-nums">· No. {c.id}</span>
+        <PersonaChip who={c.who} />
       </div>
     </div>
   );
