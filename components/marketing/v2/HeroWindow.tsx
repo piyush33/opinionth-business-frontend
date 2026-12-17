@@ -265,7 +265,8 @@ const GHOSTS: Ghost[] = [
     ),
     short: "Feed v2 beside v1",
     verb: "could mitigate",
-    topic: "Partner feed migration",
+    // Still a summary of the whole space, now with where this corner points.
+    topic: "Hybrid catalogue, feeds migrated safely",
     topicStage: 3,
   },
   {
@@ -285,7 +286,7 @@ const GHOSTS: Ghost[] = [
     ),
     short: "Next category as config",
     verb: "could test",
-    topic: "Proving the config bet",
+    topic: "Hybrid catalogue, proven on the next launch",
     topicStage: 5,
   },
 ];
@@ -319,7 +320,7 @@ const BASE_TOPIC = TOPICS[TOPICS.length - 1].topic;
 const topicIndex = (stage: number) => GHOSTS.filter((g) => stage >= g.topicStage).length;
 const topicAt = (i: number) => (i === 0 ? BASE_TOPIC : GHOSTS[i - 1].topic);
 // The space topic banner on the flow layer, centred over the board.
-const BANNER = { x: RAIL + (W - RAIL) / 2, y: 14, w: 560, h: 92 };
+const BANNER = { x: RAIL + (W - RAIL) / 2, y: 14, w: 640, h: 92 };
 // Each expansion's line to the banner runs along the board's outer edge.
 const beam = (g: Ghost) => {
   const left = g.x === X[0];
@@ -467,7 +468,7 @@ function GhostCard({ g, show }: { g: Ghost; show: boolean }) {
           <PenLine className="h-3 w-3" aria-hidden /> Draft it
         </span>
         <span className="truncate text-[11px] text-[var(--mk-ink-2)]" title="Re-reads the space topic">
-          → <b className="font-semibold text-[var(--mk-indigo)]">{g.topic}</b>
+          → re-reads the <b className="font-semibold text-[var(--mk-indigo)]">space topic</b>
         </span>
       </div>
     </div>
@@ -500,7 +501,7 @@ function SpaceTopicBanner({ stage }: { stage: number }) {
         <span className="mk-pixel flex items-center gap-1.5 text-[9.5px] text-[#c9caff]">
           <PixelIcon name="spark" color="#c9caff" className="h-3 w-3" /> Space topic
         </span>
-        <span className="ml-auto text-[11px] text-[#c9caff]">{cause ? `Re-read after the possible next card on #${cause.from}` : "Read from all six cards"}</span>
+        <span className="ml-auto text-[11px] text-[#c9caff]">{cause ? `Re-read from all six cards + the possible next card on #${cause.from}` : "Read from all six cards"}</span>
       </div>
       <p key={i} className="hw-retopic mt-1 truncate text-[26px] font-bold leading-tight tracking-[-0.03em]">
         {topicAt(i)}
@@ -738,7 +739,7 @@ export default function HeroWindow() {
         className="relative w-full bg-[var(--mk-paper)]"
         style={{ height: H * scale }}
         role="img"
-        aria-label="A Collabrr space on rethinking the product catalogue architecture: an outline beside linked cards for a question, a claim, a counter-claim with a chart, evidence with a web link and a risk, converging on a decision that cites the cards behind it. The space names itself from the cards, and two dashed AI-suggested cards grow from the bottom corners, and each one re-reads the topic of the whole space: first partner feed migration, then proving the config bet"
+        aria-label="A Collabrr space on rethinking the product catalogue architecture: an outline beside linked cards for a question, a claim, a counter-claim with a chart, evidence with a web link and a risk, converging on a decision that cites the cards behind it. The space names itself from the cards, and two dashed AI-suggested cards grow from the bottom corners, and each one re-reads the topic of the whole space: still summarised from the whole space: first hybrid catalogue with feeds migrated safely, then hybrid catalogue proven on the next launch"
       >
         <div
           key={run}
@@ -770,7 +771,7 @@ export default function HeroWindow() {
             </p>
             {ti > 0 ? (
               <p className="mt-1.5 text-[11px] leading-snug text-[var(--mk-ink-2)]">
-                <span className="line-through">{topicAt(ti - 1)}</span>, re-read after the possible next card on #{GHOSTS[ti - 1].from}.
+                Re-read from the whole space with the possible next card on #{GHOSTS[ti - 1].from}. Was <span className="line-through">{topicAt(ti - 1)}</span>.
               </p>
             ) : (
               <p className="mt-1.5 text-[11px] leading-snug text-[var(--mk-ink-2)]">Re-read from the cards as each one lands.</p>
