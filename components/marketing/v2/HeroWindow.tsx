@@ -7,7 +7,8 @@
 // card references, an optional image or web link, and a hairline footer with
 // the author, card number and thinking shape (persona). Drawn at a fixed size
 // and scaled to fit; cards
-// arrive one at a time in the order the discussion happened, each link draws
+// arrive one at a time in the order the discussion happened, each author
+// typing their text in place with a live caret, each link draws
 // in as its card lands, and the topic emerges: the space starts as "Connected
 // Collection" and AI re-reads its name after every card, as a real space's
 // header does. The outline and the counts grow with it.
@@ -41,7 +42,8 @@ type C = {
   roles: string[];
   title: string;
   desc: string;
-  text: React.ReactNode;
+  /** Body text; #12-style references render as links. */
+  text: string;
   image?: "cohort";
   weblink?: boolean;
   who: string;
@@ -52,6 +54,8 @@ type C = {
 
 /** A card reference, in the app's indigo link style. */
 const R = ({ n }: { n: number }) => <span className="font-semibold text-[var(--mk-indigo)]">#{n}</span>;
+/** Text with #12-style references drawn as links. */
+const withRefs = (t: string) => t.split(/(#\d+)/).map((part, k) => (/^#\d+$/.test(part) ? <R key={k} n={Number(part.slice(1))} /> : part));
 
 const CARDS: C[] = [
   {
@@ -64,11 +68,7 @@ const CARDS: C[] = [
     roles: ["Question"],
     title: "Rebuild the catalogue around one attribute model?",
     desc: "New categories take six weeks.",
-    text: (
-      <>
-        Every category has its own tables. Can one schema stay fast (<R n={14} />), and what breaks downstream (<R n={13} />)?
-      </>
-    ),
+    text: "Every category has its own tables. Can one schema stay fast (#14), and what breaks downstream (#13)?",
     who: "amit",
   },
   {
@@ -81,11 +81,7 @@ const CARDS: C[] = [
     roles: ["Risk"],
     title: "Partner feeds break if the schema changes",
     desc: "Three marketplaces read our export.",
-    text: (
-      <>
-        A new format stops listings syncing. Mitigation: version the feed. Answers <R n={12} />.
-      </>
-    ),
+    text: "A new format stops listings syncing. Mitigation: version the feed. Answers #12.",
     who: "arun",
   },
   {
@@ -98,11 +94,7 @@ const CARDS: C[] = [
     roles: ["Claim"],
     title: "Generic attributes make a new category a config change",
     desc: "Merchandisers add attributes, no migrations.",
-    text: (
-      <>
-        Categories become data, not code, and search and filters read one schema. Answers <R n={12} />.
-      </>
-    ),
+    text: "Categories become data, not code, and search and filters read one schema. Answers #12.",
     who: "lena",
   },
   {
@@ -115,11 +107,7 @@ const CARDS: C[] = [
     roles: ["Counter-claim"],
     title: "Generic attributes slow every filter query",
     desc: "Each filtered attribute adds a join.",
-    text: (
-      <>
-        In the prototype, latency triples past five filters. Challenges <R n={14} />.
-      </>
-    ),
+    text: "In the prototype, latency triples past five filters. Challenges #14.",
     image: "cohort",
     who: "marcus",
   },
@@ -133,11 +121,7 @@ const CARDS: C[] = [
     roles: ["Evidence"],
     title: "Typed core plus indexed JSON attributes",
     desc: "From the database docs.",
-    text: (
-      <>
-        Keep price, stock and SKU typed; put category attributes in indexed JSON. Supports <R n={17} />.
-      </>
-    ),
+    text: "Keep price, stock and SKU typed; put category attributes in indexed JSON. Supports #17.",
     weblink: true,
     who: "priya",
   },
@@ -151,11 +135,7 @@ const CARDS: C[] = [
     roles: ["Convergence"],
     title: "Typed core, indexed JSON attributes, versioned feed",
     desc: "Backed by 3 of 4. Lena dissents: full EAV is more flexible.",
-    text: (
-      <>
-        Generic joins are too slow (<R n={17} />), indexed JSON keeps filters fast (<R n={19} />), and partners get a versioned feed (<R n={13} />). Revisit after two new categories.
-      </>
-    ),
+    text: "Generic joins are too slow (#17), indexed JSON keeps filters fast (#19), and partners get a versioned feed (#13). Revisit after two new categories.",
     who: "priya",
     selected: true,
   },
@@ -213,7 +193,9 @@ function Layer({ k, className = "", children }: { k: number; className?: string;
 // After the build: the flow layer, then each corner expands and the topic it
 // opens emerges, left then right, then back to the board.
 // One rhythm throughout: every beat is STEP ms, with no pauses between them.
-const FLOW_AT = PILL_AT + STEP;
+// The flow waits for the last card to finish typing.
+const TYPE_MAX_MS = 3300;
+const FLOW_AT = Math.max(PILL_AT + STEP, enter(LAST) + 250 + TYPE_MAX_MS + 300);
 const EXP_L_AT = FLOW_AT + STEP + 250; // the chips finish arriving
 const TOPIC_L_AT = EXP_L_AT + STEP;
 const EXP_R_AT = TOPIC_L_AT + STEP;
@@ -406,6 +388,56 @@ function CohortChart() {
   );
 }
 
+// Typing: the author writes the card's text in place, with a caret in their
+// colour and a name flag, as in a live space. At most TYPE_MAX ms per card,
+// so a long card types faster and the run keeps its rhythm.
+const TYPE_MAX = TYPE_MAX_MS;
+const TYPE_CHAR = 55;
+
+function Typed({ text, who, delay, className = "" }: { text: string; who: string; delay: number; className?: string }) {
+  const [n, setN] = useState(0);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setN(text.length);
+      setDone(true);
+      return;
+    }
+    const per = Math.min(TYPE_CHAR, TYPE_MAX / text.length);
+    const start = performance.now() + delay;
+    let raf = 0;
+    let hide = 0;
+    const tick = (now: number) => {
+      const k = Math.max(0, Math.min(text.length, Math.floor((now - start) / per)));
+      setN(k);
+      if (k < text.length) raf = requestAnimationFrame(tick);
+      else hide = window.setTimeout(() => setDone(true), 700);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(hide);
+    };
+  }, [text, delay]);
+  const typing = n > 0 && !done;
+  return (
+    <span className={className}>
+      {withRefs(text.slice(0, n))}
+      {typing && (
+        <span className="relative inline-block h-[1.05em] w-[2px] translate-y-[2px] align-baseline" style={{ background: AVATAR[who] }}>
+          <span className="hw-caret absolute inset-0" style={{ background: AVATAR[who] }} />
+          <span
+            className="absolute bottom-full left-0 mb-0.5 whitespace-nowrap rounded-[2px] px-1 py-px text-[9.5px] font-semibold leading-none text-white"
+            style={{ background: AVATAR[who] }}
+          >
+            {who}
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
+
 function CardView({ c }: { c: C }) {
   return (
     <div
@@ -432,7 +464,11 @@ function CardView({ c }: { c: C }) {
       </div>
       <p className={`text-[17px] font-bold leading-[1.22] tracking-[-0.03em] ${c.selected ? "text-[var(--mk-indigo)]" : "text-[var(--mk-ink)]"}`}>{c.title}</p>
       <p className="mt-1.5 text-[13.5px] italic leading-[1.5] tracking-[-0.01em] text-[var(--mk-ink-2)]">{c.desc}</p>
-      <p className="mt-2 text-[13.5px] leading-[1.6] tracking-[-0.01em] text-[var(--mk-ink)]">{c.text}</p>
+      <p className="mt-2 grid text-[13.5px] leading-[1.6] tracking-[-0.01em] text-[var(--mk-ink)]">
+        {/* The full text holds the space; the typed text sits on top of it */}
+        <span aria-hidden className="invisible col-start-1 row-start-1">{withRefs(c.text)}</span>
+        <Typed className="col-start-1 row-start-1" text={c.text} who={c.who} delay={enter(c.step) + 250} />
+      </p>
       {c.image === "cohort" && <CohortChart />}
       <div className="mt-auto flex items-center gap-2 border-t border-[var(--mk-rule)] pt-2.5 text-[12.5px] tracking-tight text-[var(--mk-ink-2)]">
         <span className="grid h-5 w-5 shrink-0 place-items-center rounded-[3px] text-[10px] font-bold text-white" style={{ background: AVATAR[c.who] }}>
@@ -672,6 +708,8 @@ export default function HeroWindow() {
         .hw-final { opacity: 0; animation: hw-show 1400ms ease var(--a) forwards; }
         @keyframes hw-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(79,80,239,0); } 50% { box-shadow: 0 0 0 5px rgba(79,80,239,.12); } }
         .hw-breathe { animation: hw-breathe 2.4s ease-in-out 3; }
+        @keyframes hw-blink { 50% { opacity: 0; } }
+        .hw-caret { animation: hw-blink 1s steps(1) infinite; }
         @keyframes hw-dashflow { to { stroke-dashoffset: -48; } }
         .hw-flowline { animation: hw-dashflow 1s linear infinite; }
         @keyframes hw-retopic { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
@@ -684,6 +722,7 @@ export default function HeroWindow() {
         .hw-pulse { animation: hw-pulse 900ms ease-in-out 2; border-color: var(--mk-indigo); }
         @media (prefers-reduced-motion: reduce) {
           .hw-card, .hw-link { animation: none; opacity: 1; stroke-dashoffset: 0; }
+          .hw-caret,
           .hw-breathe, .hw-pulse, .hw-flowline, .hw-retopic, .hw-glow { animation: none; }
           .hw-sweep { display: none; }
           .hw-out, .hw-layer { display: none; }
