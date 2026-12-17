@@ -116,7 +116,7 @@ export default function LandingV2() {
               <Label>Thinking in overlap</Label>
               <h2 className={h2}>A jelly mind for your team.</h2>
               <p className={lede}>
-                Brainstorms keep ideas solid and side by side. In Collabrr, views stay soft over days, so they overlap, reshape each other,
+                In meetings, ideas are kept solid and only touch at the surface. In Collabrr, views stay soft over days, so they overlap, reshape each other,
                 and form a core no one brought in alone.
               </p>
             </div>
