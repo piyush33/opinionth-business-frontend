@@ -4,8 +4,11 @@
 // meeting) soften into jelly that overlaps deeply (Collabrr). In the solid
 // state the gaps get filled in the dominant view and the direction comes
 // from the top; in the jelly state a shared core forms and the direction
-// leaves from it. Loops while on screen; either state can be pinned.
+// leaves from it. Loops while on screen, with a Pause / Loop control and a
+// progress line; either state can be pinned, and the loop resumes from where
+// the picture is, without a jump.
 import { useEffect, useRef, useState } from "react";
+import { Pause, Repeat } from "lucide-react";
 
 const VW = 720;
 const VH = 440;
@@ -58,9 +61,26 @@ export default function JellyMind() {
   const [visible, setVisible] = useState(false);
   const [still, setStill] = useState(false);
   const [pin, setPin] = useState<0 | 1 | null>(null);
+  const [paused, setPaused] = useState(false);
   const [p, setP] = useState(0);
   const [t, setT] = useState(0);
   const pRef = useRef(0);
+  // Loop clock: only runs while looping, so pausing and resuming don't jump.
+  const clock = useRef(0);
+  const [lp, setLp] = useState(0); // progress through the current cycle, 0..1
+  const playing = pin === null && !paused && !still;
+
+  // Resume the loop from where the picture is: solid starts the cycle,
+  // jelly picks up at the start of the jelly hold.
+  const loop = () => {
+    if (pin !== null) clock.current = pRef.current > 0.5 ? HOLD_SOLID + MELT : 0;
+    setPin(null);
+    setPaused(false);
+  };
+  const choose = (v: 0 | 1) => {
+    setPin(v);
+    setPaused(false);
+  };
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -77,14 +97,16 @@ export default function JellyMind() {
   useEffect(() => {
     if (!visible || still) return;
     let raf = 0;
-    const start = performance.now();
-    let last = start;
+    let last = performance.now();
     const tick = (now: number) => {
       const dt = now - last;
       last = now;
       let next: number;
-      if (pin === null) next = loopP(now - start);
-      else {
+      if (pin === null) {
+        if (!paused) clock.current += dt;
+        next = paused ? pRef.current : loopP(clock.current);
+        setLp((clock.current % LOOP) / LOOP);
+      } else {
         // Ease toward the pinned state.
         const step = dt / 900;
         next = pin === 1 ? Math.min(1, pRef.current + step) : Math.max(0, pRef.current - step);
@@ -96,7 +118,7 @@ export default function JellyMind() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [visible, still, pin]);
+  }, [visible, still, pin, paused]);
 
   const e = pin === null ? p : ease(p);
   const r = mix(R_SOLID, R_JELLY, e);
@@ -119,20 +141,35 @@ export default function JellyMind() {
                 key={o.v}
                 type="button"
                 aria-pressed={pin === o.v}
-                onClick={() => setPin(o.v)}
+                onClick={() => choose(o.v)}
                 className={`rounded-[3px] px-4 py-1.5 transition-colors ${on ? "bg-[var(--mk-ink)] text-white" : "text-[var(--mk-ink-2)] hover:text-[var(--mk-ink)]"}`}
               >
                 {o.label}
               </button>
             );
           })}
-          {pin !== null && !still && (
-            <button type="button" onClick={() => setPin(null)} className="rounded-[3px] px-3 py-1.5 text-[var(--mk-ink-2)] hover:text-[var(--mk-ink)]">
-              Loop
-            </button>
+          {!still && (
+            <>
+              <span aria-hidden className="mx-1 my-1 w-px bg-[var(--mk-rule)]" />
+              <button
+                type="button"
+                onClick={() => (playing ? setPaused(true) : loop())}
+                aria-label={playing ? "Pause the loop" : "Loop between the two pictures"}
+                className="inline-flex min-w-[86px] items-center justify-center gap-1.5 rounded-[3px] px-3 py-1.5 text-[var(--mk-indigo)] hover:bg-[var(--mk-indigo-soft)]"
+              >
+                {playing ? <Pause className="h-3.5 w-3.5" /> : <Repeat className="h-3.5 w-3.5" />}
+                {playing ? "Pause" : "Loop"}
+              </button>
+            </>
           )}
         </div>
       </div>
+      {/* Where the loop is in its cycle; it stays put while paused or pinned */}
+      {!still && (
+        <div className="mx-auto -mt-3 mb-5 h-[3px] w-[220px] overflow-hidden rounded-full bg-[var(--mk-rule)]" aria-hidden>
+          <div className="h-full bg-[var(--mk-indigo)] transition-opacity duration-300" style={{ width: `${lp * 100}%`, opacity: pin === null ? 1 : 0.25 }} />
+        </div>
+      )}
 
       <svg viewBox={`0 0 ${VW} ${VH}`} className="mx-auto block w-full max-w-[760px]" role="img" aria-label={jellyOn ? "Soft views overlap deeply and form a shared core; the direction leaves from the core." : "Solid views touch only at the surface; gaps are filled in the dominant view; the direction comes from the top."}>
         <defs>
