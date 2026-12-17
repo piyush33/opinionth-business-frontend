@@ -7,9 +7,12 @@
 // card references, an optional image or web link, and a hairline footer with
 // the author, card number and thinking shape (persona). Drawn at a fixed size
 // and scaled to fit; cards
-// arrive one by one, the links draw in, then it rests.
+// arrive one by one, the links draw in, and the topic emerges: the space
+// starts as "Connected Collection" and, once the cards are in, takes the name
+// AI reads from them, as a real space does. Then it rests.
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Sparkles } from "lucide-react";
+import { PixelIcon } from "@/components/marketing/Bitmap";
 
 const W = 1160;
 const H = 716;
@@ -286,7 +289,15 @@ export default function HeroWindow() {
         @keyframes hw-draw { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
         .hw-card { opacity: 0; animation: hw-in 600ms cubic-bezier(.2,.7,.2,1) forwards; }
         .hw-link { stroke-dasharray: 400; stroke-dashoffset: 400; animation: hw-draw 900ms ease-out forwards; }
-        @media (prefers-reduced-motion: reduce) { .hw-card, .hw-link { animation: none; opacity: 1; stroke-dashoffset: 0; } }
+        @keyframes hw-out { to { opacity: 0; filter: blur(2px); } }
+        @keyframes hw-topic { 0% { opacity: 0; background: var(--mk-indigo-soft); } 35% { opacity: 1; background: var(--mk-indigo-soft); } 100% { opacity: 1; background: transparent; } }
+        .hw-out { animation: hw-out 400ms ease 1500ms forwards; }
+        .hw-topic { opacity: 0; animation: hw-topic 1400ms ease 1750ms forwards; }
+        @media (prefers-reduced-motion: reduce) {
+          .hw-card, .hw-link { animation: none; opacity: 1; stroke-dashoffset: 0; }
+          .hw-out { display: none; }
+          .hw-topic { animation: none; opacity: 1; }
+        }
       `}</style>
       {/* Window bar, as on a space */}
       <div className="flex items-center gap-2 border-b border-[var(--mk-ink)] px-3 py-1.5">
@@ -295,7 +306,11 @@ export default function HeroWindow() {
           <span className="h-2 w-2 bg-[#868896]" />
           <span className="h-2 w-2 bg-[#c2c4cc]" />
         </span>
-        <span className="truncate text-[10.5px] font-semibold uppercase tracking-[0.09em]">space://catalogue-architecture</span>
+        {/* The address changes with the topic */}
+        <span className="grid min-w-0 text-[10.5px] font-semibold uppercase tracking-[0.09em]">
+          <span className="hw-out col-start-1 row-start-1 truncate text-[var(--mk-ink-2)]">space://connected-collection</span>
+          <span className="hw-topic col-start-1 row-start-1 truncate">space://catalogue-architecture</span>
+        </span>
         <span className="mk-pixel ml-auto hidden gap-1 text-[9.5px] text-[var(--mk-ink-2)] sm:flex">
           {["Seed", "Discovery", "Hypothesis", "Decision"].map((p, i) => (
             <span key={p} className={`rounded-[3px] border px-1.5 py-0.5 ${i === 3 ? "border-[var(--mk-ink)] bg-[var(--mk-ink)] text-white" : "border-[var(--mk-rule)] bg-white"}`}>
@@ -314,8 +329,20 @@ export default function HeroWindow() {
         <div className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H, transform: `scale(${scale})` }}>
           {/* Doc outline */}
           <div className="absolute left-0 top-0 h-full border-r border-[var(--mk-ink)] bg-white px-5 py-6" style={{ width: RAIL }}>
-            <p className="text-[15px] font-bold leading-tight tracking-[-0.03em] text-[var(--mk-ink)]">Catalogue architecture</p>
-            <p className="mt-1 text-[11.5px] text-[var(--mk-ink-2)]">6 cards · 5 people · 3 days</p>
+            {/* The emergent topic: nobody named this space; AI reads the
+                name from the cards and it moves as the discussion does. */}
+            <p className="mk-pixel flex items-center gap-1.5 text-[9.5px] text-[var(--mk-indigo)]">
+              <PixelIcon name="spark" color="var(--mk-indigo)" className="h-3 w-3" />
+              Emergent topic
+            </p>
+            <div className="mt-2 grid">
+              <p className="hw-out col-start-1 row-start-1 text-[15px] font-bold leading-tight tracking-[-0.03em] text-[#9a9db3]">Connected Collection</p>
+              <p className="hw-topic col-start-1 row-start-1 -mx-1 rounded-[3px] px-1 text-[15px] font-bold leading-tight tracking-[-0.03em] text-[var(--mk-ink)]">
+                Catalogue architecture
+              </p>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-snug text-[var(--mk-ink-2)]">Read from the cards, it moves as the discussion does.</p>
+            <p className="mt-2 text-[11.5px] text-[var(--mk-ink-2)]">6 cards · 5 people · 3 days</p>
             <p className="mk-pixel mt-6 text-[9.5px] text-[var(--mk-ink-2)]">Outline</p>
             <div className="mt-2 space-y-3.5">
               {OUTLINE.map((o) => (
