@@ -185,7 +185,7 @@ const STEP = 650;
 const enter = (step: number) => T0 + step * STEP;
 const reread = (step: number) => enter(step) + 350;
 const LAST = 5;
-const PILL_AT = enter(LAST) + 800;
+const PILL_AT = enter(LAST) + STEP;
 
 // What AI reads the space as after each card, and the running counts.
 const TOPICS = [
@@ -212,18 +212,19 @@ function Layer({ k, className = "", children }: { k: number; className?: string;
 
 // After the build: the flow layer, then each corner expands and the topic it
 // opens emerges, left then right, then back to the board.
-const FLOW_AT = PILL_AT + 1000;
-const EXP_L_AT = FLOW_AT + 1300;
-const TOPIC_L_AT = EXP_L_AT + 900;
-const EXP_R_AT = TOPIC_L_AT + 900;
-const TOPIC_R_AT = EXP_R_AT + 900;
-const BACK_AT = TOPIC_R_AT + 2600;
+// One rhythm throughout: every beat is STEP ms, with no pauses between them.
+const FLOW_AT = PILL_AT + STEP;
+const EXP_L_AT = FLOW_AT + STEP + 250; // the chips finish arriving
+const TOPIC_L_AT = EXP_L_AT + STEP;
+const EXP_R_AT = TOPIC_L_AT + STEP;
+const TOPIC_R_AT = EXP_R_AT + STEP;
+const BACK_AT = TOPIC_R_AT + 1600; // long enough to read the new topic
 // Stages: 0 build, 1 flow, 2 left expansion, 3 left topic, 4 right expansion,
 // 5 right topic, 6 board. After a rest the window fades and the whole run,
 // build included, starts again.
 const BOARD = 6;
 const CYCLE = [FLOW_AT, EXP_L_AT, TOPIC_L_AT, EXP_R_AT, TOPIC_R_AT, BACK_AT].map((t) => t - FLOW_AT);
-const REST = 4500;
+const REST = 1600;
 const FADE = 450;
 const RUN = BACK_AT + REST;
 
