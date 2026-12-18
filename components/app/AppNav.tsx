@@ -65,7 +65,12 @@ export function Wordmark({ compact = false }: { compact?: boolean }) {
 function SearchField({ search, className = "", everything = true }: { search: NonNullable<Props["search"]>; className?: string; everything?: boolean }) {
   const [focused, setFocused] = useState(false);
   const q = search.value.trim();
-  const goEverywhere = () => openCommandBar(q);
+  // The words move to the command bar (or AI chat), so clear the page's own
+  // filter: the feed underneath stays whole instead of "No posts found".
+  const goEverywhere = () => {
+    openCommandBar(q);
+    search.onChange("");
+  };
   return (
     <div className={`relative ${className}`}>
       <label className="relative block">
