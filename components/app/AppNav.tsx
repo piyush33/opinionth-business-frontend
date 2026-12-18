@@ -72,7 +72,7 @@ function SearchField({ search, className = "", everything = true }: { search: No
   // The page underneath stays whole: its own filter is never set from here.
   useEffect(() => {
     if (everything && search.value) search.onChange("");
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   const goEverywhere = () => {
     if (!q) return;
     openCommandBar(q);
