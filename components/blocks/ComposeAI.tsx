@@ -1,12 +1,13 @@
 "use client";
 
-// The AI in the create page. A person chats while writing; the AI edits the
-// doc in place (writes and formats text, builds charts from real numbers,
-// places or generates images, makes interactive blocks) and fills in the
-// title, description, phase and role types from what the doc says. Every
-// change can be undone.
-import { useEffect, useRef, useState } from "react";
-import { ArrowUp, BarChart3, ImagePlus, Paperclip, Undo2, Sparkles, Wand2, X } from "lucide-react";
+// The AI in the create page: a chat while writing. The person can think out
+// loud with it (what the space already says, what's missing, other angles)
+// and, when they ask, it drafts into the doc in place (text, charts from real
+// numbers, images, interactive blocks) and fills in empty details. Every
+// change to the doc can be undone.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUp, BarChart3, ImagePlus, Lightbulb, Paperclip, PenLine, Search, Undo2, Sparkles, Wand2, X } from "lucide-react";
+import { mdToHtml } from "@/lib/blocks";
 import { btn, field, tag } from "@/components/app/ui";
 import { askAI, type ChatMsg } from "@/lib/ai/think";
 import type { Block } from "@/lib/blocks";
@@ -22,9 +23,18 @@ export type ComposeDoc = {
 };
 
 export type ComposeFields = { title?: string; description?: string; phase?: string; roleTypes?: string[] };
-export type ComposeResult = { reply: string; blocks: Block[] | null; fields: ComposeFields; imagesMade: number };
+export type ComposeResult = {
+  reply: string;
+  suggestions?: string[];
+  canDraft?: boolean;
+  /** Asked to post the card elsewhere: a space, or a new one (layerId null). */
+  moveTo?: { layerId: number | null; label: string } | null;
+  blocks: Block[] | null;
+  fields: ComposeFields;
+  imagesMade: number;
+};
 
-type Turn = ChatMsg & { note?: string; undoable?: boolean; images?: string[] };
+type Turn = ChatMsg & { note?: string; undoable?: boolean; images?: string[]; suggestions?: string[]; canDraft?: boolean };
 /** An image the person added to their next message: uploading until it has a url. */
 type Attachment = { key: string; preview: string; url?: string };
 
@@ -49,15 +59,46 @@ const FILL_STAGES: AiStage[] = [
   { label: "Choosing the phase and roles", secs: 0 },
 ];
 
-const QUICK: { label: string; ask: string; Icon: typeof Wand2 }[] = [
-  { label: "Format the doc", ask: "Format the doc: clear headings, lists and paragraphs. Keep my wording.", Icon: Wand2 },
+type Starter = { label: string; ask: string; Icon: typeof Wand2 };
+// Ways in: think first, then draft. Tools for the doc come last.
+const starters = (inSpace: boolean, hasDoc: boolean): Starter[] => [
+  inSpace
+    ? { label: "What has this space covered so far?", ask: "What has this space covered so far, and where could this card add something new?", Icon: Search }
+    : { label: "Help me shape this idea", ask: "Help me shape this idea. Ask me what you need to know.", Icon: Lightbulb },
+  hasDoc
+    ? { label: "What's missing from my draft?", ask: "What's missing or weak in my draft so far?", Icon: Lightbulb }
+    : { label: "Give me a few angles to take", ask: "Give me a few different angles this card could take.", Icon: Lightbulb },
+  hasDoc
+    ? { label: "Format the doc", ask: "Format the doc: clear headings, lists and paragraphs. Keep my wording.", Icon: Wand2 }
+    : { label: "Draft a first version", ask: "Draft a first version of this card from what the space says.", Icon: PenLine },
+];
+const TOOLS: Starter[] = [
   { label: "Add a chart", ask: "Add a chart of the most useful numbers in the doc or the space, where it fits best.", Icon: BarChart3 },
   { label: "Cover image", ask: "Generate a wide cover illustration for the top of the doc that fits what it is about.", Icon: ImagePlus },
 ];
 
+/** An AI reply: markdown, with @id card links that open in a new tab. */
+function Reply({ text }: { text: string }) {
+  const html = useMemo(() => mdToHtml(text || "", "link"), [text]);
+  return (
+    <div
+      className="card-md text-[13.5px] leading-relaxed tracking-tight text-[var(--mk-ink)] [&_li]:ml-4 [&_ol]:list-decimal [&_p+p]:mt-2 [&_ul]:list-disc [&_ul]:mt-1 [&_ol]:mt-1"
+      onClick={(e) => {
+        const ref = (e.target as HTMLElement).closest<HTMLElement>("[data-ref]");
+        if (ref?.dataset.ref) window.open(`/event/${ref.dataset.ref}`, "_blank", "noopener");
+      }}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
+const chip =
+  "inline-flex items-center gap-1 rounded-[3px] border border-[var(--mk-rule)] bg-white px-2 py-1 text-left text-[12px] tracking-tight text-[var(--mk-ink-2)] hover:border-[var(--mk-indigo)] hover:text-[var(--mk-ink)] disabled:opacity-50";
+
 export default function ComposeAI({
   getDoc,
   layerId,
+  spaces,
   category,
   topic,
   describeFields,
@@ -67,6 +108,8 @@ export default function ComposeAI({
   /** The card as it stands now. */
   getDoc: () => ComposeDoc;
   layerId?: number | null;
+  /** Spaces the card could go in, so the person can ask to move it. */
+  spaces?: { layerId: number; label: string }[];
   category?: string;
   topic?: string;
   /** Human labels for applied fields, e.g. phase id -> "Artifact". */
@@ -85,6 +128,7 @@ export default function ComposeAI({
   const [stages, setStages] = useState<AiStage[]>(FILL_STAGES);
   const abort = useRef<AbortController | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
   // Braces matter: newer browsers return a promise from scrollIntoView, and
@@ -92,17 +136,52 @@ export default function ComposeAI({
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
   }, [turns, busy]);
+  // The composer grows with what's typed, up to a few lines.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input]);
 
-  const ctx = () => ({ layerId: layerId ?? undefined, category, topic, cards: [] });
+  const ctx = () => ({ layerId: layerId ?? undefined, category, topic, cards: [], ...(spaces?.length ? { spaces: spaces.slice(0, 80) } : {}) });
 
-  const finish = (r: ComposeResult, base: Turn[], fallback: string) => {
+  // Card details: changed when the person asked, otherwise only filled in
+  // while empty and only when the doc itself changed. A chat turn never
+  // touches them, whatever the server sends.
+  const keepFields = (r: ComposeResult, ask: string): ComposeResult => {
+    const f = r.fields ?? {};
+    if (/\b(title|description|phase|roles?|role types?)\b/i.test(ask)) return r;
+    if (!r.blocks) return { ...r, fields: {} };
+    const d = getDoc();
+    const out: ComposeFields = {};
+    if (f.title && !d.title.trim()) out.title = f.title;
+    if (f.description && !d.description.trim()) out.description = f.description;
+    if (f.phase && !d.phase) out.phase = f.phase;
+    if (f.roleTypes?.length && !d.roleTypes.length) out.roleTypes = f.roleTypes;
+    return { ...r, fields: out };
+  };
+
+  const finish = (raw: ComposeResult, base: Turn[], fallback: string) => {
+    const r = keepFields(raw, base.at(-1)?.text ?? "");
     const changed = onResult(r);
     const filled = describeFields(r.fields);
     const parts = [
+      changed && r.moveTo && r.moveTo.layerId !== (layerId ?? null) ? `Moved to ${r.moveTo.label}` : "",
       r.blocks ? `Doc updated${r.imagesMade ? ` · ${r.imagesMade} image${r.imagesMade > 1 ? "s" : ""} made` : ""}` : "",
       filled.length ? `Filled ${filled.join(", ")}` : "",
     ].filter(Boolean);
-    setTurns([...base, { role: "ai", text: r.reply || fallback, note: parts.join(" · ") || undefined, undoable: changed }]);
+    setTurns([
+      ...base,
+      {
+        role: "ai",
+        text: r.reply || fallback,
+        note: parts.join(" · ") || undefined,
+        undoable: changed && (!!r.blocks || filled.length > 0 || !!r.moveTo),
+        suggestions: r.suggestions?.length ? r.suggestions : undefined,
+        canDraft: !r.blocks && !!r.canDraft,
+      },
+    ]);
   };
 
   const uploadingImages = attached.some((a) => !a.url);
@@ -135,7 +214,7 @@ export default function ComposeAI({
     const ask = text.trim() || (images.length ? `Place the image${images.length > 1 ? "s" : ""} I attached in the doc where ${images.length > 1 ? "they fit" : "it fits"} best.` : "");
     if (!ask || busy || uploadingImages) return;
     const base: Turn[] = [
-      ...turns.map((t) => ({ ...t, undoable: false })),
+      ...turns.map((t) => ({ ...t, undoable: false, suggestions: undefined, canDraft: false })),
       { role: "user", text: ask, ...(images.length ? { images } : {}) },
     ];
     setTurns(base);
@@ -196,11 +275,20 @@ export default function ComposeAI({
         </span>
       </div>
 
-      <div className="max-h-[42vh] space-y-2.5 overflow-y-auto px-3 py-3">
+      <div className="max-h-[52vh] space-y-3 overflow-y-auto px-3 py-3">
         {turns.length === 0 && (
-          <p className="text-[13px] leading-relaxed tracking-tight text-[var(--mk-ink-2)]">
-            Ask for a section, a chart from real numbers, an image or an interactive block, and it goes straight into the doc. Paste or drop your own images here to have them placed, or ask about any image in the doc; it can see them. It also fills in the title, description, phase and roles while they're empty.
-          </p>
+          <div>
+            <p className="text-[13.5px] leading-relaxed tracking-tight text-[var(--mk-ink)]">
+              Think it through here, then draft. {layerId ? "I've read this space's cards." : "Tell me what the card is about."} Nothing goes into the doc until you ask.
+            </p>
+            <div className="mt-2.5 flex flex-col items-start gap-1.5">
+              {starters(!!layerId, getDoc().blocks.length > 0 || !!getDoc().title.trim()).map(({ label, ask, Icon }) => (
+                <button key={label} type="button" disabled={!!busy || uploadingImages} onClick={() => send(ask)} className={chip}>
+                  <Icon className="h-3 w-3 shrink-0 text-[var(--mk-indigo)]" /> {label}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
         {turns.map((t, i) =>
           t.role === "user" ? (
@@ -216,8 +304,17 @@ export default function ComposeAI({
               {t.text}
             </div>
           ) : (
-            <div key={i} className="mr-4 text-[13.5px] leading-relaxed tracking-tight">
-              <p>{t.text}</p>
+            <div key={i} className="mr-2">
+              <Reply text={t.text} />
+              {t.canDraft && !busy && (
+                <button
+                  type="button"
+                  onClick={() => send("Draft that into the doc.")}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--mk-ink)] bg-white px-2.5 py-1 text-[12.5px] font-semibold tracking-tight shadow-[2px_2px_0_var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
+                >
+                  <PenLine className="h-3 w-3" /> Draft this into the doc
+                </button>
+              )}
               {(t.note || t.undoable) && (
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   {t.note && <span className={tag}>{t.note}</span>}
@@ -226,6 +323,15 @@ export default function ComposeAI({
                       <Undo2 className="h-3 w-3" /> Undo
                     </button>
                   )}
+                </div>
+              )}
+              {t.suggestions && !busy && (
+                <div className="mt-2 flex flex-col items-start gap-1.5">
+                  {t.suggestions.map((q) => (
+                    <button key={q} type="button" disabled={uploadingImages} onClick={() => send(q)} className={chip}>
+                      {q}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -242,19 +348,15 @@ export default function ComposeAI({
       </div>
 
       <div className="space-y-2 border-t border-[var(--mk-rule)] px-3 py-3">
-        <div className="flex flex-wrap gap-1.5">
-          {QUICK.map(({ label, ask, Icon }) => (
-            <button
-              key={label}
-              type="button"
-              disabled={!!busy || uploadingImages}
-              onClick={() => send(ask)}
-              className="inline-flex items-center gap-1 rounded-[3px] border border-[var(--mk-rule)] px-2 py-1 text-[12px] tracking-tight text-[var(--mk-ink-2)] hover:border-[var(--mk-indigo)] hover:text-[var(--mk-ink)] disabled:opacity-50"
-            >
-              <Icon className="h-3 w-3" /> {label}
-            </button>
-          ))}
-        </div>
+        {turns.length === 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {TOOLS.map(({ label, ask, Icon }) => (
+              <button key={label} type="button" disabled={!!busy || uploadingImages} onClick={() => send(ask)} className={chip}>
+                <Icon className="h-3 w-3" /> {label}
+              </button>
+            ))}
+          </div>
+        )}
         {attached.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {attached.map((a) => (
@@ -282,6 +384,7 @@ export default function ComposeAI({
           className="flex items-end gap-2"
         >
           <textarea
+            ref={box}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onPaste={(e) => {
@@ -296,10 +399,10 @@ export default function ComposeAI({
                 send(input);
               }
             }}
-            rows={2}
-            placeholder="e.g. Add a bar chart of signups by month, then a short summary above it"
-            className={`${field} resize-none py-2 text-[13.5px]`}
-            aria-label="Ask the AI to work on the doc"
+            rows={1}
+            placeholder={turns.length ? "Reply, or say what to draft…" : "Ask anything, or say what to draft…"}
+            className={`${field} max-h-40 resize-none py-2 text-[13.5px]`}
+            aria-label="Chat with the AI about this card"
           />
           <label className={`${btn.plain} h-9 w-9 shrink-0 cursor-pointer`} title="Add images" aria-label="Add images">
             <Paperclip className="h-4 w-4" />

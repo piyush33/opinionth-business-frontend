@@ -257,6 +257,14 @@ export default function ExplorePage() {
   // Phase options differ by category (roadmap buckets vs work-cycle phases),
   // so a phase picked in one category doesn't carry into another.
   useEffect(() => setSelectedPhase("all"), [selectedCategory]);
+  // Floating docks (Ask AI, open spaces) sit on the card grid's edges, clear of the rail.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.dock = isCategorySidebarOpen ? "rail-open" : "rail-closed";
+    return () => {
+      delete root.dataset.dock;
+    };
+  }, [isCategorySidebarOpen]);
 
   useEffect(() => {
     // Get user from localStorage

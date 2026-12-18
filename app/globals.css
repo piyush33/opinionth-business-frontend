@@ -14,6 +14,19 @@
     --dock-x: max(1.5rem, calc((100% - 80rem) / 2 + 10px));
   }
 }
+/* Explore runs full width with a categories rail on the left. As on the other
+   card-grid pages, the docks sit 10px in from the grid's edges (md:px-10),
+   and the left ones clear the rail. */
+@media (min-width: 768px) {
+  :root[data-dock="rail-open"] {
+    --dock-x: calc(2.5rem + 10px);
+    --dock-l: calc(18rem + 2.5rem + 10px);
+  }
+  :root[data-dock="rail-closed"] {
+    --dock-x: calc(2.5rem + 10px);
+    --dock-l: calc(4rem + 2.5rem + 10px);
+  }
+}
 
 @theme inline {
   --color-background: var(--background);

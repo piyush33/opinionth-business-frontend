@@ -24,6 +24,8 @@ import {
   Settings,
   Calendar,
   Database,
+  History,
+  Layers,
   type LucideIcon,
 } from "lucide-react";
 import axios from "axios";
@@ -51,6 +53,10 @@ import {
 } from "@/utils/roadmapPhaseMap";
 import { API_ORIGIN, UPLOAD_ORIGIN } from "@/lib/api";
 import { toast } from "sonner";
+import { ago, deleteDraft, getDraft, hasContent as draftHasContent, listDrafts, newDraftId, saveDraft, type Draft, type DraftData, type DraftPlace, type DraftSummary } from "@/lib/createDraft";
+import DraftsPanel from "@/components/create/DraftsPanel";
+import SpacePicker from "@/components/create/SpacePicker";
+import { fetchPostableSpaces, type PostableSpace } from "@/lib/feed";
 
 type Category = {
   id: string;
@@ -281,6 +287,16 @@ export default function CreatePage() {
   const [orgId, setOrgId] = useState<number | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showPhaseError, setShowPhaseError] = useState(false);
+  // Drafts (see lib/createDraft): this card's draft id once it has one, what
+  // the page opened with (only real edits get saved), and the save status.
+  const draftIdRef = useRef<string | null>(null);
+  const draftBaseline = useRef<string | null>(null);
+  const handedOff = useRef(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftSave, setDraftSave] = useState<{ state: "saving" | "server" | "device"; at: number } | null>(null);
+  const [draftsOpen, setDraftsOpen] = useState(false);
+  const [draftCount, setDraftCount] = useState(0);
+  const [resume, setResume] = useState<DraftSummary | null>(null);
 
   useEffect(() => {
     setOrgId(getActiveOrgId());
@@ -297,6 +313,37 @@ export default function CreatePage() {
 
   const bodyBlocks = hybrid ? cleanBlocks(blocks) : [];
 
+  // ---- Where the card goes ----
+  // Spaces you can add to (loaded once), and switching between them.
+  const [spaces, setSpaces] = useState<PostableSpace[] | null>(null);
+  const [spacePickerOpen, setSpacePickerOpen] = useState(false);
+  useEffect(() => {
+    const ac = new AbortController();
+    fetchPostableSpaces(ac.signal)
+      .then(setSpaces)
+      .catch(() => !ac.signal.aborted && setSpaces([]));
+    return () => ac.abort();
+  }, []);
+  /** Put the card in a space (or, with null, make it start a new space). */
+  const moveToSpace = (sp: PostableSpace | null) => {
+    if (sp) {
+      setSelectedCard((prev: any) => ({
+        ...(prev ?? {}),
+        title: sp.label,
+        category: sp.category,
+        privacy: false,
+        layer: { id: sp.layerId, key: sp.key, isLocked: sp.locked, topic: sp.label },
+      }));
+      setIsLockSelected(sp.locked);
+      setIsPrivacySelected(false);
+      if (sp.category) setSelectedCategory(uiCat(sp.category));
+    } else {
+      setSelectedCard(null);
+      setIsLockSelected(false);
+      setIsPrivacySelected(false);
+    }
+  };
+
   // ---- Write with AI ----
   // The card before the AI's last change, for Undo.
   const beforeAi = useRef<null | {
@@ -306,6 +353,10 @@ export default function CreatePage() {
     blocks: Block[];
     phase: Phase | null;
     roles: RoleType[];
+    card: any;
+    lock: boolean;
+    privacy: boolean;
+    category: Category | null;
   }>(null);
   const composeDoc = (): ComposeDoc => {
     const seed: Block[] = [];
@@ -345,8 +396,23 @@ export default function CreatePage() {
     const f = r.fields ?? {};
     const phase = f.phase ? phaseFor(f.phase) : null;
     const roles = f.roleTypes?.length ? ROLE_TYPES.filter((rt) => f.roleTypes!.includes(rt.id)) : null;
-    if (!r.blocks && !f.title && !f.description && !phase && !roles) return false;
-    beforeAi.current = { title, description, hybrid, blocks, phase: selectedPhase, roles: selectedRoleTypes };
+    // A move only to a space we know (or to a new space); never while editing.
+    const target = r.moveTo && !editing ? (r.moveTo.layerId == null ? null : spaces?.find((sp) => sp.layerId === r.moveTo!.layerId)) : undefined;
+    const move = target !== undefined && (target?.layerId ?? null) !== (selectedCard?.layer?.id ?? null);
+    if (!r.blocks && !f.title && !f.description && !phase && !roles && !move) return false;
+    beforeAi.current = {
+      title,
+      description,
+      hybrid,
+      blocks,
+      phase: selectedPhase,
+      roles: selectedRoleTypes,
+      card: selectedCard,
+      lock: isLockSelected,
+      privacy: isPrivacySelected,
+      category: selectedCategory,
+    };
+    if (move) moveToSpace(target ?? null);
     if (r.blocks) {
       setBlocks(r.blocks);
       setHybrid(true);
@@ -370,6 +436,10 @@ export default function CreatePage() {
     setBlocks(b.blocks);
     setSelectedPhase(b.phase);
     setSelectedRoleTypes(b.roles);
+    setSelectedCard(b.card);
+    setIsLockSelected(b.lock);
+    setIsPrivacySelected(b.privacy);
+    setSelectedCategory(b.category);
   };
   const bodyText = hybrid ? plainText(bodyBlocks) : modalText;
   const bodyImage = (hybrid ? firstImage(bodyBlocks) : imageUrl) || imageUrl || linkData.image;
@@ -442,6 +512,10 @@ export default function CreatePage() {
       setUser(JSON.parse(userData));
     }
 
+    // Opening a draft: it carries its own place and contents (loaded below),
+    // so skip the hand-offs meant for a fresh card.
+    if (new URLSearchParams(window.location.search).get("draft")) return;
+
     // Editing a card from its details page: fill in what it says now, and
     // skip drafts and space hand-offs meant for a new card.
     const editId = Number(new URLSearchParams(window.location.search).get("edit"));
@@ -491,6 +565,7 @@ export default function CreatePage() {
       localStorage.removeItem("aiDraftCard");
       const draft = draftRaw ? JSON.parse(draftRaw) : null;
       if (draft && Date.now() - Number(draft.at) < 10 * 60 * 1000) {
+        handedOff.current = true;
         if (draft.title) setTitle(String(draft.title));
         if (draft.description) setDescription(String(draft.description));
         if (draft.text) setModalText(String(draft.text));
@@ -568,6 +643,134 @@ export default function CreatePage() {
       }
     }
   }, []);
+
+  // What counts as a change: the contents and where the card goes.
+  const snapOf = (d: DraftData) => JSON.stringify([d, selectedCard?.layer?.id ?? null]);
+  const draftData = (): DraftData => ({
+    title,
+    description,
+    webLink,
+    modalText,
+    imageUrl,
+    hybrid,
+    blocks,
+    category: selectedCategory ? { id: selectedCategory.id, name: selectedCategory.name } : null,
+    phase: selectedPhase ? { id: selectedPhase.id, name: selectedPhase.name, description: selectedPhase.description ?? "" } : null,
+    roleTypeIds: selectedRoleTypes.map((rt) => rt.id),
+  });
+  const draftPlace = (): DraftPlace =>
+    editing
+      ? { kind: "edit", cardId: editing.id, label: editing.title ?? null, card: editing }
+      : selectedCard?.layer?.id
+        ? { kind: "space", layerId: selectedCard.layer.id, label: selectedCard.layer.topic || selectedCard.title || null, card: selectedCard }
+        : { kind: "new" };
+
+  const applyDraft = (d: Draft) => {
+    const x = d.data;
+    const p = d.place as DraftPlace & { card?: any };
+    if (p.kind === "edit" && p.card) setEditing(p.card);
+    if (p.kind === "space" && p.card) {
+      setSelectedCard(p.card);
+      setIsLockSelected(!!p.card.layer?.isLocked);
+      setIsPrivacySelected(!!p.card.privacy);
+      if (p.card.category) setSelectedCategory(uiCat(String(p.card.category)));
+    } else if (x.category) setSelectedCategory(uiCat(x.category.id, x.category.name));
+    setTitle(x.title ?? "");
+    setDescription(x.description ?? "");
+    setWebLink(x.webLink ?? "");
+    setModalText(x.modalText ?? "");
+    setImageUrl(x.imageUrl ?? "");
+    setHybrid(!!x.hybrid);
+    setBlocks(x.blocks ?? []);
+    setSelectedPhase(x.phase ?? null);
+    setSelectedRoleTypes(ROLE_TYPES.filter((rt) => (x.roleTypeIds ?? []).includes(rt.id)));
+  };
+
+  // Open the draft in the address (?draft=id), or offer the latest one for
+  // this place when the page starts empty.
+  useEffect(() => {
+    const openId = new URLSearchParams(window.location.search).get("draft");
+    let live = true;
+    if (openId) {
+      getDraft(openId).then((d) => {
+        if (!live) return;
+        if (d) {
+          draftIdRef.current = d.id;
+          applyDraft(d);
+        } else toast.error("That draft wasn't found. Starting a new card.");
+        setDraftReady(true);
+      });
+    } else setDraftReady(true);
+    listDrafts().then((all) => {
+      if (!live) return;
+      setDraftCount(all.length);
+      if (openId || handedOff.current) return;
+      let sel: any = null;
+      try {
+        sel = JSON.parse(localStorage.getItem("selectedCard") || "null");
+      } catch {
+        /* none */
+      }
+      const editId = Number(new URLSearchParams(window.location.search).get("edit"));
+      const same = all.find((d) =>
+        editId ? d.place.kind === "edit" && d.place.cardId === editId : sel?.layer?.id ? d.place.kind === "space" && d.place.layerId === sel.layer.id : d.place.kind === "new",
+      );
+      if (same && Date.now() - new Date(same.updatedAt).getTime() < 3 * 24 * 60 * 60 * 1000) setResume(same);
+    });
+    return () => {
+      live = false;
+    };
+     
+  }, []);
+
+  /** Save now into this card's draft (giving it one, and putting it in the address). */
+  const saveNow = async (data = draftData()) => {
+    if (!draftHasContent(data)) return null;
+    let id = draftIdRef.current;
+    if (!id) {
+      id = newDraftId();
+      draftIdRef.current = id;
+      const url = new URL(window.location.href);
+      url.searchParams.set("draft", id);
+      window.history.replaceState(window.history.state, "", url.toString());
+      setDraftCount((n) => n + 1);
+    }
+    setDraftSave({ state: "saving", at: Date.now() });
+    const where = await saveDraft(id, draftPlace(), data);
+    setDraftSave({ state: where, at: Date.now() });
+    draftBaseline.current = snapOf(data);
+    return where;
+  };
+
+  // Autosave a moment after each change. What the page opened with (a card
+  // being edited, a space's phase, an opened draft) isn't a change.
+  useEffect(() => {
+    if (!draftReady) return;
+    const d = draftData();
+    const snap = snapOf(d);
+    if (draftBaseline.current === null) {
+      draftBaseline.current = snap;
+      return;
+    }
+    if (snap === draftBaseline.current) return;
+    setResume(null);
+    const t = setTimeout(() => void saveNow(d), 800);
+    return () => clearTimeout(t);
+     
+  }, [draftReady, title, description, webLink, modalText, imageUrl, hybrid, blocks, selectedCategory, selectedPhase, selectedRoleTypes, selectedCard]);
+
+  const saveAsDraft = async () => {
+    const where = await saveNow();
+    if (!where) toast.error("Write something first.");
+    else if (where === "server") toast.success("Saved to drafts");
+    else toast.success("Saved to drafts on this device. It syncs when the connection is back.");
+  };
+
+  /** Leave for another draft or a fresh card, keeping this one saved. */
+  const goTo = async (href: string) => {
+    if (snapOf(draftData()) !== draftBaseline.current) await saveNow();
+    window.location.assign(href);
+  };
 
   const fetchMetadata = async () => {
     try {
@@ -690,6 +893,7 @@ export default function CreatePage() {
         image: hybrid ? bodyImage || null : imageUrl || null,
         editedAt: res.data?.editedAt ?? editing.editedAt ?? null,
       };
+      void deleteDraft(draftIdRef.current);
       try {
         localStorage.setItem("expandedCard", JSON.stringify(next));
         localStorage.removeItem("editCard");
@@ -726,6 +930,7 @@ export default function CreatePage() {
       // One request: the server also makes the card's profile copy.
       const homeRes = await createHomefeedData(parentId, phaseIdForBackend);
       const homefeedId = homeRes.data?.id;
+      if (homefeedId) void deleteDraft(draftIdRef.current);
 
       localStorage.removeItem("selectedCard");
       // Always land in the new card's space (selected and scrolled to), new
@@ -847,6 +1052,30 @@ export default function CreatePage() {
         onSettings={() => setIsSettingsPopupOpen(true)}
       />
 
+      <SpacePicker
+        open={spacePickerOpen}
+        onClose={() => setSpacePickerOpen(false)}
+        spaces={spaces}
+        currentLayerId={selectedCard?.layer?.id ?? null}
+        onPick={(sp) => {
+          moveToSpace(sp);
+          setSpacePickerOpen(false);
+          toast.success(sp ? `This card will go in ${sp.label}` : "This card will start a new space");
+        }}
+      />
+
+      <DraftsPanel
+        open={draftsOpen}
+        onClose={() => setDraftsOpen(false)}
+        currentId={draftIdRef.current}
+        onOpen={(id) => goTo(`/create?draft=${id}`)}
+        onNew={() => {
+          localStorage.removeItem("selectedCard");
+          void goTo("/create");
+        }}
+        onCount={setDraftCount}
+      />
+
       <main className="min-h-screen bg-[var(--mk-paper)] pt-16 text-[var(--mk-ink)]">
         {/* Header */}
         <div className="mk-grid border-b border-[var(--mk-rule)]">
@@ -862,17 +1091,50 @@ export default function CreatePage() {
                   : spaceName
                   ? `Adding to ${spaceName}`
                   : "Start a new space with its opening card."}
+                {!editing && (
+                  <button
+                    type="button"
+                    onClick={() => setSpacePickerOpen(true)}
+                    className="ml-2 inline-flex items-center gap-1 align-baseline text-[14px] font-semibold text-[var(--mk-indigo)] hover:underline"
+                  >
+                    <Layers className="h-3.5 w-3.5 self-center" />
+                    {spaceName ? "Change space" : "Pick a space"}
+                  </button>
+                )}
               </p>
             </div>
-            <button
-              onClick={() => router.back()}
-              className={`${btn.plain} px-3 py-2 text-[14px]`}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back
-            </button>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setDraftsOpen(true)} className={`${btn.plain} px-3 py-2 text-[14px]`}>
+                <FileText className="h-4 w-4" />
+                Drafts{draftCount ? ` (${draftCount})` : ""}
+              </button>
+              <button
+                onClick={() => router.back()}
+                className={`${btn.plain} px-3 py-2 text-[14px]`}
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back
+              </button>
+            </div>
           </div>
         </div>
+
+        {resume && (
+          <div className="mx-auto max-w-6xl px-4 pt-6">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[5px] border border-[var(--mk-ink)] bg-[var(--mk-indigo-soft)] px-3 py-2 text-[13.5px] tracking-tight">
+              <History className="h-4 w-4 shrink-0 text-[var(--mk-indigo)]" />
+              <span className="min-w-0 flex-1 truncate">
+                You have a draft here from {ago(resume.updatedAt)}: <span className="font-semibold">{resume.title || "Untitled"}</span>
+              </span>
+              <button type="button" onClick={() => goTo(`/create?draft=${resume.id}`)} className="font-semibold text-[var(--mk-indigo)] hover:underline">
+                Continue it
+              </button>
+              <button type="button" onClick={() => setResume(null)} className="font-semibold text-[var(--mk-ink-2)] hover:underline">
+                Start fresh
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* Editor */}
@@ -1194,6 +1456,19 @@ export default function CreatePage() {
                   ? "Visible to layer"
                   : "Visible to org"}
               </span>
+              <span className="ml-auto text-[12px] text-[var(--mk-ink-2)]" aria-live="polite">
+                {draftSave?.state === "saving"
+                  ? "Saving draft…"
+                  : draftSave?.state === "server"
+                    ? `Draft saved ${ago(draftSave.at)}`
+                    : draftSave?.state === "device"
+                      ? "Draft saved on this device"
+                      : ""}
+              </span>
+              <button type="button" onClick={saveAsDraft} disabled={isCreating} className={`${btn.plain} px-4 py-2.5 text-[15px]`}>
+                <FileText className="h-4 w-4" />
+                Save as draft
+              </button>
               <button
                 onClick={handleCreate}
                 // Wait for an image to finish uploading, or it'd be left out.
@@ -1211,6 +1486,7 @@ export default function CreatePage() {
             <ComposeAI
               getDoc={composeDoc}
               layerId={selectedCard?.layer?.id ?? null}
+              spaces={editing ? undefined : spaces?.map((sp) => ({ layerId: sp.layerId, label: sp.label }))}
               category={selectedCategory?.id}
               topic={spaceName || undefined}
               describeFields={describeFields}

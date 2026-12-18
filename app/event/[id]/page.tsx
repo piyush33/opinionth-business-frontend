@@ -1176,6 +1176,7 @@ export default function EventPage() {
         <AppNav
           active={null}
           search={{ value: searchTerm, onChange: setSearchTerm, placeholder: "Search this space…" }}
+          commandSpace={resolvedLayerId ? { layerId: resolvedLayerId, name: headerSummary?.topic || homeFeed[0]?.layer?.topic || homeFeed[0]?.title || null } : null}
           unreadCount={unreadCount}
           onNotifications={() => setIsNotificationsPopupOpen(true)}
           onInbox={() => setIsInboxPopupOpen(true)}
@@ -1782,7 +1783,7 @@ export default function EventPage() {
       {/* Add a card */}
       <button
         onClick={handleCreate}
-        className={`${btn.primary} fixed bottom-6 right-[var(--dock-x)] z-30 px-4 py-3 text-[14px]`}
+        className={`${btn.primary} fixed bottom-6 right-[var(--dock-x)] z-30 px-4 py-3 text-[14px] leading-5`}
         aria-label="Add a card to this space"
       >
         <Plus className="h-4 w-4" /> Add a card

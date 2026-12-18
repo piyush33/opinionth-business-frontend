@@ -12,6 +12,8 @@ import { Bell, ChevronDown, Home, Compass, Menu, MessageCircle, Plus, Search, Us
 import { LogoBitmap } from "@/components/marketing/Bitmap";
 import { MessagesApi } from "@/utils/api";
 import { MESSAGES_READ, currentOrgId } from "@/lib/session";
+import CommandBar, { openCommandBar } from "@/components/command/CommandBar";
+import AiChat from "@/components/command/AiChat";
 
 type Props = {
   active?: "home" | "explore" | "create" | "profile" | null;
@@ -28,10 +30,13 @@ type Props = {
    */
   onCreate?: () => boolean | void;
   /**
-   * Search everything (the /search page): a field on pages without their own
-   * search, an icon beside a page's own search, and Cmd/Ctrl+K. Off on /search.
+   * The command bar (search everything and ask AI): a field on pages without
+   * their own search, a way into it from a page's own search, and Cmd/Ctrl+K.
+   * Off on /search.
    */
   globalSearch?: boolean;
+  /** The space the page shows, so the command bar can add cards to it. */
+  commandSpace?: { layerId: number; name?: string | null } | null;
 };
 
 const LINKS = [
@@ -53,15 +58,26 @@ export function Wordmark({ compact = false }: { compact?: boolean }) {
 }
 
 /**
- * A page's own search (it filters what the page shows as you type), with a
- * way out to search everything: a row under the field while typing, and
- * Enter opens the search page with the same words.
+ * The header search. Typing doesn't search or filter the page; the row under
+ * the field (or Enter) opens the command bar with the words, where results
+ * and Ask AI live.
  */
 function SearchField({ search, className = "", everything = true }: { search: NonNullable<Props["search"]>; className?: string; everything?: boolean }) {
-  const router = useRouter();
   const [focused, setFocused] = useState(false);
-  const q = search.value.trim();
-  const goEverywhere = () => router.push(`/search?q=${encodeURIComponent(q)}`);
+  // On /search (everything off) the field is that page's own query.
+  const [local, setLocal] = useState("");
+  const text = everything ? local : search.value;
+  const setText = everything ? setLocal : search.onChange;
+  const q = text.trim();
+  // The page underneath stays whole: its own filter is never set from here.
+  useEffect(() => {
+    if (everything && search.value) search.onChange("");
+  }, []);
+  const goEverywhere = () => {
+    if (!q) return;
+    openCommandBar(q);
+    setText("");
+  };
   return (
     <div className={`relative ${className}`}>
       <label className="relative block">
@@ -69,8 +85,8 @@ function SearchField({ search, className = "", everything = true }: { search: No
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mk-ink-2)]" />
         <input
           type="text"
-          value={search.value}
-          onChange={(e) => search.onChange(e.target.value)}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
           onFocus={() => setFocused(true)}
           // Let a click on the row below land before it disappears.
           onBlur={() => setTimeout(() => setFocused(false), 150)}
@@ -93,7 +109,7 @@ function SearchField({ search, className = "", everything = true }: { search: No
         >
           <Search className="h-4 w-4 shrink-0 text-[var(--mk-indigo)]" />
           <span className="min-w-0 flex-1 truncate">
-            Search everything for <span className="font-semibold">“{q}”</span>
+            Search everything or ask AI: <span className="font-semibold">“{q}”</span>
           </span>
           <kbd className="shrink-0 rounded-[3px] border border-[var(--mk-rule)] px-1.5 text-[11px] text-[#8a8ea0]">Enter</kbd>
         </button>
@@ -102,34 +118,23 @@ function SearchField({ search, className = "", everything = true }: { search: No
   );
 }
 
-/** A field that opens the search page with what was typed. */
+/** Looks like a search field; opens the command bar (Cmd/Ctrl+K). */
 function GlobalSearchField() {
-  const router = useRouter();
-  const [q, setQ] = useState("");
   return (
-    <form
-      role="search"
-      onSubmit={(e) => {
-        e.preventDefault();
-        router.push(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : "/search");
-      }}
-      className="relative block"
+    <button
+      type="button"
+      onClick={() => openCommandBar()}
+      className="relative flex w-full items-center rounded-[4px] border border-[var(--mk-ink)] bg-white py-2 pl-9 pr-14 text-left text-[14px] tracking-tight text-[#8a8ea0] transition-shadow hover:shadow-[3px_3px_0_var(--mk-indigo)]"
+      aria-label="Search everything or ask AI"
     >
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mk-ink-2)]" />
-      <input
-        type="search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Search everything…"
-        aria-label="Search everything"
-        className="w-full rounded-[4px] border border-[var(--mk-ink)] bg-white py-2 pl-9 pr-14 text-[14px] tracking-tight text-[var(--mk-ink)] placeholder:text-[#8a8ea0] transition-shadow focus:outline-none focus:shadow-[3px_3px_0_var(--mk-indigo)]"
-      />
+      <span className="truncate">Search or ask AI…</span>
       <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[3px] border border-[var(--mk-rule)] px-1.5 text-[10.5px] text-[#8a8ea0]">⌘K</kbd>
-    </form>
+    </button>
   );
 }
 
-export default function AppNav({ active = null, search, unreadCount = 0, onNotifications, onInbox, onSettings, mobileExtra, onCreate, globalSearch = true }: Props) {
+export default function AppNav({ active = null, search, unreadCount = 0, onNotifications, onInbox, onSettings, mobileExtra, onCreate, globalSearch = true, commandSpace = null }: Props) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
 
@@ -152,19 +157,6 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
       window.removeEventListener(MESSAGES_READ, refresh);
     };
   }, [!!onInbox]);
-
-  // Cmd/Ctrl+K opens search from anywhere.
-  useEffect(() => {
-    if (!globalSearch) return;
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        router.push("/search");
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [globalSearch, router]);
 
   // Create joins the space the person is in (onCreate), or starts a new one:
   // drop any space left over from an earlier, abandoned create.
@@ -189,6 +181,8 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
 
   return (
     <>
+      {globalSearch && <CommandBar />}
+      <AiChat layerId={commandSpace?.layerId ?? null} spaceName={commandSpace?.name ?? null} />
       {/* Desktop */}
       <nav className="fixed left-0 right-0 top-0 z-40 hidden border-b border-[var(--mk-ink)] bg-[var(--mk-paper)]/95 backdrop-blur md:block" aria-label="Main">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4">
@@ -248,9 +242,9 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
             <div className="flex items-center gap-1">
               {/* Phones only get a search field on pages with their own search. */}
               {globalSearch && !search && (
-                <Link href="/search" className={iconBtn} aria-label="Search everything">
+                <button type="button" onClick={() => openCommandBar()} className={iconBtn} aria-label="Search everything or ask AI">
                   <Search className="h-[18px] w-[18px]" />
-                </Link>
+                </button>
               )}
               {onNotifications && (
                 <button onClick={onNotifications} className={iconBtn} aria-label="Notifications">

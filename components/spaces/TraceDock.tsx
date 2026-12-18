@@ -197,13 +197,13 @@ export default function TraceDock({
   };
 
   return (
-    // Bottom left. On a phone, collapsed it's a compact bar beside "Add a
-    // card"; opened, it rises above that button and any Converge timer.
+    // Bottom left, beside the AI chat button. On a phone, collapsed it's a
+    // compact bar between that and "Add a card"; opened, it rises above them.
     <div
       className={`fixed z-30 ${
         open
-          ? "bottom-[8.75rem] left-[var(--dock-x)] w-[calc(100vw-2rem)] sm:bottom-6 sm:w-[22rem]"
-          : "bottom-6 left-[var(--dock-x)] w-[12.5rem] sm:w-[15rem]"
+          ? "bottom-[8.75rem] left-[var(--dock-x)] w-[calc(100vw-2rem)] sm:bottom-6 sm:left-[calc(var(--dock-x)+3.75rem)] sm:w-[22rem]"
+          : "bottom-6 left-[calc(var(--dock-x)+3.75rem)] w-[min(12.5rem,calc(100vw-16rem))] sm:w-[15rem]"
       }`}
     >
       <div className="mk-hard overflow-hidden rounded-[6px] bg-white">
