@@ -40,7 +40,20 @@ export async function uploadMedia(file: File, onProgress?: (fraction: number) =>
     const xhr = new XMLHttpRequest();
     xhr.open("POST", ticket.post.url);
     xhr.upload.onprogress = (ev) => ev.lengthComputable && onProgress?.(ev.loaded / ev.total);
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(xhr.status === 400 ? "That file is too big or not a supported type." : "The upload didn't finish. Try again.")));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      // Storage says why in XML (<Code>AccessDenied</Code>, EntityTooLarge…).
+      const code = /<Code>([^<]+)<\/Code>/.exec(xhr.responseText || "")?.[1] ?? `HTTP ${xhr.status}`;
+      reject(
+        new Error(
+          code === "EntityTooLarge"
+            ? "That file is bigger than the upload limit."
+            : code === "AccessDenied"
+              ? "Storage refused the upload (AccessDenied). Your recording is kept; retry once the fix is live."
+              : `The upload didn't finish (${code}). Try again.`,
+        ),
+      );
+    };
     xhr.onerror = () => reject(new Error("The upload didn't finish. Check your connection and try again."));
     xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
     signal?.addEventListener("abort", () => xhr.abort());

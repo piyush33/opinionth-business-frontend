@@ -337,15 +337,27 @@ function MediaEdit({
   latestBlock.current = block;
   const video = block.type === "video";
 
+  // A file whose upload failed is kept here, so it can be retried (a
+  // recording can't be picked again from disk).
+  const [failed, setFailed] = useState<File | null>(null);
+  const failedUrl = useMemo(() => (failed ? URL.createObjectURL(failed) : null), [failed]);
+  useEffect(
+    () => () => {
+      if (failedUrl) URL.revokeObjectURL(failedUrl);
+    },
+    [failedUrl],
+  );
   const pick = async (f?: File | null) => {
     if (!f) return;
     setErr(null);
+    setFailed(null);
     setProgress(0);
     try {
       const url = await uploadMedia(f, setProgress);
       onChange({ ...latestBlock.current, url, caption: latestBlock.current.caption || f.name.replace(/\.[^.]+$/, "") });
       setLink(url);
     } catch (e) {
+      setFailed(f);
       setErr(e instanceof Error ? e.message : "Upload failed. Try again, or paste a link.");
     } finally {
       setProgress(null);
@@ -442,6 +454,22 @@ function MediaEdit({
         placeholder="Caption (optional)"
         className={`${field} py-1.5 text-[13px]`}
       />
+      {failed && progress == null && (
+        <div className="flex flex-wrap items-center gap-2 rounded-[4px] border border-[var(--mk-amber)] bg-white px-3 py-2 text-[12.5px]">
+          <span className="min-w-0 flex-1 truncate">
+            <span className="font-semibold">{failed.name}</span> · {(failed.size / 1024 / 1024).toFixed(1)} MB, not uploaded yet
+          </span>
+          <button type="button" onClick={() => void pick(failed)} className={`${btn.primary} px-2.5 py-1 text-[12.5px]`}>
+            <Upload className="h-3.5 w-3.5" /> Retry upload
+          </button>
+          <a href={failedUrl ?? undefined} download={failed.name} className="font-semibold text-[var(--mk-indigo)] hover:underline">
+            Save a copy
+          </a>
+          <button type="button" onClick={() => setFailed(null)} className="text-[var(--mk-ink-2)] hover:underline">
+            Discard
+          </button>
+        </div>
+      )}
       {err && <p className="text-[12px] text-[var(--mk-amber)]">{err}</p>}
     </div>
   );
