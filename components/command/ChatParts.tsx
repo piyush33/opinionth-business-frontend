@@ -4,10 +4,11 @@
 // with its cited cards, the draft card and edit views, the inline diff, the
 // conversation list, and handing a draft to the create page.
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Clock, PenLine, Sparkles, Trash2 } from "lucide-react";
 import { mdToHtml } from "@/lib/blocks";
 import { PHASES, getPhaseById } from "@/lib/phases";
-import { saveDraftedEdit, type AddDraft, type CmdConvergence, type CmdMsg, type EditDraft, type ThreadSummary } from "@/lib/ai/command";
+import { prepareEditInEditor, type AddDraft, type CmdConvergence, type CmdMsg, type EditDraft, type ThreadSummary } from "@/lib/ai/command";
 
 export const ago = (iso: string) => {
   const d = (Date.now() - new Date(iso).getTime()) / 60000;
@@ -71,7 +72,7 @@ export function History({ threads, current, onOpen, onRemove }: { threads: Threa
 }
 
 export function AiMessage({ m, onOpenCard, onApplied, onOpenEditor }: { m: CmdMsg; onOpenCard: (id: number, layer?: number | null) => void; onApplied: (cardId: number) => void; onOpenEditor: (d: AddDraft) => void }) {
-  const html = useMemo(() => mdToHtml(m.text || "", "link"), [m.text]);
+  const html = useMemo(() => ({ __html: mdToHtml(m.text || "", "link") }), [m.text]);
   const label = m.intent === "add" ? "Draft card" : m.intent === "update" ? "Change" : "Across all spaces";
   return (
     <div className="mr-2">
@@ -85,7 +86,7 @@ export function AiMessage({ m, onOpenCard, onApplied, onOpenEditor }: { m: CmdMs
           const ref = (e.target as HTMLElement).closest<HTMLElement>("[data-ref]");
           if (ref) onOpenCard(Number(ref.dataset.ref));
         }}
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={html}
       />
       {m.convergence?.map((c) => <ConvergeList key={c.layerId} c={c} onOpenCard={onOpenCard} />)}
       {m.draft?.kind === "add" && <AddDraftView draft={m.draft} applied={m.applied} onOpenCard={onOpenCard} onOpenEditor={onOpenEditor} />}
@@ -247,17 +248,17 @@ function AddDraftView({
         <textarea className={`${field} min-h-[84px] resize-y leading-snug`} value={d.text} onChange={(e) => set("text", e.target.value)} />
       </label>
       {d.rationale && <p className="mt-2 text-[12px] leading-snug text-[var(--mk-ink-2)]">{d.rationale}</p>}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-3 flex items-center gap-2">
         <button
           type="button"
           onClick={() => onOpenEditor(d)}
           disabled={!d.title.trim()}
-          className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-40"
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-40"
         >
           <PenLine className="h-3.5 w-3.5" />
           {d.layerId ? "Open in editor" : "Start a new space"}
         </button>
-        <span className="ml-auto text-[11.5px] text-[#8a8ea0]">Nothing is posted until you publish it from the editor.</span>
+        <span className="ml-auto min-w-0 truncate text-[11.5px] text-[#8a8ea0]">Nothing posts until you do.</span>
       </div>
     </div>
   );
@@ -274,6 +275,7 @@ function EditDraftView({
   onApplied: (cardId: number) => void;
   onOpenCard: (id: number, layer?: number | null) => void;
 }) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const { before, after } = draft;
@@ -285,14 +287,15 @@ function EditDraftView({
     before.text !== after.text && { k: "Card", a: before.text, b: after.text },
   ].filter(Boolean) as { k: string; a: string; b: string; whole?: boolean }[];
 
-  const save = async () => {
+  // The change opens in the editor; the person checks it and saves there.
+  const openInEditor = async () => {
     setBusy(true);
     setErr(null);
     try {
-      await saveDraftedEdit(draft);
-      onApplied(draft.cardId);
+      await prepareEditInEditor(draft);
+      router.push(`/create?edit=${draft.cardId}`);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't save the change.");
+      setErr(e instanceof Error ? e.message : "Couldn't open the card.");
     } finally {
       setBusy(false);
     }
@@ -323,11 +326,11 @@ function EditDraftView({
           </span>
         ) : (
           <>
-            <button type="button" onClick={save} disabled={busy} className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-40">
-              <Check className="h-3.5 w-3.5" />
-              {busy ? "Saving…" : "Save change"}
+            <button type="button" onClick={openInEditor} disabled={busy} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-40">
+              <PenLine className="h-3.5 w-3.5" />
+              {busy ? "Opening…" : "Open in editor"}
             </button>
-            <span className="ml-auto text-[11.5px] text-[#8a8ea0]">Nothing changes until you save.</span>
+            <span className="ml-auto min-w-0 truncate text-[11.5px] text-[#8a8ea0]">Nothing saves until you do.</span>
           </>
         )}
       </div>

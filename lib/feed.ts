@@ -399,3 +399,46 @@ export async function fetchPostableSpaces(signal?: AbortSignal): Promise<Postabl
       lastActivity: s.lastActivity,
     }));
 }
+
+/** One card you can see, by id (null if it's gone or out of reach). For links into other spaces. */
+export type LinkedCard = {
+  id: number;
+  title: string | null;
+  roleTypes: string[];
+  phase: string | null;
+  username: string | null;
+  space: string | null;
+  text?: string | null;
+  description?: string | null;
+  blocks?: unknown;
+};
+const linkedCache = new Map<number, Promise<LinkedCard | null>>();
+export function fetchLinkedCard(id: number): Promise<LinkedCard | null> {
+  const hit = linkedCache.get(id);
+  if (hit) return hit;
+  const p = (async () => {
+    try {
+      const { orgId } = authHeaders();
+      const me = JSON.parse(localStorage.getItem("profileUser") || "null")?.username ?? "";
+      const c = await getJson<Record<string, any>>(`/nest-api/orgs/${orgId}/homefeed/item/${id}/user/${encodeURIComponent(me)}`);
+      if (!c?.id) return null;
+      return {
+        id: Number(c.id),
+        title: c.title ?? null,
+        roleTypes: Array.isArray(c.roleTypes) ? c.roleTypes : [],
+        phase: c.phase ?? null,
+        username: c.username ?? null,
+        space: c.layer?.topic ?? null,
+        text: c.text ?? null,
+        description: c.description ?? null,
+        blocks: c.blocks ?? null,
+      };
+    } catch {
+      return null;
+    }
+  })();
+  linkedCache.set(id, p);
+  // A failure may be passing (offline): let a later look try again.
+  p.then((r) => r === null && linkedCache.delete(id));
+  return p;
+}

@@ -354,8 +354,8 @@ export default function CardSuggestionHover({
     (id) => getRoleTypeById(id) ?? { id, name: id, description: "" },
   );
 
-  // Mirrors components/card.tsx (header, role chips, body, title and
-  // description, action row) on a solid background, so it reads cleanly
+  // Mirrors components/card.tsx (header, role chips, title, description,
+  // body, action row) on a solid background, so it reads cleanly
   // over whatever card it overlaps.
   return createPortal(
     <div
@@ -495,13 +495,14 @@ export default function CardSuggestionHover({
                     ))}
                   </div>
                 )}
+                {/* As on a real card: title, then description, then the text. */}
+                <div className="px-3 pb-1 pt-1">
+                  <h3 className="mb-2 text-[1.15rem] font-bold leading-tight tracking-[-0.03em] text-[var(--mk-ink)]">{refs(s.title)}</h3>
+                  {s.description && <p className="mb-3 text-sm italic leading-relaxed text-[var(--mk-ink-2)]">{refs(s.description)}</p>}
+                </div>
                 {s.text && (
                   <p className="mb-3 whitespace-pre-line break-words px-3 text-sm leading-relaxed text-[var(--mk-ink)]">{refs(s.text)}</p>
                 )}
-                <div className="px-3 pb-1 pt-1">
-                  <h3 className="mb-2 text-[1.15rem] font-bold leading-tight tracking-[-0.03em] text-[var(--mk-ink)]">{refs(s.title)}</h3>
-                  {s.description && <p className="mb-3 text-sm leading-relaxed text-[var(--mk-ink-2)]">{refs(s.description)}</p>}
-                </div>
                 {s.rationale && (
                   <div className="mx-3 mb-1 flex gap-2 border-l-2 border-[var(--mk-indigo)] bg-[var(--mk-indigo-soft)] px-3 py-2 text-xs leading-relaxed text-[var(--mk-ink)]">
                     <Compass className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--mk-indigo)]" />

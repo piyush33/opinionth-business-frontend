@@ -1,12 +1,10 @@
 "use client";
 
-import { IMAGE_ACCEPT, imageProblem } from "@/lib/imageUpload";
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   LinkIcon,
   Type,
-  ImageIcon,
   Lock,
   Plus,
   ChevronRight,
@@ -40,9 +38,8 @@ import CategoryForm from "@/components/categories/CategoryForm";
 import LayerLockModal from "@/components/modals/LayerLockModal";
 import TagPeople from "@/components/spaces/TagPeople";
 import { SpaceApi } from "@/utils/api";
-import BlockEditor, { dragHasFiles, imageFilesOf } from "@/components/blocks/BlockEditor";
+import BlockEditor from "@/components/blocks/BlockEditor";
 import MentionInput from "@/components/MentionInput";
-import RichTextEditor from "@/components/RichTextEditor";
 import ComposeAI, { type ComposeDoc, type ComposeFields, type ComposeResult } from "@/components/blocks/ComposeAI";
 import { cleanBlocks, firstImage, newBlock, plainText, type Block } from "@/lib/blocks";
 import {
@@ -51,7 +48,7 @@ import {
   mapBucketToBackendPrimary,
   type RoadmapBucketId,
 } from "@/utils/roadmapPhaseMap";
-import { API_ORIGIN, UPLOAD_ORIGIN } from "@/lib/api";
+import { API_ORIGIN } from "@/lib/api";
 import { toast } from "sonner";
 import { ago, deleteDraft, getDraft, hasContent as draftHasContent, listDrafts, newDraftId, saveDraft, type Draft, type DraftData, type DraftPlace, type DraftSummary } from "@/lib/createDraft";
 import DraftsPanel from "@/components/create/DraftsPanel";
@@ -233,8 +230,10 @@ export default function CreatePage() {
   const [modalText, setModalText] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   // Hybrid body: text, images, charts and interactive blocks in one plane.
-  const [hybrid, setHybrid] = useState(false);
-  const [blocks, setBlocks] = useState<Block[]>([]);
+  // Every card is written as a doc (blocks in one plane). Plain text and an
+  // image (an older card being edited, an AI draft) are folded into blocks.
+  const [hybrid, setHybrid] = useState(true);
+  const [blocks, setBlocks] = useState<Block[]>(() => [newBlock("text")]);
   const [linkData, setLinkData] = useState<any>({});
   const [isLockSelected, setIsLockSelected] = useState(false);
   const [isPrivacySelected, setIsPrivacySelected] = useState(false);
@@ -256,7 +255,6 @@ export default function CreatePage() {
   const [isRoleTypeModalOpen, setIsRoleTypeModalOpen] = useState(false);
 
   // Modal and popup states
-  const [isTextModalOpen, setIsTextModalOpen] = useState(false);
   const [isInboxPopupOpen, setIsInboxPopupOpen] = useState(false);
   const [isSettingsPopupOpen, setIsSettingsPopupOpen] = useState(false);
   const [isNotificationsPopupOpen, setIsNotificationsPopupOpen] =
@@ -267,7 +265,6 @@ export default function CreatePage() {
   // Editing an existing card (opened from its details page): what it said
   // before, so saving sends only the content and the space stays as it is.
   const [editing, setEditing] = useState<any>(null);
-  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   // The workspace's categories (shared list; archived ones hidden here).
   const cats = useCategories();
@@ -302,14 +299,18 @@ export default function CreatePage() {
     setOrgId(getActiveOrgId());
   }, []);
 
-  // Artifacts are hybrid documents: switch the body over when that phase is picked.
-  const isArtifactPhase = selectedPhase?.id === "artifact" || selectedPhase?.id === "artifacts";
+  // Text or an image that arrives on its own (an older simple card being
+  // edited, an AI draft, an old saved draft) goes into the doc as blocks.
   useEffect(() => {
-    if (!isArtifactPhase || hybrid) return;
+    if (!modalText.trim() && !imageUrl) return;
+    const lead: Block[] = [];
+    if (imageUrl) lead.push({ ...newBlock("image"), url: imageUrl } as Block);
+    if (modalText.trim()) lead.push({ ...newBlock("text"), md: modalText } as Block);
+    setBlocks((b) => [...lead, ...cleanBlocks(b)]);
+    setModalText("");
+    setImageUrl("");
     setHybrid(true);
-    setBlocks((b) => (b.length ? b : modalText.trim() ? [{ ...newBlock("text"), md: modalText } as Block] : [newBlock("text")]));
-     
-  }, [isArtifactPhase]);
+  }, [modalText, imageUrl]);
 
   const bodyBlocks = hybrid ? cleanBlocks(blocks) : [];
 
@@ -645,15 +646,21 @@ export default function CreatePage() {
   }, []);
 
   // What counts as a change: the contents and where the card goes.
-  const snapOf = (d: DraftData) => JSON.stringify([d, selectedCard?.layer?.id ?? null]);
+  // Block ids are left out, so text folded into the doc as it opens isn't a change.
+  const snapOf = (d: DraftData) =>
+    JSON.stringify([{ ...d, blocks: d.blocks.map((b) => ({ ...b, id: undefined })) }, selectedCard?.layer?.id ?? null]);
   const draftData = (): DraftData => ({
     title,
     description,
     webLink,
-    modalText,
-    imageUrl,
-    hybrid,
-    blocks,
+    modalText: "",
+    imageUrl: "",
+    hybrid: true,
+    blocks: [
+      ...(imageUrl ? [{ ...newBlock("image"), url: imageUrl } as Block] : []),
+      ...(modalText.trim() ? [{ ...newBlock("text"), md: modalText } as Block] : []),
+      ...cleanBlocks(blocks),
+    ],
     category: selectedCategory ? { id: selectedCategory.id, name: selectedCategory.name } : null,
     phase: selectedPhase ? { id: selectedPhase.id, name: selectedPhase.name, description: selectedPhase.description ?? "" } : null,
     roleTypeIds: selectedRoleTypes.map((rt) => rt.id),
@@ -680,7 +687,7 @@ export default function CreatePage() {
     setWebLink(x.webLink ?? "");
     setModalText(x.modalText ?? "");
     setImageUrl(x.imageUrl ?? "");
-    setHybrid(!!x.hybrid);
+    setHybrid(true);
     setBlocks(x.blocks ?? []);
     setSelectedPhase(x.phase ?? null);
     setSelectedRoleTypes(ROLE_TYPES.filter((rt) => (x.roleTypeIds ?? []).includes(rt.id)));
@@ -793,38 +800,6 @@ export default function CreatePage() {
       fetchMetadata();
     }
   }, [webLink]);
-
-  const handleImageUpload = async (file: File) => {
-    if (!file) return;
-    const problem = imageProblem(file);
-    if (problem) {
-      toast.error(problem);
-      return;
-    }
-
-    setIsUploadingImage(true);
-    const formData = new FormData();
-    formData.append("file", file);
-
-    try {
-      const response = await axios.post(
-        `${UPLOAD_ORIGIN}/uploads/feed-item`,
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        }
-      );
-      setImageUrl(response.data.imageUrl);
-    } catch (error) {
-      console.error("Error uploading file:", error);
-      const msg = axios.isAxiosError(error) ? (error.response?.data as { message?: string })?.message : null;
-      toast.error(msg || "Couldn't upload that image. Try again.");
-    } finally {
-      setIsUploadingImage(false);
-    }
-  };
 
   const createHomefeedData = async (
     parentId: number | null,
@@ -1138,30 +1113,12 @@ export default function CreatePage() {
 
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* Editor */}
-          <Window title={editing ? `card://${editing.id} · edit` : spaceName ? `card://new · ${spaceName}` : "card://new"}>
-            <div
-              className="space-y-6 p-4 md:p-6"
-              // Simple body: a pasted or dropped image becomes the card's
-              // image (the hybrid doc handles its own).
-              onPaste={(e) => {
-                if (hybrid) return;
-                const [file] = imageFilesOf(e.clipboardData, true);
-                if (!file) return;
-                e.preventDefault();
-                handleImageUpload(file);
-              }}
-              onDragOver={(e) => {
-                if (hybrid || !dragHasFiles(e)) return;
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "copy";
-              }}
-              onDrop={(e) => {
-                if (hybrid || !dragHasFiles(e)) return;
-                e.preventDefault();
-                const [file] = imageFilesOf(e.dataTransfer);
-                if (file) handleImageUpload(file);
-              }}
-            >
+          {/* Its own height: the taller AI + preview column mustn't stretch it. */}
+          <Window
+            className="self-start"
+            title={editing ? `card://${editing.id} · edit` : spaceName ? `card://new · ${spaceName}` : "card://new"}
+          >
+            <div className="space-y-6 p-4 md:p-6">
               {/* Title + description */}
               <div className="space-y-3">
                 <label className="block">
@@ -1306,45 +1263,10 @@ export default function CreatePage() {
                 </div>
               )}
 
-              {/* Body: simple (text + one image) or hybrid (blocks in one plane) */}
+              {/* Body: a doc of blocks in one plane (text, images, charts, video, audio, interactive) */}
               <div className="border-t border-[var(--mk-rule)] pt-5">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className={tag}>Body</span>
-                  <div className="inline-flex overflow-hidden rounded-[4px] border border-[var(--mk-ink)]" role="radiogroup" aria-label="Card body">
-                    {([
-                      [false, "Simple"],
-                      [true, "Hybrid doc"],
-                    ] as const).map(([on, label]) => (
-                      <button
-                        key={label}
-                        type="button"
-                        role="radio"
-                        aria-checked={hybrid === on}
-                        onClick={() => {
-                          if (on && !hybrid) {
-                            // Carry over what's already written.
-                            const seed: Block[] = [];
-                            if (modalText.trim()) seed.push({ ...newBlock("text"), md: modalText } as Block);
-                            if (imageUrl) seed.push({ ...newBlock("image"), url: imageUrl } as Block);
-                            setBlocks((b) => (b.length ? b : seed.length ? seed : [newBlock("text")]));
-                          }
-                          setHybrid(on);
-                        }}
-                        className={`px-3 py-1 text-[13px] font-semibold tracking-tight ${hybrid === on ? "bg-[var(--mk-ink)] text-white" : "bg-white text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {hybrid ? (
-                  <BlockEditor value={blocks} onChange={setBlocks} />
-                ) : (
-                  <p className="text-[13px] tracking-tight text-[var(--mk-ink-2)]">
-                    Add text and an image below (or paste or drop an image anywhere on the card), or switch to a hybrid doc for text, images, charts and interactive blocks in one plane.
-                    {isArtifactPhase ? " Artifacts work best as hybrid docs." : ""}
-                  </p>
-                )}
+                <span className={`${tag} mb-2 block`}>Body</span>
+                <BlockEditor value={blocks} onChange={setBlocks} />
               </div>
 
               {/* Attachments */}
@@ -1389,38 +1311,6 @@ export default function CreatePage() {
                   )}
 
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {!hybrid && (<>
-                  <button
-                    onClick={() => setIsTextModalOpen(true)}
-                    className={`${
-                      modalText ? btn.quiet : btn.plain
-                    } px-3 py-2 text-[14px]`}
-                  >
-                    <Type className="h-4 w-4" />
-                    {modalText ? "Edit text" : "Text"}
-                  </button>
-                  <label
-                    className={`${
-                      imageUrl ? btn.quiet : btn.plain
-                    } cursor-pointer px-3 py-2 text-[14px]`}
-                  >
-                    <ImageIcon className="h-4 w-4" />
-                    {isUploadingImage
-                      ? "Uploading image..."
-                      : imageUrl
-                      ? "Replace image"
-                      : "Image"}
-                    <input
-                      type="file"
-                      accept={IMAGE_ACCEPT}
-                      onChange={(e) =>
-                        e.target.files?.[0] &&
-                        handleImageUpload(e.target.files[0])
-                      }
-                      className="hidden"
-                    />
-                  </label>
-                  </>)}
                   <button
                     onClick={() => {
                       // if the card is in an existing locked layer, you could prefill initialSelected here
@@ -1471,8 +1361,7 @@ export default function CreatePage() {
               </button>
               <button
                 onClick={handleCreate}
-                // Wait for an image to finish uploading, or it'd be left out.
-                disabled={isCreating || isUploadingImage}
+                disabled={isCreating}
                 className={`${btn.primary} px-5 py-2.5 text-[15px]`}
               >
                 {editing ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -1521,47 +1410,6 @@ export default function CreatePage() {
           </aside>
         </div>
       </main>
-
-      {/* Text Modal */}
-      {isTextModalOpen && (
-        <ModalShell
-          title="card://new · text"
-          onClose={() => setIsTextModalOpen(false)}
-          className="h-[85vh] max-w-3xl"
-          footer={
-            <>
-              <span className={tag}>{modalText.length} characters</span>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setIsTextModalOpen(false)}
-                  className={`${btn.plain} px-4 py-2 text-[14px]`}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => setIsTextModalOpen(false)}
-                  className={`${btn.primary} px-5 py-2 text-[14px]`}
-                >
-                  Save
-                </button>
-              </div>
-            </>
-          }
-        >
-          <div className="flex h-full flex-col p-4 md:p-6">
-            <PixelLabel>ADD TEXT</PixelLabel>
-            <RichTextEditor
-              value={modalText}
-              onChange={setModalText}
-              autoFocus
-              minHeight="14rem"
-              label="Card text"
-              placeholder="Share your thoughts, ideas, or story. Use the toolbar for headings and lists; @ mentions someone."
-              className="mt-3 flex-1"
-            />
-          </div>
-        </ModalShell>
-      )}
 
       {/* Category Modal */}
       {isCategoryModalOpen && (

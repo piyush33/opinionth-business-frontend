@@ -12,6 +12,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, CornerDownRight, CornerUpLeft, Route } from "lucide-react";
 import { tag } from "@/components/app/ui";
+import { getPhaseById, getRoleTypeById } from "@/lib/phases";
+import { fetchLinkedCard, type LinkedCard } from "@/lib/feed";
 import { sessionKey } from "@/lib/session";
 
 export type TraceStep = { id: number; title: string | null };
@@ -24,7 +26,40 @@ const MAX_STEPS = 40;
 // inside a word or a URL path.
 const REF = /(^|[^\w/])@(\d{1,9})\b/g;
 
-type Linkable = { id: number; title?: string | null; description?: string | null; text?: string | null; blocks?: unknown };
+type Linkable = {
+  id: number;
+  title?: string | null;
+  description?: string | null;
+  text?: string | null;
+  blocks?: unknown;
+  roleTypes?: string[] | null;
+  phase?: string | null;
+  username?: string | null;
+  /** Set for a card from another space: that space's name. */
+  space?: string | null;
+};
+
+/** A card's role types by name (Question, Experiment…), as the card shows them. */
+const rolesOf = (c?: Linkable | null) =>
+  (c?.roleTypes ?? []).map((id) => getRoleTypeById(id)?.name ?? id).filter(Boolean) as string[];
+
+/** Role chips, cyan as on a card. */
+function Roles({ c, small = false }: { c?: Linkable | null; small?: boolean }) {
+  const roles = rolesOf(c);
+  if (!roles.length) return null;
+  return (
+    <>
+      {roles.map((r) => (
+        <span
+          key={r}
+          className={`shrink-0 rounded-[3px] border border-[var(--mk-cyan)] bg-[var(--mk-cyan-soft)] font-semibold text-[var(--mk-cyan-deep)] ${small ? "px-1 text-[10px]" : "px-1.5 py-[1px] text-[10.5px]"}`}
+        >
+          {r}
+        </span>
+      ))}
+    </>
+  );
+}
 
 /** The card ids a card cites, in order, without itself or repeats. */
 export function refsOf(c: Linkable): number[] {
@@ -143,12 +178,41 @@ export default function TraceDock({
 }) {
   // Starts collapsed: just the bar, with Back and Forward.
   const [open, setOpen] = useState(false);
-  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+  // Cards linked from other spaces aren't on this page: look them up (only
+  // what you can see; null when it's gone or out of reach).
+  const [outside, setOutside] = useState<Map<number, LinkedCard | null>>(() => new Map());
+  const local = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+  const byId = useMemo(() => {
+    const m = new Map<number, Linkable>(local);
+    for (const [k, v] of outside) if (v && !m.has(k)) m.set(k, v);
+    return m;
+  }, [local, outside]);
   const linksTo = useMemo(() => (current ? refsOf(current) : []), [current]);
   const citedBy = useMemo(
     () => (current ? cards.filter((c) => c.id !== current.id && refsOf(c).includes(current.id)).map((c) => c.id) : []),
     [current, cards],
   );
+
+  const missing = useMemo(
+    () => [...linksTo, ...trace.steps.map((s) => s.id)].filter((id, i, a) => a.indexOf(id) === i && !local.has(id) && !outside.has(id)),
+    [linksTo, trace.steps, local, outside],
+  );
+  useEffect(() => {
+    if (!missing.length) return;
+    let live = true;
+    Promise.all(missing.slice(0, 12).map((id) => fetchLinkedCard(id).then((c) => [id, c] as const))).then((got) => {
+      if (!live) return;
+      setOutside((m) => {
+        const next = new Map(m);
+        for (const [id, c] of got) next.set(id, c);
+        return next;
+      });
+      for (const [id, c] of got) if (c?.title) trace.name(id, c.title);
+    });
+    return () => {
+      live = false;
+    };
+  }, [missing, trace]);
 
   // Name trail steps that were unknown when taken (cards from other spaces).
   useEffect(() => {
@@ -158,11 +222,25 @@ export default function TraceDock({
   const { steps, at } = trace;
   const onTrail = at >= 0 && steps[at]?.id === current?.id;
 
+  // [ and ] step back and forward along the trail (not while typing).
+  const stepRef = useRef<(dir: -1 | 1) => void>(() => undefined);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.key !== "[" && e.key !== "]")) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      stepRef.current(e.key === "[" ? -1 : 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   // Keep the current step in view on a long trail.
   const strip = useRef<HTMLOListElement>(null);
   useEffect(() => {
     strip.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [at, open, steps.length]);
+  stepRef.current = () => undefined;
   if (!current || (!linksTo.length && !citedBy.length && steps.length < 2)) return null;
 
   const follow = (id: number) => {
@@ -173,6 +251,18 @@ export default function TraceDock({
   const move = (i: number) => {
     const s = trace.moveTo(i);
     if (s) onGo(s.id);
+  };
+  stepRef.current = (dir) => {
+    if (onTrail) move(at + dir);
+  };
+  // How many cards a linked card leads on to (0: a dead end), not counting here.
+  const onward = (id: number) => {
+    const c = byId.get(id);
+    if (!c) return 0;
+    const out = new Set(refsOf(c));
+    for (const o of cards) if (o.id !== id && refsOf(o).includes(id)) out.add(o.id);
+    out.delete(current.id);
+    return out.size;
   };
   const chip = (id: number, kind: "to" | "from") => {
     const c = byId.get(id);
@@ -188,10 +278,23 @@ export default function TraceDock({
         ) : (
           <CornerUpLeft className="mt-[2px] h-3.5 w-3.5 shrink-0 text-[var(--mk-cyan-deep)]" aria-hidden />
         )}
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1">
           <span className="line-clamp-1 font-medium text-[var(--mk-ink)]">{c?.title?.trim() || `Card No. ${id}`}</span>
-          <span className="block text-[11px] text-[var(--mk-ink-2)]">No. {id}{c ? "" : " · in another space"}</span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-[var(--mk-ink-2)]">
+            <Roles c={c} small />
+            <span className="min-w-0 truncate">
+              No. {id}
+              {c?.space ? ` · in ${c.space}` : !c ? (outside.get(id) === null ? " · not available to you" : " · in another space") : ""}
+              {c?.phase && getPhaseById(c.phase) ? ` · ${getPhaseById(c.phase)!.name}` : ""}
+              {c?.username ? ` · @${c.username}` : ""}
+            </span>
+          </span>
         </span>
+        {c && onward(id) > 0 && (
+          <span className="mt-[1px] shrink-0 rounded-[3px] bg-[var(--mk-paper)] px-1 text-[10.5px] tabular-nums text-[var(--mk-ink-2)]" title={`${onward(id)} more link${onward(id) === 1 ? "" : "s"} from there`}>
+            {onward(id)}→
+          </span>
+        )}
       </button>
     );
   };
@@ -225,7 +328,7 @@ export default function TraceDock({
             disabled={!onTrail || at <= 0}
             className="grid h-7 w-7 place-items-center rounded-[3px] text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)] disabled:opacity-30"
             aria-label="Back along the trace"
-            title="Back"
+            title="Back  ["
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -237,7 +340,7 @@ export default function TraceDock({
             disabled={!onTrail || at >= steps.length - 1}
             className="grid h-7 w-7 place-items-center rounded-[3px] text-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)] disabled:opacity-30"
             aria-label="Forward along the trace"
-            title="Forward"
+            title="Forward  ]"
           >
             <ArrowRight className="h-4 w-4" />
           </button>
@@ -272,7 +375,7 @@ export default function TraceDock({
                     <button
                       onClick={() => move(i)}
                       aria-current={onTrail && i === at ? "step" : undefined}
-                      title={label(s)}
+                      title={[label(s), ...rolesOf(byId.get(s.id))].join(" · ")}
                       className={`max-w-[9rem] truncate rounded-[3px] border px-1.5 py-[1px] text-[11.5px] tabular-nums ${
                         onTrail && i === at
                           ? "border-[var(--mk-indigo)] bg-[var(--mk-indigo)] font-semibold text-white"
@@ -280,6 +383,7 @@ export default function TraceDock({
                       }`}
                     >
                       No. {s.id}
+                      {rolesOf(byId.get(s.id))[0] && <span> · {rolesOf(byId.get(s.id))[0]}</span>}
                       <span className="hidden sm:inline"> · {label(s)}</span>
                     </button>
                   </li>
@@ -287,9 +391,12 @@ export default function TraceDock({
               </ol>
             )}
             <div className="max-h-[min(18rem,45vh)] space-y-3 overflow-y-auto overscroll-contain p-2.5">
-              <p className="text-[12px] text-[var(--mk-ink-2)]">
-                At <span className="font-semibold text-[var(--mk-ink)]">No. {current.id}</span>
-                {current.title ? ` · ${current.title}` : ""}
+              <p className="flex flex-wrap items-center gap-1 text-[12px] text-[var(--mk-ink-2)]">
+                <span>
+                  At <span className="font-semibold text-[var(--mk-ink)]">No. {current.id}</span>
+                  {current.title ? ` · ${current.title}` : ""}
+                </span>
+                <Roles c={current} />
               </p>
               {linksTo.length > 0 && (
                 <div>

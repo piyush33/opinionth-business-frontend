@@ -211,9 +211,25 @@ export default function EventPage() {
   const [showSummary, setShowSummary] = useState(false);
   // Converge panel: closed (false), the whole space (null) or one phase (its label).
   const [convergeScope, setConvergeScope] = useState<string | null | false>(false);
+  // Arriving from a timer elsewhere (?converge=<phase|all>): open Converge on
+  // that phase once the space is known, then tidy the address.
+  const convergeFromLink = useRef<string | null>(null);
+  useEffect(() => {
+    convergeFromLink.current = new URLSearchParams(window.location.search).get("converge");
+  }, []);
   const [showArtifacts, setShowArtifacts] = useState(false);
   const [orgId, setOrgId] = useState<number | null>(null);
   const [layerId, setLayerId] = useState<number>(0);
+  useEffect(() => {
+    const want = convergeFromLink.current;
+    if (!layerId || want == null) return;
+    convergeFromLink.current = null;
+    setConvergeScope(want === "all" ? null : want);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("converge");
+    url.searchParams.delete("point");
+    window.history.replaceState(window.history.state, "", url.toString());
+  }, [layerId]);
   const [unreadCount, setUnreadCount] = useState(0);
   const debounceTimersRef = useRef<
     Record<string, ReturnType<typeof setTimeout>>

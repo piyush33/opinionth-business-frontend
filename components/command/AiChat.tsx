@@ -170,7 +170,8 @@ export default function AiChat({ layerId = null, spaceName = null }: { layerId?:
   sendRef.current = send;
   useEffect(() => {
     const onOpen = (e: Event) => {
-      const d = (e as CustomEvent<{ text?: string; threadId?: string }>).detail ?? {};
+      const d = (e as CustomEvent<{ text?: string; threadId?: string; close?: boolean }>).detail ?? {};
+      if (d.close) return setOpen(false);
       setOpen(true);
       if (d.threadId) void loadThread(d.threadId);
       else if (d.text) void sendRef.current(d.text, { fresh: true });
@@ -211,6 +212,12 @@ export default function AiChat({ layerId = null, spaceName = null }: { layerId?:
     if (window.matchMedia("(max-width: 639px)").matches) setOpen(false);
     router.push(`/event/${id}`);
   };
+
+  // Arriving in the editor (Open in editor, Create) closes the chat: the
+  // editor has its own Write with AI. Cmd/Ctrl+K can still open it there.
+  useEffect(() => {
+    if (pathname?.startsWith("/create")) setOpen(false);
+  }, [pathname]);
 
   if (!mounted) return null;
 

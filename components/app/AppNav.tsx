@@ -13,6 +13,7 @@ import { LogoBitmap } from "@/components/marketing/Bitmap";
 import { MessagesApi } from "@/utils/api";
 import { MESSAGES_READ, currentOrgId } from "@/lib/session";
 import CommandBar, { openCommandBar } from "@/components/command/CommandBar";
+import GlobalConvergeTimers from "@/components/ai/GlobalConvergeTimers";
 import AiChat from "@/components/command/AiChat";
 
 type Props = {
@@ -183,6 +184,7 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
     <>
       {globalSearch && <CommandBar />}
       <AiChat layerId={commandSpace?.layerId ?? null} spaceName={commandSpace?.name ?? null} />
+      <GlobalConvergeTimers />
       {/* Desktop */}
       <nav className="fixed left-0 right-0 top-0 z-40 hidden border-b border-[var(--mk-ink)] bg-[var(--mk-paper)]/95 backdrop-blur md:block" aria-label="Main">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4">
