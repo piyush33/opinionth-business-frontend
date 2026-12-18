@@ -162,6 +162,17 @@ export function mediaEmbed(raw: string): MediaEmbed | null {
   return { kind: "file", src: u.toString() };
 }
 
+/** Whether a link plays as video or audio (a known player page, or a media file), for a card's attached link. */
+export function isMediaLink(raw: string | null | undefined): "video" | "audio" | null {
+  const e = raw ? mediaEmbed(raw) : null;
+  if (!e) return null;
+  if (e.kind === "iframe") return e.provider === "Spotify" || e.provider === "SoundCloud" ? "audio" : "video";
+  const path = new URL(e.src).pathname.toLowerCase();
+  if (/\.(mp4|m4v|webm|mov)$/.test(path)) return "video";
+  if (/\.(mp3|m4a|aac|wav|ogg|oga|opus)$/.test(path)) return "audio";
+  return null;
+}
+
 /** A media block as HTML (the same markup the card view, the public link and exports use). */
 export function mediaHtml(b: MediaBlock) {
   const e = mediaEmbed(b.url);
