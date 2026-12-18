@@ -4,10 +4,11 @@
 // with its cited cards, the draft card and edit views, the inline diff, the
 // conversation list, and handing a draft to the create page.
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Clock, PenLine, Sparkles, Trash2 } from "lucide-react";
 import { mdToHtml } from "@/lib/blocks";
 import { PHASES, getPhaseById } from "@/lib/phases";
-import { saveDraftedEdit, type AddDraft, type CmdConvergence, type CmdMsg, type EditDraft, type ThreadSummary } from "@/lib/ai/command";
+import { prepareEditInEditor, type AddDraft, type CmdConvergence, type CmdMsg, type EditDraft, type ThreadSummary } from "@/lib/ai/command";
 
 export const ago = (iso: string) => {
   const d = (Date.now() - new Date(iso).getTime()) / 60000;
@@ -274,6 +275,7 @@ function EditDraftView({
   onApplied: (cardId: number) => void;
   onOpenCard: (id: number, layer?: number | null) => void;
 }) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const { before, after } = draft;
@@ -285,14 +287,17 @@ function EditDraftView({
     before.text !== after.text && { k: "Card", a: before.text, b: after.text },
   ].filter(Boolean) as { k: string; a: string; b: string; whole?: boolean }[];
 
-  const save = async () => {
+  // The change opens in the editor; the person checks it and saves there.
+  const openInEditor = async () => {
     setBusy(true);
     setErr(null);
     try {
-      await saveDraftedEdit(draft);
-      onApplied(draft.cardId);
+      await prepareEditInEditor(draft);
+      // On a phone the chat covers the page: get out of the way.
+      if (window.matchMedia("(max-width: 639px)").matches) window.dispatchEvent(new CustomEvent("collabrr:ai-chat", { detail: { close: true } }));
+      router.push(`/create?edit=${draft.cardId}`);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't save the change.");
+      setErr(e instanceof Error ? e.message : "Couldn't open the card.");
     } finally {
       setBusy(false);
     }
@@ -323,11 +328,11 @@ function EditDraftView({
           </span>
         ) : (
           <>
-            <button type="button" onClick={save} disabled={busy} className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-40">
-              <Check className="h-3.5 w-3.5" />
-              {busy ? "Saving…" : "Save change"}
+            <button type="button" onClick={openInEditor} disabled={busy} className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-40">
+              <PenLine className="h-3.5 w-3.5" />
+              {busy ? "Opening…" : "Open in editor"}
             </button>
-            <span className="ml-auto text-[11.5px] text-[#8a8ea0]">Nothing changes until you save.</span>
+            <span className="ml-auto text-[11.5px] text-[#8a8ea0]">Nothing changes until you save it there.</span>
           </>
         )}
       </div>

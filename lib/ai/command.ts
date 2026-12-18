@@ -143,15 +143,22 @@ function me(): { username: string; image?: string } | null {
   }
 }
 
-/** Save a drafted edit to one of the person's cards (the server checks they wrote it). */
-export async function saveDraftedEdit(d: EditDraft): Promise<void> {
-  await call(`/item/${d.cardId}`, {
-    method: "PATCH",
-    body: JSON.stringify({
-      title: d.after.title.trim(),
-      description: d.after.description,
-      ...(d.after.phase ? { phase: d.after.phase } : {}),
-      ...(d.blocks ? { blocks: d.blocks } : { text: d.after.text }),
-    }),
-  });
+/**
+ * Hand a drafted edit to the editor: the card as it is now, with the AI's
+ * proposed change applied, ready for /create?edit=<id>. Nothing is saved
+ * until the person saves it there.
+ */
+export async function prepareEditInEditor(d: EditDraft): Promise<void> {
+  const user = me();
+  if (!user) throw new Error("Please sign in again.");
+  const card = await call<Record<string, unknown> & { id: number }>(`/item/${d.cardId}/user/${encodeURIComponent(user.username)}`);
+  if (!card?.id) throw new Error("This card isn't available.");
+  const next = {
+    ...card,
+    title: d.after.title,
+    description: d.after.description,
+    ...(d.after.phase ? { phase: d.after.phase } : {}),
+    ...(d.blocks ? { blocks: d.blocks } : { text: d.after.text, blocks: null }),
+  };
+  localStorage.setItem("editCard", JSON.stringify(next));
 }

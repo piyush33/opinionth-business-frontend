@@ -170,7 +170,8 @@ export default function AiChat({ layerId = null, spaceName = null }: { layerId?:
   sendRef.current = send;
   useEffect(() => {
     const onOpen = (e: Event) => {
-      const d = (e as CustomEvent<{ text?: string; threadId?: string }>).detail ?? {};
+      const d = (e as CustomEvent<{ text?: string; threadId?: string; close?: boolean }>).detail ?? {};
+      if (d.close) return setOpen(false);
       setOpen(true);
       if (d.threadId) void loadThread(d.threadId);
       else if (d.text) void sendRef.current(d.text, { fresh: true });
