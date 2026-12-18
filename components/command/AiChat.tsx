@@ -1,6 +1,6 @@
 "use client";
 
-// The AI chat: a button in the bottom-right corner of every app page that
+// The AI chat: a button in the bottom-left corner of every app page that
 // opens a chat window. Ask across every space you can see, have it draft a
 // card for the right space, or change one of your cards; nothing is posted
 // or saved until you click. Conversations are saved (History). The window
@@ -222,7 +222,7 @@ export default function AiChat({ layerId = null, spaceName = null }: { layerId?:
         onClick={() => setOpen(true)}
         aria-label="Ask AI"
         title="Ask AI"
-        className="group fixed bottom-6 right-[var(--dock-x)] z-40 grid h-12 w-12 place-items-center rounded-[6px] border border-[var(--mk-ink)] bg-[var(--mk-indigo)] text-white shadow-[3px_3px_0_var(--mk-ink)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
+        className="group fixed bottom-6 left-[var(--dock-x)] z-40 grid h-12 w-12 place-items-center rounded-[6px] border border-[var(--mk-ink)] bg-[var(--mk-indigo)] text-white shadow-[3px_3px_0_var(--mk-ink)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
       >
         <Sparkles className="h-5 w-5" />
         {pending && <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[var(--mk-cyan)]" aria-hidden />}
@@ -239,7 +239,7 @@ export default function AiChat({ layerId = null, spaceName = null }: { layerId?:
   return createPortal(
     <section
       aria-label="AI chat"
-      className={`fixed z-[80] flex flex-col overflow-hidden bg-white max-sm:inset-0 sm:bottom-6 sm:right-[var(--dock-x)] sm:rounded-[6px] sm:border sm:border-[var(--mk-ink)] sm:shadow-[4px_4px_0_var(--mk-ink)] ${
+      className={`fixed z-[80] flex flex-col overflow-hidden bg-white max-sm:inset-0 sm:bottom-6 sm:left-[var(--dock-x)] sm:rounded-[6px] sm:border sm:border-[var(--mk-ink)] sm:shadow-[4px_4px_0_var(--mk-ink)] ${
         wide ? "sm:h-[calc(100vh-6.5rem)] sm:w-[min(760px,calc(100vw-3rem))]" : "sm:h-[min(680px,calc(100vh-6.5rem))] sm:w-[420px]"
       }`}
     >

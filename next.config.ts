@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The dev-only Next.js badge, out of the way of the AI chat button (bottom left).
+  devIndicators: { position: "bottom-right" },
   images: {
     unoptimized: true,
     formats: ["image/avif", "image/webp"],

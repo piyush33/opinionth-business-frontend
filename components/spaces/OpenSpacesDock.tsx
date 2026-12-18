@@ -95,7 +95,7 @@ export default function OpenSpacesDock() {
   const inSpace = path?.startsWith("/event/");
 
   return (
-    <div ref={box} className={`fixed bottom-6 z-30 flex-col items-end gap-2 ${inSpace ? "hidden right-[calc(var(--dock-x)+13.75rem)] sm:flex" : "flex right-[calc(var(--dock-x)+3.75rem)]"}`}>
+    <div ref={box} className={`fixed bottom-6 z-30 flex-col items-end gap-2 ${inSpace ? "hidden right-[calc(var(--dock-x)+10rem)] sm:flex" : "flex right-[var(--dock-x)]"}`}>
       {open && (
         <div
           id="open-spaces"
