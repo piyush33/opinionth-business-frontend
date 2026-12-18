@@ -321,6 +321,9 @@ function MediaEdit({
   onChange: (b: MediaBlock) => void;
 }) {
   const [recording, setRecording] = useState<RecSource | null>(null);
+  // Known only in the browser (after hydration), so server and client match.
+  const [canRec, setCanRec] = useState<Record<RecSource, boolean> | null>(null);
+  useEffect(() => setCanRec({ camera: canRecord("camera"), screen: canRecord("screen"), mic: canRecord("mic") }), []);
   useEffect(() => {
     if (!autoRecord) return;
     onRecordTaken();
@@ -388,7 +391,7 @@ function MediaEdit({
           <input type="file" accept={video ? VIDEO_ACCEPT : AUDIO_ACCEPT} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
         </label>
       )}
-      {!recording && progress == null && (
+      {!recording && progress == null && canRec && (
         <div className="flex flex-wrap items-center gap-2">
           <span className={`${tag} pr-0.5`}>Record</span>
           {(video
@@ -398,7 +401,7 @@ function MediaEdit({
               ] as const)
             : ([["mic", "Microphone", Mic]] as const)
           ).map(([src, label, Icon]) =>
-            canRecord(src) ? (
+            canRec[src] ? (
               <button key={src} type="button" onClick={() => setRecording(src)} className={`${btn.plain} px-2.5 py-1 text-[12.5px]`}>
                 <Icon className="h-3.5 w-3.5" /> {label}
               </button>
@@ -409,7 +412,7 @@ function MediaEdit({
               Audio only instead
             </button>
           )}
-          {!canRecord(video ? "camera" : "mic") && <span className="text-[11.5px] text-[var(--mk-ink-2)]">Recording isn&apos;t available in this browser.</span>}
+          {!canRec[video ? "camera" : "mic"] && <span className="text-[11.5px] text-[var(--mk-ink-2)]">Recording isn&apos;t available in this browser.</span>}
         </div>
       )}
       <div className="flex flex-wrap gap-2">

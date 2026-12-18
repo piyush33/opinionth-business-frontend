@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Check, Circle, Mic, MonitorUp, Pause, Play, RotateCcw, Square, X } from "lucide-react";
 import { btn } from "@/components/app/ui";
+import fixWebmDuration from "fix-webm-duration";
 
 export type RecSource = "camera" | "screen" | "mic";
 
@@ -15,11 +16,46 @@ const LIMIT_S: Record<RecSource, number> = { camera: 15 * 60, screen: 15 * 60, m
 const VIDEO_BPS = 1_500_000; // ~11 MB a minute: 15 minutes stays under 200 MB
 const AUDIO_BPS = 128_000;
 
-// Prefer MP4 (plays and seeks everywhere); fall back to WebM.
+// Prefer MP4 (plays and seeks everywhere); fall back to WebM. If a take in
+// one format won't play back on this device, the other is used from then on.
 const VIDEO_TYPES = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
 const AUDIO_TYPES = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
-const pickType = (list: string[]) =>
-  typeof MediaRecorder !== "undefined" ? list.find((t) => MediaRecorder.isTypeSupported(t)) ?? "" : "";
+const PREF_KEY = "collabrr:recordFormat";
+const preferred = (): "mp4" | "webm" | null => {
+  try {
+    const v = localStorage.getItem(PREF_KEY);
+    return v === "mp4" || v === "webm" ? v : null;
+  } catch {
+    return null;
+  }
+};
+const pickType = (list: string[]) => {
+  if (typeof MediaRecorder === "undefined") return "";
+  const pref = preferred();
+  const ordered = pref ? [...list.filter((t) => t.includes(pref)), ...list.filter((t) => !t.includes(pref))] : list;
+  return ordered.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
+};
+
+/** Whether this browser can play the take back (a broken file shows 0:00 or nothing). */
+function playable(blob: Blob, video: boolean): Promise<boolean> {
+  return new Promise((resolve) => {
+    const el = document.createElement(video ? "video" : "audio");
+    const url = URL.createObjectURL(blob);
+    const done = (ok: boolean) => {
+      window.clearTimeout(t);
+      el.removeAttribute("src");
+      el.load();
+      URL.revokeObjectURL(url);
+      resolve(ok);
+    };
+    const t = window.setTimeout(() => done(false), 8000);
+    el.preload = "auto";
+    el.muted = true;
+    el.onloadeddata = () => done(!video || (el as HTMLVideoElement).videoWidth > 0);
+    el.onerror = () => done(false);
+    el.src = url;
+  });
+}
 
 export const canRecord = (source: RecSource) =>
   typeof window !== "undefined" &&
@@ -72,6 +108,12 @@ export default function Recorder({
   const releaseT = useRef<number | undefined>(undefined);
   const meterOn = useRef(false);
   const begun = useRef(false);
+  // Only the latest start acts when the stream arrives (React's development
+  // double start would otherwise set "ready" over a take already running).
+  const gen = useRef(0);
+  const busy = () => rec.current?.state === "recording" || rec.current?.state === "paused";
+  // Recorded time (pauses left out), for the length written into WebM files.
+  const clockAt = useRef({ started: 0, pausedAt: 0, paused: 0 });
   const [warn, setWarn] = useState<string | null>(null);
 
   const stopTracks = useCallback(() => {
@@ -88,7 +130,15 @@ export default function Recorder({
     if (source === "camera")
       return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: { echoCancellation: true, noiseSuppression: true } });
     if (source === "mic") return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 24 } }, audio: true });
+    // At most 1080p: sharp enough to read, small enough to upload, and within
+    // what video encoders take (a 5K screen at full size fails to record).
+    let screen: MediaStream;
+    try {
+      screen = await navigator.mediaDevices.getDisplayMedia({ video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 24, max: 30 } }, audio: true });
+    } catch (e) {
+      if ((e as { name?: string })?.name !== "TypeError" && (e as { name?: string })?.name !== "OverconstrainedError") throw e;
+      screen = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    }
     extra.current.push(screen);
     // Your voice over the screen; carry on without it if the mic is refused.
     let mic: MediaStream | null = null;
@@ -151,6 +201,8 @@ export default function Recorder({
   );
 
   const start = useCallback(async () => {
+    const me = ++gen.current;
+    if (busy()) return;
     setErr(null);
     setWarn(null);
     setPhase("starting");
@@ -163,11 +215,14 @@ export default function Recorder({
         st = await pending.current;
         stream.current = st;
       }
+      if (me !== gen.current) return;
       attach(st);
+      if (busy()) return;
       setPhase("ready");
       // Screen recording starts at once: you've just picked what to share.
       if (source === "screen" && !begun.current) begin();
     } catch (e) {
+      if (me !== gen.current) return;
       stopTracks();
       setErr(permissionError(e, source));
       setPhase("error");
@@ -177,7 +232,7 @@ export default function Recorder({
 
   const begin = () => {
     const s = stream.current;
-    if (!s) return;
+    if (!s || busy()) return;
     begun.current = true;
     const mimeType = pickType(video ? VIDEO_TYPES : AUDIO_TYPES);
     let r: MediaRecorder;
@@ -190,20 +245,37 @@ export default function Recorder({
     }
     chunks.current = [];
     r.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
-    r.onstop = () => {
+    r.onstop = async () => {
       window.clearInterval(tick.current);
       const type = (r.mimeType || mimeType || (video ? "video/webm" : "audio/webm")).split(";")[0];
-      const blob = new Blob(chunks.current, { type });
+      const c = clockAt.current;
+      const ms = Math.max(0, performance.now() - c.started - c.paused - (c.pausedAt ? performance.now() - c.pausedAt : 0));
+      let blob = new Blob(chunks.current, { type });
+      // Browsers leave the length out of recorded WebM: without it players
+      // show 0:00 and can't seek. Write it in.
+      if (type.includes("webm")) blob = await fixWebmDuration(blob, ms, { logger: false }).catch(() => blob);
       const ext = type.includes("mp4") ? (video ? "mp4" : "m4a") : type.includes("ogg") ? "ogg" : video ? "webm" : "weba";
       const now = new Date();
       const stamp = `${now.toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
       const file = new File([blob], `${source === "screen" ? "Screen recording" : video ? "Video" : "Audio"} ${stamp}.${ext}`, { type });
       if (live.current) live.current.srcObject = null;
       stopTracks();
+      // Check it plays here before offering it; if not, switch formats.
+      if (!(await playable(blob, video))) {
+        try {
+          localStorage.setItem(PREF_KEY, type.includes("mp4") ? "webm" : "mp4");
+        } catch {
+          /* storage blocked: the next take tries the same format */
+        }
+        setErr("That recording didn't come out playable on this device. Record again; it will use a different format.");
+        setPhase("error");
+        return;
+      }
       setTake({ url: URL.createObjectURL(blob), file });
       setPhase("review");
     };
     rec.current = r;
+    clockAt.current = { started: performance.now(), pausedAt: 0, paused: 0 };
     r.start(1000);
     setSecs(0);
     setPhase("recording");
@@ -321,6 +393,7 @@ export default function Recorder({
                 type="button"
                 onClick={() => {
                   rec.current?.pause();
+                  clockAt.current.pausedAt = performance.now();
                   setPhase("paused");
                 }}
                 className={`${btn.plain} px-3 py-1.5 text-[13px]`}
@@ -332,6 +405,9 @@ export default function Recorder({
                 type="button"
                 onClick={() => {
                   rec.current?.resume();
+                  const c = clockAt.current;
+                  if (c.pausedAt) c.paused += performance.now() - c.pausedAt;
+                  c.pausedAt = 0;
                   setPhase("recording");
                 }}
                 className={`${btn.plain} px-3 py-1.5 text-[13px]`}
