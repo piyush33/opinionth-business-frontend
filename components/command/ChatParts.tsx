@@ -248,17 +248,17 @@ function AddDraftView({
         <textarea className={`${field} min-h-[84px] resize-y leading-snug`} value={d.text} onChange={(e) => set("text", e.target.value)} />
       </label>
       {d.rationale && <p className="mt-2 text-[12px] leading-snug text-[var(--mk-ink-2)]">{d.rationale}</p>}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-3 flex items-center gap-2">
         <button
           type="button"
           onClick={() => onOpenEditor(d)}
           disabled={!d.title.trim()}
-          className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-40"
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-40"
         >
           <PenLine className="h-3.5 w-3.5" />
           {d.layerId ? "Open in editor" : "Start a new space"}
         </button>
-        <span className="ml-auto text-[11.5px] text-[#8a8ea0]">Nothing is posted until you publish it from the editor.</span>
+        <span className="ml-auto min-w-0 truncate text-[11.5px] text-[#8a8ea0]">Nothing posts until you do.</span>
       </div>
     </div>
   );
@@ -328,11 +328,11 @@ function EditDraftView({
           </span>
         ) : (
           <>
-            <button type="button" onClick={openInEditor} disabled={busy} className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-40">
+            <button type="button" onClick={openInEditor} disabled={busy} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-40">
               <PenLine className="h-3.5 w-3.5" />
               {busy ? "Opening…" : "Open in editor"}
             </button>
-            <span className="ml-auto text-[11.5px] text-[#8a8ea0]">Nothing changes until you save it there.</span>
+            <span className="ml-auto min-w-0 truncate text-[11.5px] text-[#8a8ea0]">Nothing saves until you do.</span>
           </>
         )}
       </div>
