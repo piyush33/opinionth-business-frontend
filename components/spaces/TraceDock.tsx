@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, CornerDownRight, CornerUpLeft, Route } from "lucide-react";
 import { tag } from "@/components/app/ui";
 import { getPhaseById, getRoleTypeById } from "@/lib/phases";
+import { fetchLinkedCard, type LinkedCard } from "@/lib/feed";
 import { sessionKey } from "@/lib/session";
 
 export type TraceStep = { id: number; title: string | null };
@@ -34,6 +35,8 @@ type Linkable = {
   roleTypes?: string[] | null;
   phase?: string | null;
   username?: string | null;
+  /** Set for a card from another space: that space's name. */
+  space?: string | null;
 };
 
 /** A card's role types by name (Question, Experiment…), as the card shows them. */
@@ -175,12 +178,41 @@ export default function TraceDock({
 }) {
   // Starts collapsed: just the bar, with Back and Forward.
   const [open, setOpen] = useState(false);
-  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+  // Cards linked from other spaces aren't on this page: look them up (only
+  // what you can see; null when it's gone or out of reach).
+  const [outside, setOutside] = useState<Map<number, LinkedCard | null>>(() => new Map());
+  const local = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+  const byId = useMemo(() => {
+    const m = new Map<number, Linkable>(local);
+    for (const [k, v] of outside) if (v && !m.has(k)) m.set(k, v);
+    return m;
+  }, [local, outside]);
   const linksTo = useMemo(() => (current ? refsOf(current) : []), [current]);
   const citedBy = useMemo(
     () => (current ? cards.filter((c) => c.id !== current.id && refsOf(c).includes(current.id)).map((c) => c.id) : []),
     [current, cards],
   );
+
+  const missing = useMemo(
+    () => [...linksTo, ...trace.steps.map((s) => s.id)].filter((id, i, a) => a.indexOf(id) === i && !local.has(id) && !outside.has(id)),
+    [linksTo, trace.steps, local, outside],
+  );
+  useEffect(() => {
+    if (!missing.length) return;
+    let live = true;
+    Promise.all(missing.slice(0, 12).map((id) => fetchLinkedCard(id).then((c) => [id, c] as const))).then((got) => {
+      if (!live) return;
+      setOutside((m) => {
+        const next = new Map(m);
+        for (const [id, c] of got) next.set(id, c);
+        return next;
+      });
+      for (const [id, c] of got) if (c?.title) trace.name(id, c.title);
+    });
+    return () => {
+      live = false;
+    };
+  }, [missing, trace]);
 
   // Name trail steps that were unknown when taken (cards from other spaces).
   useEffect(() => {
@@ -252,7 +284,7 @@ export default function TraceDock({
             <Roles c={c} small />
             <span className="min-w-0 truncate">
               No. {id}
-              {c ? "" : " · in another space"}
+              {c?.space ? ` · in ${c.space}` : !c ? (outside.get(id) === null ? " · not available to you" : " · in another space") : ""}
               {c?.phase && getPhaseById(c.phase) ? ` · ${getPhaseById(c.phase)!.name}` : ""}
               {c?.username ? ` · @${c.username}` : ""}
             </span>
