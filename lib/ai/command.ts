@@ -30,6 +30,20 @@ export type EditDraft = {
   after: { title: string; description: string; text: string; phase: string | null };
   blocks: unknown[] | null;
 };
+export type CmdConvergePoint = {
+  id: string;
+  phase: string;
+  question: string;
+  status: "decided" | "deferred" | "converged" | "open";
+  stance: string | null;
+  positions: { stance: string; votes: number; cardIds: number[] }[];
+  need: number;
+  eligible: number;
+  leaning: string;
+  reason: string | null;
+  decidedBy: string | null;
+};
+export type CmdConvergence = { layerId: number; space: string; openCardId: number; readAt: string | null; points: CmdConvergePoint[] };
 export type CmdMsg = {
   role: "user" | "ai";
   text: string;
@@ -37,6 +51,7 @@ export type CmdMsg = {
   intent?: "answer" | "add" | "update" | "chat";
   cards?: CmdCardRef[];
   draft?: AddDraft | EditDraft;
+  convergence?: CmdConvergence[];
   applied?: { cardId: number; at: string };
   layerId?: number | null;
 };

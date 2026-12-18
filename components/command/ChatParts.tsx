@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { Check, Clock, PenLine, Plus, Sparkles, Trash2 } from "lucide-react";
 import { mdToHtml } from "@/lib/blocks";
 import { PHASES, getPhaseById } from "@/lib/phases";
-import { addDraftedCard, saveDraftedEdit, type AddDraft, type CmdMsg, type EditDraft, type ThreadSummary } from "@/lib/ai/command";
+import { addDraftedCard, saveDraftedEdit, type AddDraft, type CmdConvergence, type CmdMsg, type EditDraft, type ThreadSummary } from "@/lib/ai/command";
 
 export const ago = (iso: string) => {
   const d = (Date.now() - new Date(iso).getTime()) / 60000;
@@ -87,6 +87,7 @@ export function AiMessage({ m, onOpenCard, onApplied, onOpenEditor }: { m: CmdMs
         }}
         dangerouslySetInnerHTML={{ __html: html }}
       />
+      {m.convergence?.map((c) => <ConvergeList key={c.layerId} c={c} onOpenCard={onOpenCard} />)}
       {m.draft?.kind === "add" && <AddDraftView draft={m.draft} applied={m.applied} onApplied={onApplied} onOpenCard={onOpenCard} onOpenEditor={onOpenEditor} />}
       {m.draft?.kind === "edit" && <EditDraftView draft={m.draft} applied={m.applied} onApplied={onApplied} onOpenCard={onOpenCard} />}
       {!!m.cards?.length && (
@@ -105,6 +106,71 @@ export function AiMessage({ m, onOpenCard, onApplied, onOpenEditor }: { m: CmdMs
             </button>
           ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+const STATUS: Record<string, { label: string; cls: string }> = {
+  decided: { label: "Decided", cls: "bg-[var(--mk-ink)] text-white" },
+  converged: { label: "Converged", cls: "bg-[var(--mk-indigo)] text-white" },
+  deferred: { label: "Deferred", cls: "border border-[var(--mk-rule)] text-[var(--mk-ink-2)]" },
+  open: { label: "Open", cls: "border border-[var(--mk-ink)] text-[var(--mk-ink)]" },
+};
+
+/** A space's Converge points as stored, the same as its Converge panel. */
+function ConvergeList({ c, onOpenCard }: { c: CmdConvergence; onOpenCard: (id: number, layer?: number | null) => void }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? c.points : c.points.slice(0, 5);
+  return (
+    <div className="mt-3 rounded-[5px] border border-[var(--mk-rule)] bg-white">
+      <div className="flex items-center gap-2 border-b border-[var(--mk-rule)] px-3 py-2">
+        <span className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[var(--mk-ink-2)]">Converge</span>
+        <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-tight">{c.space}</span>
+        <button type="button" onClick={() => onOpenCard(c.openCardId, c.layerId)} className="shrink-0 text-[12px] font-semibold text-[var(--mk-indigo)] hover:underline">
+          Open space
+        </button>
+      </div>
+      {!c.readAt ? (
+        <p className="px-3 py-2.5 text-[12.5px] text-[var(--mk-ink-2)]">Converge hasn&apos;t been run in this space yet.</p>
+      ) : !c.points.length ? (
+        <p className="px-3 py-2.5 text-[12.5px] text-[var(--mk-ink-2)]">Converge found no open points here.</p>
+      ) : (
+        <ul className="divide-y divide-[var(--mk-rule)]">
+          {shown.map((p) => {
+            const st = STATUS[p.status];
+            const voted = p.positions.reduce((n, x) => n + x.votes, 0);
+            return (
+              <li key={p.id} className="px-3 py-2">
+                <div className="flex items-start gap-2">
+                  <span className={`mt-[1px] shrink-0 rounded-[3px] px-1.5 py-[1px] text-[10.5px] font-semibold tracking-tight ${st.cls}`}>{st.label}</span>
+                  <span className="min-w-0 flex-1 text-[13px] leading-snug tracking-tight">{p.question}</span>
+                </div>
+                <p className="mt-1 pl-[1px] text-[12px] leading-snug text-[var(--mk-ink-2)]">
+                  {p.stance ? (
+                    <>
+                      <span className="font-semibold text-[var(--mk-ink)]">→ {p.stance}</span>
+                      {p.status === "decided" && p.decidedBy ? ` · decided by @${p.decidedBy}` : ""}
+                      {p.status === "converged" ? ` · ${p.positions.find((x) => x.stance === p.stance)?.votes ?? 0} of ${p.eligible} back it` : ""}
+                    </>
+                  ) : p.status === "deferred" ? (
+                    <>Deferred{p.decidedBy ? ` by @${p.decidedBy}` : ""}</>
+                  ) : (
+                    <>
+                      {p.positions.map((x) => `${x.stance} (${x.votes})`).join(" · ")}
+                      {` · ${voted} of ${p.eligible} voted, ${p.need} needed`}
+                    </>
+                  )}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {c.points.length > 5 && (
+        <button type="button" onClick={() => setAll((v) => !v)} className="w-full border-t border-[var(--mk-rule)] px-3 py-1.5 text-left text-[12px] font-semibold text-[var(--mk-indigo)] hover:bg-[var(--mk-indigo-soft)]">
+          {all ? "Show fewer" : `Show all ${c.points.length} points`}
+        </button>
       )}
     </div>
   );
