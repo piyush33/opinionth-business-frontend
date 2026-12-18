@@ -79,7 +79,7 @@ const TOOLS: Starter[] = [
 
 /** An AI reply: markdown, with @id card links that open in a new tab. */
 function Reply({ text }: { text: string }) {
-  const html = useMemo(() => mdToHtml(text || "", "link"), [text]);
+  const html = useMemo(() => ({ __html: mdToHtml(text || "", "link") }), [text]);
   return (
     <div
       className="card-md text-[13.5px] leading-relaxed tracking-tight text-[var(--mk-ink)] [&_li]:ml-4 [&_ol]:list-decimal [&_p+p]:mt-2 [&_ul]:list-disc [&_ul]:mt-1 [&_ol]:mt-1"
@@ -87,7 +87,7 @@ function Reply({ text }: { text: string }) {
         const ref = (e.target as HTMLElement).closest<HTMLElement>("[data-ref]");
         if (ref?.dataset.ref) window.open(`/event/${ref.dataset.ref}`, "_blank", "noopener");
       }}
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={html}
     />
   );
 }

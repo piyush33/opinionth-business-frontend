@@ -332,7 +332,8 @@ export default function CardExpansionPage() {
         if (stored?.id === cardId) setCard(stored);
 
         const fresh = await apiService.fetchCard(cardId);
-        setCard((prev) => ({ ...(prev ?? {}), ...fresh }) as CardData);
+        // Merge only into the same card (a link to another card replaces it).
+        setCard((prev) => (prev?.id === fresh.id ? ({ ...prev, ...fresh } as CardData) : fresh));
 
         const [commentsData, feedData, st] = await Promise.all([
           apiService.fetchComments(cardId),
@@ -355,7 +356,9 @@ export default function CardExpansionPage() {
     };
 
     loadData();
-  }, [apiService]);
+    // Following a link to another card (/card/112 from /card/150) loads it.
+    window.scrollTo(0, 0);
+  }, [apiService, params?.id]);
 
   // Helper functions
   const isLiked = useCallback((id: number) => id === card?.id && !!cardStats?.liked, [card?.id, cardStats]);

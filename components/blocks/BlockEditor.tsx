@@ -4,7 +4,7 @@
 // video, audio, interactive HTML) that read as one plane. Each block edits in place, can
 // move up or down, and the whole card can be previewed exactly as it posts.
 import { IMAGE_ACCEPT, imageProblem } from "@/lib/imageUpload";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { ArrowDown, ArrowUp, BarChart3, Code2, Eye, Film, ImagePlus, Music, PenLine, Trash2, Type, Upload } from "lucide-react";
 import BlockView from "@/components/blocks/BlockView";
@@ -325,7 +325,8 @@ function MediaEdit({
   }, [file]);
 
   const embed = block.url ? mediaEmbed(block.url) : null;
-  const preview = block.url && embed ? mediaHtml(block) : "";
+  // Keyed on the link alone, so typing a caption doesn't reload the player.
+  const preview = useMemo(() => ({ __html: block.url && mediaEmbed(block.url) ? mediaHtml({ ...block, caption: undefined }) : "" }), [block.url, block.type]);
   return (
     <div className="space-y-2">
       <style>{BLOCK_CSS_MEDIA}</style>
@@ -336,8 +337,8 @@ function MediaEdit({
             <div className="h-full bg-[var(--mk-indigo)] transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
         </div>
-      ) : preview ? (
-        <div dangerouslySetInnerHTML={{ __html: preview }} />
+      ) : preview.__html ? (
+        <div dangerouslySetInnerHTML={preview} />
       ) : (
         <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[4px] border border-dashed border-[#b6b8c2] bg-[var(--mk-paper)] px-4 py-6 text-center text-[13px] text-[var(--mk-ink-2)] hover:border-[var(--mk-indigo)]">
           {video ? <Film className="h-5 w-5" /> : <Music className="h-5 w-5" />}

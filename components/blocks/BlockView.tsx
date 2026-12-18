@@ -46,11 +46,70 @@ export default function BlockView({
       ),
     [blocks, refs],
   );
+  // Stable {__html} objects: React rewrites innerHTML whenever this object is
+  // new, which would replace the links under the pointer on every render.
+  const htmlProps = useMemo(() => html.map((h) => ({ __html: h })), [html]);
   const images = useMemo(() => blocks.filter((b): b is ImageBlock => b.type === "image" && !!b.url), [blocks]);
   const headings = useMemo(() => (contents ? docHeadings(blocks) : []), [blocks, contents]);
   const [viewing, setViewing] = useState<number | null>(null);
   const [tocOpen, setTocOpen] = useState(true);
   const [peek, setPeek] = useState<{ id: number; x: number; y: number; below: boolean } | null>(null);
+
+  // The card preview over a @ref: shows after a short pause, stays while the
+  // pointer is on the link or the preview, and goes on leaving, scrolling or Esc.
+  const showT = useRef<number | undefined>(undefined);
+  const hideT = useRef<number | undefined>(undefined);
+  const hideSoon = () => {
+    window.clearTimeout(showT.current);
+    window.clearTimeout(hideT.current);
+    hideT.current = window.setTimeout(() => {
+      hideT.current = undefined;
+      setPeek(null);
+    }, 180);
+  };
+  const keep = () => {
+    window.clearTimeout(hideT.current);
+    hideT.current = undefined;
+  };
+  const openCard = (id: number) => {
+    window.clearTimeout(showT.current);
+    window.clearTimeout(hideT.current);
+    setPeek(null);
+    if (onRef) onRef(id);
+    else router.push(`/card/${id}`);
+  };
+  useEffect(() => {
+    if (!peek) return;
+    const close = () => setPeek(null);
+    // Where the pointer is decides, not mouseout (the link's element can be
+    // replaced under the pointer, and a gone element never reports leaving).
+    const onMove = (e: PointerEvent) => {
+      const at = e.target instanceof Element ? e.target : null;
+      const onLink = at?.closest<HTMLElement>("[data-ref]")?.dataset.ref === String(peek.id);
+      if (onLink || at?.closest("[data-peek]")) keep();
+      else if (hideT.current === undefined) hideSoon();
+    };
+    window.addEventListener("pointermove", onMove, true);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("blur", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("blur", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [peek]);
+  useEffect(
+    () => () => {
+      window.clearTimeout(showT.current);
+      window.clearTimeout(hideT.current);
+    },
+    [],
+  );
 
   const jumpTo = (id: string) => {
     const el = root.current?.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
@@ -66,13 +125,12 @@ export default function BlockView({
       className={`blk ${className}`}
       onClick={(e) => {
         const t = e.target as HTMLElement;
+        // Clicks inside the preview (a portal, but React bubbles it here) are its own.
+        if (t.closest("[data-peek]")) return;
         const ref = t.closest<HTMLElement>("[data-ref]");
         if (ref && refs === "link") {
           e.preventDefault();
-          setPeek(null);
-          const id = Number(ref.dataset.ref);
-          if (onRef) onRef(id);
-          else router.push(`/card/${id}`);
+          openCard(Number(ref.dataset.ref));
           return;
         }
         const a = t.closest<HTMLAnchorElement>("a[href]");
@@ -89,15 +147,32 @@ export default function BlockView({
       }}
       onMouseOver={(e) => {
         if (refs !== "link") return;
-        const ref = (e.target as HTMLElement).closest<HTMLElement>("[data-ref]");
+        const t = e.target as HTMLElement;
+        if (t.closest("[data-peek]")) return;
+        const ref = t.closest<HTMLElement>("[data-ref]");
         if (!ref) return;
-        const r = ref.getBoundingClientRect();
-        const below = r.top < 200;
-        setPeek({ id: Number(ref.dataset.ref), x: r.left + r.width / 2, y: below ? r.bottom + 8 : r.top - 8, below });
+        keep();
+        window.clearTimeout(showT.current);
+        const place = () => {
+          if (!ref.isConnected || !ref.matches(":hover")) return;
+          const r = ref.getBoundingClientRect();
+          const below = r.top < 220;
+          const next = { id: Number(ref.dataset.ref), x: r.left + r.width / 2, y: below ? r.bottom + 6 : r.top - 6, below };
+          setPeek((p) => (p && p.id === next.id && p.x === next.x && p.y === next.y ? p : next));
+        };
+        // Moving between links swaps at once; a first hover waits a moment.
+        if (peek) place();
+        else showT.current = window.setTimeout(place, 250);
       }}
       onMouseOut={(e) => {
-        const from = (e.target as HTMLElement).closest("[data-ref]");
-        if (from && !from.contains(e.relatedTarget as Node | null)) setPeek(null);
+        const t = e.target as HTMLElement;
+        if (t.closest("[data-peek]")) return;
+        const from = t.closest("[data-ref]");
+        if (from && !from.contains(e.relatedTarget as Node | null)) hideSoon();
+      }}
+      onMouseLeave={() => {
+        window.clearTimeout(showT.current);
+        if (peek) hideSoon();
       }}
     >
       <style>{BLOCK_CSS + VIEW_CSS}</style>
@@ -133,7 +208,7 @@ export default function BlockView({
       {blocks.map((b, i) => {
         switch (b.type) {
           case "text":
-            return <div key={b.id} className="blk-text" dangerouslySetInnerHTML={{ __html: html[i] }} />;
+            return <div key={b.id} className="blk-text" dangerouslySetInnerHTML={htmlProps[i]} />;
           case "image":
             return b.url ? (
               <figure key={b.id} className="blk-figure">
@@ -161,7 +236,7 @@ export default function BlockView({
             return (
               <figure key={b.id} className="blk-figure">
                 {b.title && <div className="blk-chart-title">{b.title}</div>}
-                <div dangerouslySetInnerHTML={{ __html: html[i] }} />
+                <div dangerouslySetInnerHTML={htmlProps[i]} />
                 {b.caption && <figcaption>{b.caption}</figcaption>}
               </figure>
             );
@@ -169,7 +244,7 @@ export default function BlockView({
           case "audio":
             return html[i] ? (
               <figure key={b.id} className="blk-figure">
-                <div dangerouslySetInnerHTML={{ __html: html[i] }} />
+                <div dangerouslySetInnerHTML={htmlProps[i]} />
                 {b.caption && <figcaption>{b.caption}</figcaption>}
               </figure>
             ) : null;
@@ -193,13 +268,29 @@ export default function BlockView({
       {viewing != null && viewing >= 0 && (
         <ImageViewer images={images.map((x) => ({ url: x.url, caption: x.caption }))} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} />
       )}
-      {peek && <RefPeek {...peek} />}
+      {peek && <RefPeek {...peek} onEnter={keep} onLeave={hideSoon} onOpen={() => openCard(peek.id)} />}
     </div>
   );
 }
 
 /** A card's preview over a @ref: title, roles, phase, space and a line of it. */
-function RefPeek({ id, x, y, below }: { id: number; x: number; y: number; below: boolean }) {
+function RefPeek({
+  id,
+  x,
+  y,
+  below,
+  onEnter,
+  onLeave,
+  onOpen,
+}: {
+  id: number;
+  x: number;
+  y: number;
+  below: boolean;
+  onEnter: () => void;
+  onLeave: () => void;
+  onOpen: () => void;
+}) {
   const [card, setCard] = useState<LinkedCard | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
@@ -215,8 +306,17 @@ function RefPeek({ id, x, y, below }: { id: number; x: number; y: number; below:
   const left = Math.min(Math.max(x, 170), (typeof window !== "undefined" ? window.innerWidth : 1200) - 170);
   return createPortal(
     <div
-      role="tooltip"
-      className="pointer-events-none fixed z-[110] w-[20rem] rounded-[6px] border border-[var(--mk-ink)] bg-white p-3 text-left shadow-[3px_3px_0_var(--mk-ink)]"
+      data-peek
+      role="dialog"
+      aria-label={`Card No. ${id}`}
+      tabIndex={-1}
+      onMouseEnter={onEnter}
+      onMouseLeave={onLeave}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (card) onOpen();
+      }}
+      className={`fixed z-[110] w-[20rem] rounded-[6px] border border-[var(--mk-ink)] bg-white p-3 text-left shadow-[3px_3px_0_var(--mk-ink)] ${card ? "cursor-pointer hover:bg-[var(--mk-paper)]" : ""}`}
       style={{ left, top: y, transform: `translate(-50%, ${below ? "0" : "-100%"})` }}
     >
       {card === undefined ? (

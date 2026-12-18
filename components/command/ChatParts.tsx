@@ -72,7 +72,7 @@ export function History({ threads, current, onOpen, onRemove }: { threads: Threa
 }
 
 export function AiMessage({ m, onOpenCard, onApplied, onOpenEditor }: { m: CmdMsg; onOpenCard: (id: number, layer?: number | null) => void; onApplied: (cardId: number) => void; onOpenEditor: (d: AddDraft) => void }) {
-  const html = useMemo(() => mdToHtml(m.text || "", "link"), [m.text]);
+  const html = useMemo(() => ({ __html: mdToHtml(m.text || "", "link") }), [m.text]);
   const label = m.intent === "add" ? "Draft card" : m.intent === "update" ? "Change" : "Across all spaces";
   return (
     <div className="mr-2">
@@ -86,7 +86,7 @@ export function AiMessage({ m, onOpenCard, onApplied, onOpenEditor }: { m: CmdMs
           const ref = (e.target as HTMLElement).closest<HTMLElement>("[data-ref]");
           if (ref) onOpenCard(Number(ref.dataset.ref));
         }}
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={html}
       />
       {m.convergence?.map((c) => <ConvergeList key={c.layerId} c={c} onOpenCard={onOpenCard} />)}
       {m.draft?.kind === "add" && <AddDraftView draft={m.draft} applied={m.applied} onOpenCard={onOpenCard} onOpenEditor={onOpenEditor} />}
