@@ -63,80 +63,81 @@ export default function Recorder({
   const live = useRef<HTMLVideoElement>(null);
   const tick = useRef<number | undefined>(undefined);
   const audioCtx = useRef<AudioContext | null>(null);
-  // Each start gets a number; a request that finishes after a newer start
-  // (or after closing) gives its camera back and stops there.
-  const run = useRef(0);
+  // One camera request at a time, kept while the recorder is open. React
+  // starts effects twice in development; asking twice and stopping the
+  // spare copy can cut off the shared camera and mic on some systems
+  // (the take then records black and silent), so the second start reuses
+  // the first request and nothing is released until the recorder closes.
+  const pending = useRef<Promise<MediaStream> | null>(null);
+  const releaseT = useRef<number | undefined>(undefined);
+  const meterOn = useRef(false);
+  const begun = useRef(false);
+  const [warn, setWarn] = useState<string | null>(null);
 
   const stopTracks = useCallback(() => {
-    for (const s of [stream.current, ...extra.current]) s?.getTracks().forEach((t) => t.stop());
+    for (const x of [stream.current, ...extra.current]) x?.getTracks().forEach((t) => t.stop());
     stream.current = null;
     extra.current = [];
+    meterOn.current = false;
     void audioCtx.current?.close().catch(() => undefined);
     audioCtx.current = null;
   }, []);
 
-  /** Ask for the camera, screen or microphone and show it live. */
-  const start = useCallback(async () => {
-    const me = ++run.current;
-    const stale = (got: MediaStream[]) => {
-      if (me === run.current) return false;
-      got.forEach((g) => g.getTracks().forEach((t) => t.stop()));
-      return true;
-    };
-    setErr(null);
-    setPhase("starting");
+  /** Ask for the camera, the screen (with the mic) or the mic. */
+  const request = useCallback(async (): Promise<MediaStream> => {
+    if (source === "camera")
+      return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: { echoCancellation: true, noiseSuppression: true } });
+    if (source === "mic") return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 24 } }, audio: true });
+    extra.current.push(screen);
+    // Your voice over the screen; carry on without it if the mic is refused.
+    let mic: MediaStream | null = null;
     try {
-      let s: MediaStream;
-      if (source === "camera") {
-        s = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: { echoCancellation: true, noiseSuppression: true } });
-        if (stale([s])) return;
-      } else if (source === "mic") {
-        s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-        if (stale([s])) return;
-      } else {
-        const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 24 } }, audio: true });
-        if (stale([screen])) return;
-        extra.current.push(screen);
-        // Your voice over the screen; carry on silently if the mic is refused.
-        let mic: MediaStream | null = null;
-        try {
-          mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-          if (stale([screen, mic])) return;
-          extra.current.push(mic);
-        } catch {
-          /* no microphone: screen (and its own sound) only */
-        }
-        const sources = [screen, mic].filter((x): x is MediaStream => !!x && x.getAudioTracks().length > 0);
-        let audioTracks: MediaStreamTrack[] = [];
-        if (sources.length > 1) {
-          // Mix the screen's sound and the microphone into one track.
-          const ctx = new AudioContext();
-          audioCtx.current = ctx;
-          const dest = ctx.createMediaStreamDestination();
-          for (const src of sources) ctx.createMediaStreamSource(src).connect(dest);
-          audioTracks = dest.stream.getAudioTracks();
-        } else if (sources.length === 1) audioTracks = sources[0].getAudioTracks();
-        s = new MediaStream([...screen.getVideoTracks(), ...audioTracks]);
-        // Stopping the share from the browser's own bar ends the take.
-        screen.getVideoTracks()[0]?.addEventListener("ended", () => {
-          if (rec.current && rec.current.state !== "inactive") rec.current.stop();
-        });
-      }
-      stream.current = s;
-      if (live.current && video) {
-        live.current.srcObject = s;
+      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      extra.current.push(mic);
+    } catch {
+      /* no microphone: the screen (and its own sound) only */
+    }
+    const sources = [screen, mic].filter((x): x is MediaStream => !!x && x.getAudioTracks().length > 0);
+    let audioTracks: MediaStreamTrack[] = [];
+    if (sources.length > 1) {
+      // Mix the screen's sound and the microphone into one track.
+      const ctx = new AudioContext();
+      audioCtx.current = ctx;
+      const dest = ctx.createMediaStreamDestination();
+      for (const src of sources) ctx.createMediaStreamSource(src).connect(dest);
+      audioTracks = dest.stream.getAudioTracks();
+    } else if (sources.length === 1) audioTracks = sources[0].getAudioTracks();
+    // Stopping the share from the browser's own bar ends the take.
+    screen.getVideoTracks()[0]?.addEventListener("ended", () => {
+      if (rec.current && rec.current.state !== "inactive") rec.current.stop();
+    });
+    return new MediaStream([...screen.getVideoTracks(), ...audioTracks]);
+  }, [source]);
+
+  /** Show the stream live, with a mic level meter, and watch it keeps sending. */
+  const attach = useCallback(
+    (st: MediaStream) => {
+      if (live.current && video && live.current.srcObject !== st) {
+        live.current.srcObject = st;
         void live.current.play().catch(() => undefined);
       }
-      // A level meter, so you can see the microphone is picking you up.
-      if (s.getAudioTracks().length) {
+      for (const t of st.getTracks()) {
+        const what = t.kind === "video" ? (source === "screen" ? "screen share" : "camera") : "microphone";
+        t.onended = () => rec.current?.state === "recording" && setWarn(`Your ${what} stopped. Stop and record again.`);
+        t.onmute = () => setWarn(`Your ${what} isn't sending anything right now. Check it isn't covered, muted or in use by another app.`);
+        t.onunmute = () => setWarn(null);
+      }
+      if (st.getAudioTracks().length && !meterOn.current) {
+        meterOn.current = true;
         const ctx = audioCtx.current ?? new AudioContext();
         audioCtx.current = ctx;
         const an = ctx.createAnalyser();
         an.fftSize = 256;
-        ctx.createMediaStreamSource(new MediaStream(s.getAudioTracks())).connect(an);
+        ctx.createMediaStreamSource(new MediaStream(st.getAudioTracks())).connect(an);
         const buf = new Uint8Array(an.frequencyBinCount);
         const loop = () => {
-          if (!audioCtx.current) return;
+          if (!audioCtx.current || !meterOn.current) return;
           an.getByteTimeDomainData(buf);
           let peak = 0;
           for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
@@ -145,21 +146,39 @@ export default function Recorder({
         };
         loop();
       }
+    },
+    [source, video],
+  );
+
+  const start = useCallback(async () => {
+    setErr(null);
+    setWarn(null);
+    setPhase("starting");
+    try {
+      let st = stream.current;
+      if (!st || !st.getTracks().some((t) => t.readyState === "live")) {
+        pending.current ??= request().finally(() => {
+          pending.current = null;
+        });
+        st = await pending.current;
+        stream.current = st;
+      }
+      attach(st);
       setPhase("ready");
       // Screen recording starts at once: you've just picked what to share.
-      if (source === "screen") begin();
+      if (source === "screen" && !begun.current) begin();
     } catch (e) {
-      if (me !== run.current) return;
       stopTracks();
       setErr(permissionError(e, source));
       setPhase("error");
     }
      
-  }, [source, stopTracks, video]);
+  }, [attach, request, source, stopTracks]);
 
   const begin = () => {
     const s = stream.current;
     if (!s) return;
+    begun.current = true;
     const mimeType = pickType(video ? VIDEO_TYPES : AUDIO_TYPES);
     let r: MediaRecorder;
     try {
@@ -179,6 +198,7 @@ export default function Recorder({
       const now = new Date();
       const stamp = `${now.toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
       const file = new File([blob], `${source === "screen" ? "Screen recording" : video ? "Video" : "Audio"} ${stamp}.${ext}`, { type });
+      if (live.current) live.current.srcObject = null;
       stopTracks();
       setTake({ url: URL.createObjectURL(blob), file });
       setPhase("review");
@@ -199,15 +219,19 @@ export default function Recorder({
   };
 
   useEffect(() => {
+    window.clearTimeout(releaseT.current);
     void start();
+    // Released a moment later, so React's second start (development) can
+    // pick the same stream up instead of asking again.
     return () => {
-      run.current++;
-      window.clearInterval(tick.current);
-      if (rec.current && rec.current.state !== "inactive") {
-        rec.current.onstop = null;
-        rec.current.stop();
-      }
-      stopTracks();
+      releaseT.current = window.setTimeout(() => {
+        window.clearInterval(tick.current);
+        if (rec.current && rec.current.state !== "inactive") {
+          rec.current.onstop = null;
+          rec.current.stop();
+        }
+        stopTracks();
+      }, 0);
     };
   }, [start, stopTracks]);
   useEffect(
@@ -218,6 +242,7 @@ export default function Recorder({
   );
 
   const retake = () => {
+    begun.current = false;
     if (take) URL.revokeObjectURL(take.url);
     setTake(null);
     setSecs(0);
@@ -252,12 +277,14 @@ export default function Recorder({
         </div>
       ) : phase === "review" && take ? (
         video ? (
-          <video src={take.url} controls playsInline className="block aspect-video max-h-[50vh] w-full rounded-[4px] bg-black" />
+          // Its own element: the live preview's element still holds the camera
+          // stream, which would win over the recording and play black.
+          <video key="review" src={take.url} controls playsInline className="block aspect-video max-h-[50vh] w-full rounded-[4px] bg-black" />
         ) : (
-          <audio src={take.url} controls className="block w-full" />
+          <audio key="review" src={take.url} controls className="block w-full" />
         )
       ) : video ? (
-        <video ref={live} muted playsInline className={`block max-h-[50vh] w-full rounded-[4px] bg-black ${source === "camera" ? "-scale-x-100" : ""}`} />
+        <video key="live" ref={live} muted playsInline className={`block max-h-[50vh] w-full rounded-[4px] bg-black ${source === "camera" ? "-scale-x-100" : ""}`} />
       ) : (
         <div className="flex h-20 items-center justify-center gap-1 rounded-[4px] bg-white" aria-hidden>
           {Array.from({ length: 24 }, (_, i) => (
@@ -275,6 +302,8 @@ export default function Recorder({
           {phase === "starting" && <span>Waiting for permission…</span>}
         </div>
       )}
+
+      {warn && phase !== "review" && phase !== "error" && <p className="text-[12px] text-[var(--mk-amber)]">{warn}</p>}
 
       <div className="flex flex-wrap items-center gap-2">
         {phase === "ready" && (
