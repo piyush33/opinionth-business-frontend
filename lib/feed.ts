@@ -366,6 +366,12 @@ export type SearchResult = {
 };
 
 /** Search cards and spaces the person can see (ranked, typo-tolerant). */
+/** A few results for the command bar, while typing. */
+export function searchQuick(q: string, signal?: AbortSignal): Promise<SearchResult> {
+  const { orgId } = authHeaders();
+  return getJson(`/nest-api/orgs/${orgId}/homefeed/search?${new URLSearchParams({ q, limit: "5" })}`, signal);
+}
+
 export function searchAll(q: string, signal?: AbortSignal): Promise<SearchResult> {
   const { orgId } = authHeaders();
   return getJson(`/nest-api/orgs/${orgId}/homefeed/search?${new URLSearchParams({ q, limit: "40" })}`, signal);

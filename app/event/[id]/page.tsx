@@ -1176,6 +1176,7 @@ export default function EventPage() {
         <AppNav
           active={null}
           search={{ value: searchTerm, onChange: setSearchTerm, placeholder: "Search this space…" }}
+          commandSpace={resolvedLayerId ? { layerId: resolvedLayerId, name: headerSummary?.topic || homeFeed[0]?.layer?.topic || homeFeed[0]?.title || null } : null}
           unreadCount={unreadCount}
           onNotifications={() => setIsNotificationsPopupOpen(true)}
           onInbox={() => setIsInboxPopupOpen(true)}
