@@ -24,6 +24,7 @@ import {
   Settings,
   Calendar,
   Database,
+  History,
   type LucideIcon,
 } from "lucide-react";
 import axios from "axios";
@@ -51,6 +52,7 @@ import {
 } from "@/utils/roadmapPhaseMap";
 import { API_ORIGIN, UPLOAD_ORIGIN } from "@/lib/api";
 import { toast } from "sonner";
+import { ago, clearDraft, draftKey, hasContent as draftHasContent, readDraft, writeDraft } from "@/lib/createDraft";
 
 type Category = {
   id: string;
@@ -281,6 +283,12 @@ export default function CreatePage() {
   const [orgId, setOrgId] = useState<number | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showPhaseError, setShowPhaseError] = useState(false);
+  // Unsaved work kept in this browser (see lib/createDraft).
+  const draftKeyRef = useRef<string | null>(null);
+  const draftBaseline = useRef<string | null>(null);
+  const handedOff = useRef(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const [restoredAt, setRestoredAt] = useState<number | null>(null);
 
   useEffect(() => {
     setOrgId(getActiveOrgId());
@@ -491,6 +499,7 @@ export default function CreatePage() {
       localStorage.removeItem("aiDraftCard");
       const draft = draftRaw ? JSON.parse(draftRaw) : null;
       if (draft && Date.now() - Number(draft.at) < 10 * 60 * 1000) {
+        handedOff.current = true;
         if (draft.title) setTitle(String(draft.title));
         if (draft.description) setDescription(String(draft.description));
         if (draft.text) setModalText(String(draft.text));
@@ -568,6 +577,75 @@ export default function CreatePage() {
       }
     }
   }, []);
+
+  // Bring back unsaved work for this place (a new space, a space, or the card
+  // being edited), unless the person just arrived with a fresh hand-off.
+  useEffect(() => {
+    let username: string | null = null;
+    let place = "new";
+    try {
+      username = JSON.parse(localStorage.getItem("profileUser") || "null")?.username ?? null;
+      const editId = Number(new URLSearchParams(window.location.search).get("edit"));
+      const sel = JSON.parse(localStorage.getItem("selectedCard") || "null");
+      if (editId) place = `edit:${editId}`;
+      else if (sel?.layer?.id) place = `space:${sel.layer.id}`;
+    } catch {
+      /* unreadable: treat as a new space */
+    }
+    const key = draftKey(username, place);
+    draftKeyRef.current = key;
+    const d = handedOff.current ? null : readDraft(key);
+    if (d && draftHasContent(d)) {
+      setTitle(d.title);
+      setDescription(d.description);
+      setWebLink(d.webLink);
+      setModalText(d.modalText);
+      setImageUrl(d.imageUrl);
+      setHybrid(d.hybrid);
+      setBlocks(d.blocks ?? []);
+      if (d.category && !place.startsWith("space:") && !place.startsWith("edit:")) setSelectedCategory(uiCat(d.category.id, d.category.name));
+      if (d.phase) setSelectedPhase(d.phase);
+      setSelectedRoleTypes(ROLE_TYPES.filter((rt) => d.roleTypeIds.includes(rt.id)));
+      setRestoredAt(d.savedAt);
+    }
+    setDraftReady(true);
+  }, []);
+
+  // Save as they go (a moment after each change). Only real edits count: what
+  // the page opened with (a card being edited, a space's phase) isn't a draft.
+  useEffect(() => {
+    if (!draftReady || !draftKeyRef.current) return;
+    const d = {
+      title,
+      description,
+      webLink,
+      modalText,
+      imageUrl,
+      hybrid,
+      blocks,
+      category: selectedCategory ? { id: selectedCategory.id, name: selectedCategory.name } : null,
+      phase: selectedPhase ? { id: selectedPhase.id, name: selectedPhase.name, description: selectedPhase.description ?? "" } : null,
+      roleTypeIds: selectedRoleTypes.map((rt) => rt.id),
+    };
+    const snap = JSON.stringify(d);
+    if (draftBaseline.current === null) {
+      draftBaseline.current = snap;
+      return;
+    }
+    if (snap === draftBaseline.current) return;
+    const key = draftKeyRef.current;
+    const t = setTimeout(() => {
+      if (draftHasContent(d)) writeDraft(key, d);
+      else clearDraft(key);
+    }, 500);
+    return () => clearTimeout(t);
+  }, [draftReady, title, description, webLink, modalText, imageUrl, hybrid, blocks, selectedCategory, selectedPhase, selectedRoleTypes]);
+
+  const discardDraft = () => {
+    clearDraft(draftKeyRef.current);
+    // A clean load puts back what the page opened with.
+    window.location.reload();
+  };
 
   const fetchMetadata = async () => {
     try {
@@ -690,6 +768,7 @@ export default function CreatePage() {
         image: hybrid ? bodyImage || null : imageUrl || null,
         editedAt: res.data?.editedAt ?? editing.editedAt ?? null,
       };
+      clearDraft(draftKeyRef.current);
       try {
         localStorage.setItem("expandedCard", JSON.stringify(next));
         localStorage.removeItem("editCard");
@@ -726,6 +805,7 @@ export default function CreatePage() {
       // One request: the server also makes the card's profile copy.
       const homeRes = await createHomefeedData(parentId, phaseIdForBackend);
       const homefeedId = homeRes.data?.id;
+      if (homefeedId) clearDraft(draftKeyRef.current);
 
       localStorage.removeItem("selectedCard");
       // Always land in the new card's space (selected and scrolled to), new
@@ -873,6 +953,23 @@ export default function CreatePage() {
             </button>
           </div>
         </div>
+
+        {restoredAt && (
+          <div className="mx-auto max-w-6xl px-4 pt-6">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[5px] border border-[var(--mk-ink)] bg-[var(--mk-indigo-soft)] px-3 py-2 text-[13.5px] tracking-tight">
+              <History className="h-4 w-4 shrink-0 text-[var(--mk-indigo)]" />
+              <span className="min-w-0 flex-1">
+                Restored your unsaved draft from {ago(restoredAt)}. It saves as you type.
+              </span>
+              <button type="button" onClick={() => setRestoredAt(null)} className="font-semibold text-[var(--mk-indigo)] hover:underline">
+                Keep it
+              </button>
+              <button type="button" onClick={discardDraft} className="font-semibold text-[var(--mk-ink-2)] hover:underline">
+                Discard
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* Editor */}
