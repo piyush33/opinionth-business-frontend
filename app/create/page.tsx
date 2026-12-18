@@ -1138,7 +1138,11 @@ export default function CreatePage() {
 
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* Editor */}
-          <Window title={editing ? `card://${editing.id} · edit` : spaceName ? `card://new · ${spaceName}` : "card://new"}>
+          {/* Its own height: the taller AI + preview column mustn't stretch it. */}
+          <Window
+            className="self-start"
+            title={editing ? `card://${editing.id} · edit` : spaceName ? `card://new · ${spaceName}` : "card://new"}
+          >
             <div
               className="space-y-6 p-4 md:p-6"
               // Simple body: a pasted or dropped image becomes the card's
