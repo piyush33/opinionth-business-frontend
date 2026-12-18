@@ -27,6 +27,8 @@ export type ComposeResult = {
   reply: string;
   suggestions?: string[];
   canDraft?: boolean;
+  /** Asked to post the card elsewhere: a space, or a new one (layerId null). */
+  moveTo?: { layerId: number | null; label: string } | null;
   blocks: Block[] | null;
   fields: ComposeFields;
   imagesMade: number;
@@ -96,6 +98,7 @@ const chip =
 export default function ComposeAI({
   getDoc,
   layerId,
+  spaces,
   category,
   topic,
   describeFields,
@@ -105,6 +108,8 @@ export default function ComposeAI({
   /** The card as it stands now. */
   getDoc: () => ComposeDoc;
   layerId?: number | null;
+  /** Spaces the card could go in, so the person can ask to move it. */
+  spaces?: { layerId: number; label: string }[];
   category?: string;
   topic?: string;
   /** Human labels for applied fields, e.g. phase id -> "Artifact". */
@@ -139,7 +144,7 @@ export default function ComposeAI({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [input]);
 
-  const ctx = () => ({ layerId: layerId ?? undefined, category, topic, cards: [] });
+  const ctx = () => ({ layerId: layerId ?? undefined, category, topic, cards: [], ...(spaces?.length ? { spaces: spaces.slice(0, 80) } : {}) });
 
   // Card details: changed when the person asked, otherwise only filled in
   // while empty and only when the doc itself changed. A chat turn never
@@ -162,6 +167,7 @@ export default function ComposeAI({
     const changed = onResult(r);
     const filled = describeFields(r.fields);
     const parts = [
+      changed && r.moveTo && r.moveTo.layerId !== (layerId ?? null) ? `Moved to ${r.moveTo.label}` : "",
       r.blocks ? `Doc updated${r.imagesMade ? ` · ${r.imagesMade} image${r.imagesMade > 1 ? "s" : ""} made` : ""}` : "",
       filled.length ? `Filled ${filled.join(", ")}` : "",
     ].filter(Boolean);
@@ -171,7 +177,7 @@ export default function ComposeAI({
         role: "ai",
         text: r.reply || fallback,
         note: parts.join(" · ") || undefined,
-        undoable: changed && (!!r.blocks || filled.length > 0),
+        undoable: changed && (!!r.blocks || filled.length > 0 || !!r.moveTo),
         suggestions: r.suggestions?.length ? r.suggestions : undefined,
         canDraft: !r.blocks && !!r.canDraft,
       },

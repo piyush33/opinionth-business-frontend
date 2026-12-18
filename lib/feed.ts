@@ -376,3 +376,26 @@ export function searchAll(q: string, signal?: AbortSignal): Promise<SearchResult
   const { orgId } = authHeaders();
   return getJson(`/nest-api/orgs/${orgId}/homefeed/search?${new URLSearchParams({ q, limit: "40" })}`, signal);
 }
+
+/** A space someone can add a card to, for the create page's space picker. */
+export type PostableSpace = { layerId: number; key: number; label: string; category: string | null; locked: boolean; cardCount: number; lastActivity: string };
+
+/** The spaces you can see, busiest-recent first (needs the backend that sends key and category). */
+export async function fetchPostableSpaces(signal?: AbortSignal): Promise<PostableSpace[]> {
+  const { orgId } = authHeaders();
+  const r = await getJson<{ spaces: (SpaceInfo & { key?: number; category?: string | null; locked?: boolean })[] }>(
+    `/nest-api/orgs/${orgId}/homefeed/feed/spaces?limit=60`,
+    signal,
+  );
+  return (r.spaces ?? [])
+    .filter((s) => Number.isInteger(s.key))
+    .map((s) => ({
+      layerId: s.layerId,
+      key: s.key as number,
+      label: spaceName(s),
+      category: s.category ?? null,
+      locked: !!s.locked,
+      cardCount: s.cardCount,
+      lastActivity: s.lastActivity,
+    }));
+}

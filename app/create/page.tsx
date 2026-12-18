@@ -25,6 +25,7 @@ import {
   Calendar,
   Database,
   History,
+  Layers,
   type LucideIcon,
 } from "lucide-react";
 import axios from "axios";
@@ -54,6 +55,8 @@ import { API_ORIGIN, UPLOAD_ORIGIN } from "@/lib/api";
 import { toast } from "sonner";
 import { ago, deleteDraft, getDraft, hasContent as draftHasContent, listDrafts, newDraftId, saveDraft, type Draft, type DraftData, type DraftPlace, type DraftSummary } from "@/lib/createDraft";
 import DraftsPanel from "@/components/create/DraftsPanel";
+import SpacePicker from "@/components/create/SpacePicker";
+import { fetchPostableSpaces, type PostableSpace } from "@/lib/feed";
 
 type Category = {
   id: string;
@@ -310,6 +313,37 @@ export default function CreatePage() {
 
   const bodyBlocks = hybrid ? cleanBlocks(blocks) : [];
 
+  // ---- Where the card goes ----
+  // Spaces you can add to (loaded once), and switching between them.
+  const [spaces, setSpaces] = useState<PostableSpace[] | null>(null);
+  const [spacePickerOpen, setSpacePickerOpen] = useState(false);
+  useEffect(() => {
+    const ac = new AbortController();
+    fetchPostableSpaces(ac.signal)
+      .then(setSpaces)
+      .catch(() => !ac.signal.aborted && setSpaces([]));
+    return () => ac.abort();
+  }, []);
+  /** Put the card in a space (or, with null, make it start a new space). */
+  const moveToSpace = (sp: PostableSpace | null) => {
+    if (sp) {
+      setSelectedCard((prev: any) => ({
+        ...(prev ?? {}),
+        title: sp.label,
+        category: sp.category,
+        privacy: false,
+        layer: { id: sp.layerId, key: sp.key, isLocked: sp.locked, topic: sp.label },
+      }));
+      setIsLockSelected(sp.locked);
+      setIsPrivacySelected(false);
+      if (sp.category) setSelectedCategory(uiCat(sp.category));
+    } else {
+      setSelectedCard(null);
+      setIsLockSelected(false);
+      setIsPrivacySelected(false);
+    }
+  };
+
   // ---- Write with AI ----
   // The card before the AI's last change, for Undo.
   const beforeAi = useRef<null | {
@@ -319,6 +353,10 @@ export default function CreatePage() {
     blocks: Block[];
     phase: Phase | null;
     roles: RoleType[];
+    card: any;
+    lock: boolean;
+    privacy: boolean;
+    category: Category | null;
   }>(null);
   const composeDoc = (): ComposeDoc => {
     const seed: Block[] = [];
@@ -358,8 +396,23 @@ export default function CreatePage() {
     const f = r.fields ?? {};
     const phase = f.phase ? phaseFor(f.phase) : null;
     const roles = f.roleTypes?.length ? ROLE_TYPES.filter((rt) => f.roleTypes!.includes(rt.id)) : null;
-    if (!r.blocks && !f.title && !f.description && !phase && !roles) return false;
-    beforeAi.current = { title, description, hybrid, blocks, phase: selectedPhase, roles: selectedRoleTypes };
+    // A move only to a space we know (or to a new space); never while editing.
+    const target = r.moveTo && !editing ? (r.moveTo.layerId == null ? null : spaces?.find((sp) => sp.layerId === r.moveTo!.layerId)) : undefined;
+    const move = target !== undefined && (target?.layerId ?? null) !== (selectedCard?.layer?.id ?? null);
+    if (!r.blocks && !f.title && !f.description && !phase && !roles && !move) return false;
+    beforeAi.current = {
+      title,
+      description,
+      hybrid,
+      blocks,
+      phase: selectedPhase,
+      roles: selectedRoleTypes,
+      card: selectedCard,
+      lock: isLockSelected,
+      privacy: isPrivacySelected,
+      category: selectedCategory,
+    };
+    if (move) moveToSpace(target ?? null);
     if (r.blocks) {
       setBlocks(r.blocks);
       setHybrid(true);
@@ -383,6 +436,10 @@ export default function CreatePage() {
     setBlocks(b.blocks);
     setSelectedPhase(b.phase);
     setSelectedRoleTypes(b.roles);
+    setSelectedCard(b.card);
+    setIsLockSelected(b.lock);
+    setIsPrivacySelected(b.privacy);
+    setSelectedCategory(b.category);
   };
   const bodyText = hybrid ? plainText(bodyBlocks) : modalText;
   const bodyImage = (hybrid ? firstImage(bodyBlocks) : imageUrl) || imageUrl || linkData.image;
@@ -587,6 +644,8 @@ export default function CreatePage() {
     }
   }, []);
 
+  // What counts as a change: the contents and where the card goes.
+  const snapOf = (d: DraftData) => JSON.stringify([d, selectedCard?.layer?.id ?? null]);
   const draftData = (): DraftData => ({
     title,
     description,
@@ -679,7 +738,7 @@ export default function CreatePage() {
     setDraftSave({ state: "saving", at: Date.now() });
     const where = await saveDraft(id, draftPlace(), data);
     setDraftSave({ state: where, at: Date.now() });
-    draftBaseline.current = JSON.stringify(data);
+    draftBaseline.current = snapOf(data);
     return where;
   };
 
@@ -688,7 +747,7 @@ export default function CreatePage() {
   useEffect(() => {
     if (!draftReady) return;
     const d = draftData();
-    const snap = JSON.stringify(d);
+    const snap = snapOf(d);
     if (draftBaseline.current === null) {
       draftBaseline.current = snap;
       return;
@@ -698,7 +757,7 @@ export default function CreatePage() {
     const t = setTimeout(() => void saveNow(d), 800);
     return () => clearTimeout(t);
      
-  }, [draftReady, title, description, webLink, modalText, imageUrl, hybrid, blocks, selectedCategory, selectedPhase, selectedRoleTypes]);
+  }, [draftReady, title, description, webLink, modalText, imageUrl, hybrid, blocks, selectedCategory, selectedPhase, selectedRoleTypes, selectedCard]);
 
   const saveAsDraft = async () => {
     const where = await saveNow();
@@ -709,7 +768,7 @@ export default function CreatePage() {
 
   /** Leave for another draft or a fresh card, keeping this one saved. */
   const goTo = async (href: string) => {
-    if (JSON.stringify(draftData()) !== draftBaseline.current) await saveNow();
+    if (snapOf(draftData()) !== draftBaseline.current) await saveNow();
     window.location.assign(href);
   };
 
@@ -993,6 +1052,18 @@ export default function CreatePage() {
         onSettings={() => setIsSettingsPopupOpen(true)}
       />
 
+      <SpacePicker
+        open={spacePickerOpen}
+        onClose={() => setSpacePickerOpen(false)}
+        spaces={spaces}
+        currentLayerId={selectedCard?.layer?.id ?? null}
+        onPick={(sp) => {
+          moveToSpace(sp);
+          setSpacePickerOpen(false);
+          toast.success(sp ? `This card will go in ${sp.label}` : "This card will start a new space");
+        }}
+      />
+
       <DraftsPanel
         open={draftsOpen}
         onClose={() => setDraftsOpen(false)}
@@ -1020,6 +1091,16 @@ export default function CreatePage() {
                   : spaceName
                   ? `Adding to ${spaceName}`
                   : "Start a new space with its opening card."}
+                {!editing && (
+                  <button
+                    type="button"
+                    onClick={() => setSpacePickerOpen(true)}
+                    className="ml-2 inline-flex items-center gap-1 align-baseline text-[14px] font-semibold text-[var(--mk-indigo)] hover:underline"
+                  >
+                    <Layers className="h-3.5 w-3.5 self-center" />
+                    {spaceName ? "Change space" : "Pick a space"}
+                  </button>
+                )}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -1405,6 +1486,7 @@ export default function CreatePage() {
             <ComposeAI
               getDoc={composeDoc}
               layerId={selectedCard?.layer?.id ?? null}
+              spaces={editing ? undefined : spaces?.map((sp) => ({ layerId: sp.layerId, label: sp.label }))}
               category={selectedCategory?.id}
               topic={spaceName || undefined}
               describeFields={describeFields}
