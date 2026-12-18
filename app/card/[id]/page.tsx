@@ -30,6 +30,8 @@ import ZoomPanImage from "@/components/ZoomPanImage";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, Window, btn, tag } from "@/components/app/ui";
 import BlockView from "@/components/blocks/BlockView";
+import ImageViewer from "@/components/blocks/ImageViewer";
+import { isMediaLink, type MediaBlock } from "@/lib/blocks";
 import { ExportMenu, ShareControl } from "@/components/artifacts/ArtifactActions";
 import { isHybrid, type Block } from "@/lib/blocks";
 import { API_ORIGIN } from "@/lib/api";
@@ -228,6 +230,8 @@ export default function CardExpansionPage() {
 
   // Core state
   const [card, setCard] = useState<CardData | null>(null);
+  // A simple card's picture, full screen with zoom (on a phone).
+  const [imageOpen, setImageOpen] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [feedCards, setFeedCards] = useState<CardData[]>([]);
@@ -328,7 +332,8 @@ export default function CardExpansionPage() {
         if (stored?.id === cardId) setCard(stored);
 
         const fresh = await apiService.fetchCard(cardId);
-        setCard((prev) => ({ ...(prev ?? {}), ...fresh }) as CardData);
+        // Merge only into the same card (a link to another card replaces it).
+        setCard((prev) => (prev?.id === fresh.id ? ({ ...prev, ...fresh } as CardData) : fresh));
 
         const [commentsData, feedData, st] = await Promise.all([
           apiService.fetchComments(cardId),
@@ -351,7 +356,9 @@ export default function CardExpansionPage() {
     };
 
     loadData();
-  }, [apiService]);
+    // Following a link to another card (/card/112 from /card/150) loads it.
+    window.scrollTo(0, 0);
+  }, [apiService, params?.id]);
 
   // Helper functions
   const isLiked = useCallback((id: number) => id === card?.id && !!cardStats?.liked, [card?.id, cardStats]);
@@ -570,6 +577,10 @@ export default function CardExpansionPage() {
     "grid h-9 w-9 shrink-0 place-items-center rounded-[4px] border border-[var(--mk-ink)] bg-white text-[var(--mk-ink)] transition-colors hover:bg-[var(--mk-indigo-soft)]";
 
   const hybrid = isHybrid(card);
+  // A simple card's attached link plays here when it's video or audio
+  // (YouTube, Vimeo, Loom, Spotify, a media file…).
+  const linkKind = !hybrid ? isMediaLink(card.weblink) : null;
+  const linkMedia: MediaBlock | null = linkKind && card.weblink ? { id: "link-media", type: linkKind, url: card.weblink } : null;
   const isArtifact = card.phase === "artifact";
   const artifactDoc = { title: card.title, description: card.description, username: card.username, createdAt: card.createdAt, blocks: card.blocks ?? [] };
   const isAuthor = !!userProfile && card.username === userProfile.username;
@@ -761,6 +772,14 @@ export default function CardExpansionPage() {
                 /* Text-only Layout */
                 <div className="mk-grid flex min-w-0 flex-1 flex-col border-r border-[var(--mk-ink)] bg-[var(--mk-paper)]">
                   <div className="flex-1 overflow-y-auto px-8 py-7">
+                    {linkMedia && (
+                      <div className="mb-6">
+                        <PixelLabel>{linkKind === "video" ? "VIDEO" : "AUDIO"}</PixelLabel>
+                        <div className="mt-4 rounded-[5px] border border-[var(--mk-rule)] bg-white px-5 py-4">
+                          <BlockView blocks={[linkMedia]} />
+                        </div>
+                      </div>
+                    )}
                     {card.text && (
                       <>
                         <PixelLabel>CONTENT</PixelLabel>
@@ -797,6 +816,11 @@ export default function CardExpansionPage() {
                         <div className="text-[14px] tracking-[-0.01em]">
                             <BlockView blocks={[{ id: "text", type: "text", md: card.text }]} />
                           </div>
+                      )}
+                      {card.image && linkMedia && (
+                        <div className="mt-3 text-[14px]">
+                          <BlockView blocks={[linkMedia]} />
+                        </div>
                       )}
                     </div>
                     <button
@@ -849,19 +873,27 @@ export default function CardExpansionPage() {
           <Window title={`card://${card.id}`}>
             {!hybrid && card.image && (
               /* Image-based mobile layout */
-              <div className="relative h-[60vh] w-full border-b border-[var(--mk-ink)] bg-[var(--mk-paper)]">
+              <button
+                type="button"
+                onClick={() => setImageOpen(true)}
+                className="relative block h-[60vh] w-full cursor-zoom-in border-b border-[var(--mk-ink)] bg-[var(--mk-paper)]"
+                aria-label="Open the image full screen"
+              >
                 <Image
                   src={card.image || "/placeholder.svg"}
                   alt={card.title}
                   fill
-                  className="object-cover"
+                  className="object-contain"
                   priority
                   onError={(e) => {
                     e.currentTarget.src =
                       "/placeholder.svg?height=800&width=600";
                   }}
                 />
-              </div>
+              </button>
+            )}
+            {imageOpen && card.image && (
+              <ImageViewer images={[{ url: card.image, caption: card.title }]} index={0} onIndex={() => undefined} onClose={() => setImageOpen(false)} />
             )}
 
             <div className="space-y-4 p-4">
@@ -875,6 +907,7 @@ export default function CardExpansionPage() {
               </div>
 
               {artifactBar}
+              {linkMedia && <BlockView blocks={[linkMedia]} />}
               {hybrid ? (
                 <div className="rounded-[5px] border border-[var(--mk-rule)] bg-white p-4 text-[15px] leading-relaxed">
                   <BlockView blocks={card.blocks!} />

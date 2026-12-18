@@ -1,12 +1,13 @@
 "use client";
 
 // Writing a hybrid card: an ordered list of blocks (text, image, chart,
-// interactive HTML) that read as one plane. Each block edits in place, can
+// video, audio, interactive HTML) that read as one plane. Each block edits in place, can
 // move up or down, and the whole card can be previewed exactly as it posts.
 import { IMAGE_ACCEPT, imageProblem } from "@/lib/imageUpload";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { ArrowDown, ArrowUp, BarChart3, Code2, Eye, ImagePlus, PenLine, Trash2, Type } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart3, Camera, Circle, Code2, Eye, Film, ImagePlus, Mic, MonitorUp, Music, PenLine, Trash2, Type, Upload } from "lucide-react";
+import Recorder, { canRecord, type RecSource } from "@/components/blocks/Recorder";
 import BlockView from "@/components/blocks/BlockView";
 import RichTextEditor from "@/components/RichTextEditor";
 import { btn, field, tag } from "@/components/app/ui";
@@ -21,7 +22,11 @@ import {
   type ChartKind,
   type HtmlBlock,
   type ImageBlock,
+  type MediaBlock,
+  mediaEmbed,
+  mediaHtml,
 } from "@/lib/blocks";
+import { AUDIO_ACCEPT, VIDEO_ACCEPT, isMediaFile, mediaKind, uploadMedia } from "@/lib/mediaUpload";
 import { UPLOAD_ORIGIN } from "@/lib/api";
 
 // The same picture pasted twice (say into the AI chat, then into the doc)
@@ -81,6 +86,8 @@ const ADDERS: { type: BlockType; label: string; Icon: typeof Type }[] = [
   { type: "text", label: "Text", Icon: Type },
   { type: "image", label: "Image", Icon: ImagePlus },
   { type: "chart", label: "Chart", Icon: BarChart3 },
+  { type: "video", label: "Video", Icon: Film },
+  { type: "audio", label: "Audio", Icon: Music },
   { type: "html", label: "Interactive", Icon: Code2 },
 ];
 
@@ -153,6 +160,28 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
         });
     });
   };
+  /** Dropped audio or video: a block each, after the block it landed on, uploading in place. */
+  const addMedia = (files: File[], target: EventTarget | null) => {
+    const el = target instanceof Element ? target.closest("[data-block-id]") : null;
+    const at = el ? latest.current.findIndex((b) => b.id === el.getAttribute("data-block-id")) : -1;
+    const next = latest.current.slice();
+    let pos = at >= 0 ? at + 1 : next.length;
+    const made = files.map((f) => {
+      const b = { ...(newBlock(mediaKind(f)) as MediaBlock) };
+      next.splice(pos++, 0, b);
+      return b.id;
+    });
+    commit(next);
+    setPendingMedia((m) => ({ ...m, ...Object.fromEntries(made.map((id, k) => [id, files[k]])) }));
+  };
+  const [pendingMedia, setPendingMedia] = useState<Record<string, File>>({});
+  // A block added by Record opens its recorder straight away.
+  const [pendingRecord, setPendingRecord] = useState<Record<string, RecSource>>({});
+  const record = (source: RecSource) => {
+    const b = newBlock(source === "mic" ? "audio" : "video");
+    commit([...latest.current, b]);
+    setPendingRecord((r) => ({ ...r, [b.id]: source }));
+  };
   const set = (i: number, b: Block) => onChange(value.map((x, k) => (k === i ? b : x)));
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
@@ -171,7 +200,7 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={tag}>One plane: text, images, charts and interactive blocks · paste or drop images anywhere</p>
+        <p className={tag}>One plane: text, images, charts, video, audio and interactive blocks · paste or drop images and media anywhere</p>
         <button type="button" onClick={() => setPreview((p) => !p)} className={`${btn.plain} ${small}`}>
           {preview ? <PenLine className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           {preview ? "Edit" : "Preview"}
@@ -205,8 +234,10 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
             e.preventDefault();
             setDropping(false);
             const files = imageFilesOf(e.dataTransfer);
+            const media = Array.from(e.dataTransfer.files ?? []).filter(isMediaFile);
             if (files.length) addImages(files, e.target);
-            else setUploadErr("Only images can be dropped into the doc.");
+            if (media.length) addMedia(media, e.target);
+            if (!files.length && !media.length) setUploadErr("Only images, video and audio can be dropped into the doc.");
           }}
         >
           {value.map((b, i) => (
@@ -228,6 +259,28 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
                 {b.type === "image" && <ImageEdit block={b} uploading={uploading[b.id]} onChange={(nb) => set(i, nb)} />}
                 {b.type === "chart" && <ChartEdit block={b} onChange={(nb) => set(i, nb)} />}
                 {b.type === "html" && <HtmlEdit block={b} onChange={(nb) => set(i, nb)} />}
+                {(b.type === "video" || b.type === "audio") && (
+                  <MediaEdit
+                    block={b}
+                    file={pendingMedia[b.id]}
+                    autoRecord={pendingRecord[b.id]}
+                    onRecordTaken={() =>
+                      setPendingRecord((r) => {
+                        const rest = { ...r };
+                        delete rest[b.id];
+                        return rest;
+                      })
+                    }
+                    onFileTaken={() =>
+                      setPendingMedia((m) => {
+                        const rest = { ...m };
+                        delete rest[b.id];
+                        return rest;
+                      })
+                    }
+                    onChange={(nb) => commit(latest.current.map((x) => (x.id === nb.id ? nb : x)))}
+                  />
+                )}
               </div>
             </div>
           ))}
@@ -238,6 +291,9 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
                 <Icon className="h-3.5 w-3.5" /> {label}
               </button>
             ))}
+            <button type="button" onClick={() => record("camera")} className={`${btn.plain} ${small}`} title="Record a video with your camera, your screen, or audio">
+              <Circle className="h-3.5 w-3.5 fill-[#d92d20] text-[#d92d20]" /> Record
+            </button>
           </div>
           {uploadErr && <p className="text-[12px] text-[var(--mk-amber)]">{uploadErr}</p>}
         </div>
@@ -245,6 +301,158 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
     </div>
   );
 }
+
+/** A video or audio block: upload a file, or paste a link (YouTube, Vimeo, Loom, Drive, Spotify, SoundCloud or a file). */
+function MediaEdit({
+  block,
+  file,
+  onFileTaken,
+  autoRecord,
+  onRecordTaken,
+  onChange,
+}: {
+  block: MediaBlock;
+  /** A file dropped into the doc for this block, to upload now. */
+  file?: File;
+  onFileTaken: () => void;
+  /** Open the recorder on this source as the block appears. */
+  autoRecord?: RecSource;
+  onRecordTaken: () => void;
+  onChange: (b: MediaBlock) => void;
+}) {
+  const [recording, setRecording] = useState<RecSource | null>(null);
+  useEffect(() => {
+    if (!autoRecord) return;
+    onRecordTaken();
+    setRecording(autoRecord);
+     
+  }, [autoRecord]);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [link, setLink] = useState(block.url);
+  const latestBlock = useRef(block);
+  latestBlock.current = block;
+  const video = block.type === "video";
+
+  const pick = async (f?: File | null) => {
+    if (!f) return;
+    setErr(null);
+    setProgress(0);
+    try {
+      const url = await uploadMedia(f, setProgress);
+      onChange({ ...latestBlock.current, url, caption: latestBlock.current.caption || f.name.replace(/\.[^.]+$/, "") });
+      setLink(url);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Upload failed. Try again, or paste a link.");
+    } finally {
+      setProgress(null);
+    }
+  };
+  useEffect(() => {
+    if (!file) return;
+    onFileTaken();
+    void pick(file);
+     
+  }, [file]);
+
+  const embed = block.url ? mediaEmbed(block.url) : null;
+  // Keyed on the link alone, so typing a caption doesn't reload the player.
+  const preview = useMemo(() => ({ __html: block.url && mediaEmbed(block.url) ? mediaHtml({ ...block, caption: undefined }) : "" }), [block.url, block.type]);
+  return (
+    <div className="space-y-2">
+      <style>{BLOCK_CSS_MEDIA}</style>
+      {recording ? (
+        <Recorder
+          key={recording}
+          source={recording}
+          onCancel={() => setRecording(null)}
+          onDone={(f) => {
+            setRecording(null);
+            void pick(f);
+          }}
+        />
+      ) : progress != null ? (
+        <div className="rounded-[4px] border border-[var(--mk-rule)] bg-[var(--mk-paper)] px-4 py-5 text-[13px]">
+          <p className="mb-2 font-semibold">Uploading {video ? "video" : "audio"}… {Math.round(progress * 100)}%</p>
+          <div className="h-1.5 overflow-hidden rounded-full bg-[var(--mk-rule)]">
+            <div className="h-full bg-[var(--mk-indigo)] transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
+          </div>
+        </div>
+      ) : preview.__html ? (
+        <div dangerouslySetInnerHTML={preview} />
+      ) : (
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[4px] border border-dashed border-[#b6b8c2] bg-[var(--mk-paper)] px-4 py-6 text-center text-[13px] text-[var(--mk-ink-2)] hover:border-[var(--mk-indigo)]">
+          {video ? <Film className="h-5 w-5" /> : <Music className="h-5 w-5" />}
+          {video ? "Choose or drop a video (MP4, WebM, MOV, up to 200 MB)" : "Choose or drop audio (MP3, M4A, WAV, OGG, up to 50 MB)"}
+          <span className="text-[12px]">or paste a link below</span>
+          <input type="file" accept={video ? VIDEO_ACCEPT : AUDIO_ACCEPT} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+        </label>
+      )}
+      {!recording && progress == null && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`${tag} pr-0.5`}>Record</span>
+          {(video
+            ? ([
+                ["camera", "Camera", Camera],
+                ["screen", "Screen", MonitorUp],
+              ] as const)
+            : ([["mic", "Microphone", Mic]] as const)
+          ).map(([src, label, Icon]) =>
+            canRecord(src) ? (
+              <button key={src} type="button" onClick={() => setRecording(src)} className={`${btn.plain} px-2.5 py-1 text-[12.5px]`}>
+                <Icon className="h-3.5 w-3.5" /> {label}
+              </button>
+            ) : null,
+          )}
+          {video && block.url === "" && (
+            <button type="button" onClick={() => onChange({ ...block, type: "audio" })} className="text-[12px] text-[var(--mk-ink-2)] underline-offset-2 hover:underline">
+              Audio only instead
+            </button>
+          )}
+          {!canRecord(video ? "camera" : "mic") && <span className="text-[11.5px] text-[var(--mk-ink-2)]">Recording isn&apos;t available in this browser.</span>}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <input
+          value={link}
+          onChange={(e) => {
+            const v = e.target.value.trim();
+            setLink(v);
+            setErr(null);
+            if (!v || mediaEmbed(v)) onChange({ ...block, url: v });
+          }}
+          onBlur={() => link && !mediaEmbed(link) && setErr("Paste an https link.")}
+          placeholder={video ? "or paste a YouTube, Vimeo, Loom, Drive or video file link" : "or paste a Spotify, SoundCloud or audio file link"}
+          className={`${field} min-w-[12rem] flex-1 py-1.5 text-[13px]`}
+        />
+        {block.url && progress == null && (
+          <label className={`${btn.plain} cursor-pointer px-2.5 py-1.5 text-[12.5px]`}>
+            <Upload className="h-3.5 w-3.5" /> Replace
+            <input type="file" accept={video ? VIDEO_ACCEPT : AUDIO_ACCEPT} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+          </label>
+        )}
+      </div>
+      {embed?.kind === "iframe" && <p className="text-[11.5px] text-[var(--mk-ink-2)]">Plays from {embed.provider}.</p>}
+      <input
+        value={block.caption ?? ""}
+        onChange={(e) => onChange({ ...block, caption: e.target.value })}
+        placeholder="Caption (optional)"
+        className={`${field} py-1.5 text-[13px]`}
+      />
+      {err && <p className="text-[12px] text-[var(--mk-amber)]">{err}</p>}
+    </div>
+  );
+}
+
+const BLOCK_CSS_MEDIA = `
+.blk-video{display:block;width:100%;max-height:60vh;background:#0d0e18;border-radius:4px}
+.blk-audio{display:block;width:100%}
+.blk-embed{position:relative;width:100%;border:1px solid #e1e3ea;border-radius:4px;overflow:hidden;background:#0d0e18}
+.blk-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.blk-embed-video{aspect-ratio:16/9}
+.blk-embed-audio{height:166px;background:#fff}
+.blk-embed-audio.blk-embed-tall{height:352px}
+`;
 
 function TextEdit({ md, onChange }: { md: string; onChange: (s: string) => void }) {
   return (

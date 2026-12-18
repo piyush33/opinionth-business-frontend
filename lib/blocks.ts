@@ -1,5 +1,5 @@
 // Hybrid cards: a card's body as blocks in one plane (markdown text, images,
-// charts and sandboxed interactive HTML). One set of pure functions renders
+// charts, video, audio and sandboxed interactive HTML). One set of pure functions renders
 // them, so the card view, the public link and every export look the same.
 // Everything user-written is escaped; HTML blocks only ever run inside a
 // sandboxed iframe with no access to the app.
@@ -17,7 +17,9 @@ export type ChartBlock = {
   caption?: string;
 };
 export type HtmlBlock = { id: string; type: "html"; html: string; height?: number; caption?: string };
-export type Block = TextBlock | ImageBlock | ChartBlock | HtmlBlock;
+/** Video or audio: an uploaded file, a direct link, or a page we can embed (YouTube, Vimeo, Loom…). */
+export type MediaBlock = { id: string; type: "video" | "audio"; url: string; caption?: string };
+export type Block = TextBlock | ImageBlock | ChartBlock | HtmlBlock | MediaBlock;
 export type BlockType = Block["type"];
 
 export type ArtifactDoc = {
@@ -46,6 +48,9 @@ export function newBlock(type: BlockType): Block {
       };
     case "html":
       return { id: uid(), type, html: "<h3>Hello</h3>\n<button onclick=\"this.textContent='Clicked'\">Click me</button>", height: 320 };
+    case "video":
+    case "audio":
+      return { id: uid(), type, url: "" };
   }
 }
 
@@ -64,7 +69,15 @@ export const isHybrid = (card: { blocks?: Block[] | null }) => Array.isArray(car
 export function plainText(blocks: Block[]): string {
   return blocks
     .map((b) =>
-      b.type === "text" ? b.md : b.type === "chart" ? `[Chart${b.title ? `: ${b.title}` : ""}]` : b.caption ? `[${b.caption}]` : "",
+      b.type === "text"
+        ? b.md
+        : b.type === "chart"
+          ? `[Chart${b.title ? `: ${b.title}` : ""}]`
+          : b.type === "video" || b.type === "audio"
+            ? `[${b.type === "video" ? "Video" : "Audio"}${b.caption ? `: ${b.caption}` : ""}]`
+            : b.caption
+              ? `[${b.caption}]`
+              : "",
     )
     .filter(Boolean)
     .join("\n\n")
@@ -79,9 +92,101 @@ export const firstImage = (blocks: Block[]) => (blocks.find((b) => b.type === "i
 
 /** Drop empty blocks before saving. */
 export const cleanBlocks = (blocks: Block[]) =>
-  blocks.filter((b) =>
-    b.type === "text" ? b.md.trim() : b.type === "image" ? b.url.trim() : b.type === "html" ? b.html.trim() : b.labels.length && b.series.length,
-  );
+  blocks.filter((b) => {
+    switch (b.type) {
+      case "text":
+        return !!b.md.trim();
+      case "image":
+      case "video":
+      case "audio":
+        return !!b.url.trim();
+      case "html":
+        return !!b.html.trim();
+      case "chart":
+        return b.labels.length > 0 && b.series.length > 0;
+    }
+  });
+
+// ---------- video and audio ----------
+
+export type MediaEmbed = { kind: "iframe"; src: string; provider: string; tall?: boolean } | { kind: "file"; src: string };
+
+/**
+ * How to play a media link: an embed for pages we know (YouTube, Vimeo,
+ * Loom, Google Drive, Spotify, SoundCloud), otherwise the file itself.
+ * Only https links are played.
+ */
+export function mediaEmbed(raw: string): MediaEmbed | null {
+  let u: URL;
+  try {
+    u = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:") return null;
+  const host = u.hostname.replace(/^www\.|^m\./, "");
+  const seconds = (t: string | null) => {
+    if (!t) return 0;
+    const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t);
+    return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0;
+  };
+  const yt = (id: string | null | undefined) => {
+    if (!id || !/^[\w-]{6,20}$/.test(id)) return null;
+    const start = seconds(u.searchParams.get("t") ?? u.searchParams.get("start"));
+    return { kind: "iframe" as const, provider: "YouTube", src: `https://www.youtube-nocookie.com/embed/${id}${start ? `?start=${start}` : ""}` };
+  };
+  if (host === "youtu.be") return yt(u.pathname.slice(1).split("/")[0]);
+  if (host === "youtube.com" || host === "music.youtube.com") {
+    if (u.pathname === "/watch") return yt(u.searchParams.get("v"));
+    const m = /^\/(?:embed|shorts|live)\/([\w-]+)/.exec(u.pathname);
+    if (m) return yt(m[1]);
+  }
+  if (host === "vimeo.com" || host === "player.vimeo.com") {
+    const m = /\/(?:video\/)?(\d{5,12})(?:\/([\da-f]+))?/.exec(u.pathname);
+    if (m) return { kind: "iframe", provider: "Vimeo", src: `https://player.vimeo.com/video/${m[1]}${m[2] ? `?h=${m[2]}` : ""}` };
+  }
+  if (host === "loom.com") {
+    const m = /^\/(?:share|embed)\/([\da-f]{16,40})/.exec(u.pathname);
+    if (m) return { kind: "iframe", provider: "Loom", src: `https://www.loom.com/embed/${m[1]}` };
+  }
+  if (host === "drive.google.com") {
+    const m = /\/file\/d\/([\w-]{10,})/.exec(u.pathname);
+    if (m) return { kind: "iframe", provider: "Google Drive", src: `https://drive.google.com/file/d/${m[1]}/preview` };
+  }
+  if (host === "open.spotify.com") {
+    const m = /^\/(?:intl-[\w-]+\/)?(track|episode|show|album|playlist)\/([\w]+)/.exec(u.pathname);
+    if (m) return { kind: "iframe", provider: "Spotify", src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, tall: m[1] !== "track" && m[1] !== "episode" };
+  }
+  if (host === "soundcloud.com")
+    return { kind: "iframe", provider: "SoundCloud", src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(u.toString())}&visual=false` };
+  return { kind: "file", src: u.toString() };
+}
+
+/** Whether a link plays as video or audio (a known player page, or a media file), for a card's attached link. */
+export function isMediaLink(raw: string | null | undefined): "video" | "audio" | null {
+  const e = raw ? mediaEmbed(raw) : null;
+  if (!e) return null;
+  if (e.kind === "iframe") return e.provider === "Spotify" || e.provider === "SoundCloud" ? "audio" : "video";
+  const path = new URL(e.src).pathname.toLowerCase();
+  if (/\.(mp4|m4v|webm|mov)$/.test(path)) return "video";
+  if (/\.(mp3|m4a|aac|wav|ogg|oga|opus)$/.test(path)) return "audio";
+  return null;
+}
+
+/** A media block as HTML (the same markup the card view, the public link and exports use). */
+export function mediaHtml(b: MediaBlock) {
+  const e = mediaEmbed(b.url);
+  if (!e) return "";
+  const label = esc(b.caption || (b.type === "video" ? "Video" : "Audio"));
+  if (e.kind === "iframe") {
+    const audio = b.type === "audio" || e.provider === "Spotify" || e.provider === "SoundCloud";
+    const box = audio ? `blk-embed blk-embed-audio${e.tall ? " blk-embed-tall" : ""}` : "blk-embed blk-embed-video";
+    return `<div class="${box}"><iframe src="${esc(e.src)}" title="${label}" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  }
+  return b.type === "video"
+    ? `<video class="blk-video" src="${esc(e.src)}" controls preload="metadata" playsinline></video>`
+    : `<audio class="blk-audio" src="${esc(e.src)}" controls preload="metadata"></audio>`;
+}
 
 // ---------- escaping ----------
 
@@ -117,7 +222,9 @@ function inline(src: string, refs: RefMode): string {
       let s = esc(part);
       s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, text: string, url: string) => {
         const href = safeHref(url.replace(/&amp;/g, "&"));
-        return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${text}</a>` : text;
+        if (!href) return text;
+        // Links within the doc (#…) or the app (/…) open in place; others in a new tab.
+        return /^[#/]/.test(href) ? `<a href="${esc(href)}">${text}</a>` : `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
       });
       s = s.replace(/\*\*(?!\s)(.+?)(?<!\s)\*\*/g, "<strong>$1</strong>");
       s = s.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
@@ -170,6 +277,35 @@ function renderList(items: ListItem[], refs: RefMode): string {
   return out;
 }
 
+/** A heading's anchor id ("## Open questions" → "h-open-questions"), so [text](#h-open-questions) jumps to it. */
+export const headingId = (text: string) =>
+  "h-" +
+  (text
+    .toLowerCase()
+    .replace(/[`*_~[\]()]/g, "")
+    .replace(/@(\d+)/g, "$1")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60) || "section");
+
+/** The doc's headings in order, for its contents list. */
+export function docHeadings(blocks: Block[]): { id: string; text: string; level: number }[] {
+  const out: { id: string; text: string; level: number }[] = [];
+  let fence = false;
+  for (const b of blocks) {
+    if (b.type !== "text") continue;
+    for (const line of b.md.replace(/\r\n?/g, "\n").split("\n")) {
+      if (/^```/.test(line)) fence = !fence;
+      const h = !fence && /^(#{1,4})\s+(.*)$/.exec(line);
+      if (h) {
+        const text = h[2].replace(/[`*_~]/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
+        if (text) out.push({ id: headingId(h[2]), text, level: Math.min(4, Math.max(2, h[1].length)) });
+      }
+    }
+  }
+  return out;
+}
+
 /** A small, safe markdown subset: headings, lists, quotes, code, rules, emphasis, links and @card refs. */
 export function mdToHtml(md: string, refs: RefMode = "link"): string {
   const lines = md.replace(/\r\n?/g, "\n").split("\n");
@@ -210,7 +346,7 @@ export function mdToHtml(md: string, refs: RefMode = "link"): string {
     if (h) {
       flushAll();
       const level = Math.min(4, Math.max(2, h[1].length)); // # and ## → h2; the card title stays the only h1
-      out.push(`<h${level}>${inline(h[2], refs)}</h${level}>`);
+      out.push(`<h${level} id="${headingId(h[2])}">${inline(h[2], refs)}</h${level}>`);
       continue;
     }
     if (/^\s*(---|\*\*\*)\s*$/.test(line)) {
@@ -427,6 +563,11 @@ export function blocksHtml(blocks: Block[], opts: { refs?: RefMode; rich?: boole
           return `<figure class="blk-figure">${b.title ? `<div class="blk-chart-title">${esc(b.title)}</div>` : ""}${opts.rich ? chartTableHtml(b) : chartSvg(b)}${capOf(b.caption)}</figure>`;
         case "html":
           return opts.rich ? `<p><em>[Interactive block${b.caption ? `: ${esc(b.caption)}` : ""}, open the artifact to use it]</em></p>` : `<figure class="blk-figure">${iframeFor(b)}${capOf(b.caption)}</figure>`;
+        case "video":
+        case "audio":
+          return opts.rich
+            ? `<p><a href="${esc(b.url)}">${esc(b.caption || (b.type === "video" ? "Video" : "Audio"))}</a></p>`
+            : `<figure class="blk-figure">${mediaHtml(b)}${capOf(b.caption)}</figure>`;
       }
     })
     .join("\n");
@@ -459,6 +600,15 @@ span.blk-ref{cursor:default}
 .blk-chart .mk:hover{opacity:.72}
 .blk-chart-title{font-weight:700;font-size:.95em;margin-bottom:.4em}
 .blk-html{display:block;width:100%;border:1px solid #e1e3ea;border-radius:5px;background:#fff}
+.blk-figure img.blk-zoom{cursor:zoom-in}
+.blk-video{display:block;width:100%;max-height:70vh;background:#0d0e18;border-radius:5px}
+.blk-audio{display:block;width:100%}
+.blk-embed{position:relative;width:100%;border:1px solid #e1e3ea;border-radius:5px;overflow:hidden;background:#0d0e18}
+.blk-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.blk-embed-video{aspect-ratio:16/9}
+.blk-embed-audio{height:166px;background:#fff}
+.blk-embed-audio.blk-embed-tall{height:352px}
+.blk-text h2,.blk-text h3,.blk-text h4{scroll-margin-top:5.5rem}
 .blk-figure table{border-collapse:collapse;font-size:.9em}
 .blk-figure th,.blk-figure td{border:1px solid #d7dae4;padding:.3em .6em;text-align:left}
 `;
@@ -503,7 +653,8 @@ export function artifactMarkdown(doc: ArtifactDoc) {
       const sep = `| ${["---", ...b.series.map(() => "---:")].join(" | ")} |`;
       const rows = b.labels.map((l, i) => `| ${[l, ...b.series.map((s) => String(s.values[i]))].join(" | ")} |`);
       parts.push([b.title ? `**${b.title}**\n` : "", head, sep, ...rows, b.caption ? `\n_${b.caption}_` : ""].filter(Boolean).join("\n"));
-    } else parts.push(`> Interactive block${b.caption ? `: ${b.caption}` : ""} (open the HTML export to use it)`);
+    } else if (b.type === "video" || b.type === "audio") parts.push(`[${b.type === "video" ? "Video" : "Audio"}${b.caption ? `: ${b.caption}` : ""}](${b.url})`);
+    else parts.push(`> Interactive block${b.caption ? `: ${b.caption}` : ""} (open the HTML export to use it)`);
   }
   return parts.join("\n\n") + "\n";
 }
