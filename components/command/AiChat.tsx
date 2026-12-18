@@ -213,6 +213,12 @@ export default function AiChat({ layerId = null, spaceName = null }: { layerId?:
     router.push(`/event/${id}`);
   };
 
+  // Arriving in the editor (Open in editor, Create) closes the chat: the
+  // editor has its own Write with AI. Cmd/Ctrl+K can still open it there.
+  useEffect(() => {
+    if (pathname?.startsWith("/create")) setOpen(false);
+  }, [pathname]);
+
   if (!mounted) return null;
 
   // ---- closed: the button ------------------------------------------------------

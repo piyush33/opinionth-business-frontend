@@ -293,8 +293,6 @@ function EditDraftView({
     setErr(null);
     try {
       await prepareEditInEditor(draft);
-      // On a phone the chat covers the page: get out of the way.
-      if (window.matchMedia("(max-width: 639px)").matches) window.dispatchEvent(new CustomEvent("collabrr:ai-chat", { detail: { close: true } }));
       router.push(`/create?edit=${draft.cardId}`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Couldn't open the card.");
