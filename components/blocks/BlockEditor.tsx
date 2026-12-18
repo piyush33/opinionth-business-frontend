@@ -6,7 +6,8 @@
 import { IMAGE_ACCEPT, imageProblem } from "@/lib/imageUpload";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { ArrowDown, ArrowUp, BarChart3, Code2, Eye, Film, ImagePlus, Music, PenLine, Trash2, Type, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart3, Camera, Circle, Code2, Eye, Film, ImagePlus, Mic, MonitorUp, Music, PenLine, Trash2, Type, Upload } from "lucide-react";
+import Recorder, { canRecord, type RecSource } from "@/components/blocks/Recorder";
 import BlockView from "@/components/blocks/BlockView";
 import RichTextEditor from "@/components/RichTextEditor";
 import { btn, field, tag } from "@/components/app/ui";
@@ -174,6 +175,13 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
     setPendingMedia((m) => ({ ...m, ...Object.fromEntries(made.map((id, k) => [id, files[k]])) }));
   };
   const [pendingMedia, setPendingMedia] = useState<Record<string, File>>({});
+  // A block added by Record opens its recorder straight away.
+  const [pendingRecord, setPendingRecord] = useState<Record<string, RecSource>>({});
+  const record = (source: RecSource) => {
+    const b = newBlock(source === "mic" ? "audio" : "video");
+    commit([...latest.current, b]);
+    setPendingRecord((r) => ({ ...r, [b.id]: source }));
+  };
   const set = (i: number, b: Block) => onChange(value.map((x, k) => (k === i ? b : x)));
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
@@ -255,6 +263,14 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
                   <MediaEdit
                     block={b}
                     file={pendingMedia[b.id]}
+                    autoRecord={pendingRecord[b.id]}
+                    onRecordTaken={() =>
+                      setPendingRecord((r) => {
+                        const rest = { ...r };
+                        delete rest[b.id];
+                        return rest;
+                      })
+                    }
                     onFileTaken={() =>
                       setPendingMedia((m) => {
                         const rest = { ...m };
@@ -275,6 +291,9 @@ export default function BlockEditor({ value, onChange }: { value: Block[]; onCha
                 <Icon className="h-3.5 w-3.5" /> {label}
               </button>
             ))}
+            <button type="button" onClick={() => record("camera")} className={`${btn.plain} ${small}`} title="Record a video with your camera, your screen, or audio">
+              <Circle className="h-3.5 w-3.5 fill-[#d92d20] text-[#d92d20]" /> Record
+            </button>
           </div>
           {uploadErr && <p className="text-[12px] text-[var(--mk-amber)]">{uploadErr}</p>}
         </div>
@@ -288,14 +307,26 @@ function MediaEdit({
   block,
   file,
   onFileTaken,
+  autoRecord,
+  onRecordTaken,
   onChange,
 }: {
   block: MediaBlock;
   /** A file dropped into the doc for this block, to upload now. */
   file?: File;
   onFileTaken: () => void;
+  /** Open the recorder on this source as the block appears. */
+  autoRecord?: RecSource;
+  onRecordTaken: () => void;
   onChange: (b: MediaBlock) => void;
 }) {
+  const [recording, setRecording] = useState<RecSource | null>(null);
+  useEffect(() => {
+    if (!autoRecord) return;
+    onRecordTaken();
+    setRecording(autoRecord);
+     
+  }, [autoRecord]);
   const [progress, setProgress] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [link, setLink] = useState(block.url);
@@ -330,7 +361,17 @@ function MediaEdit({
   return (
     <div className="space-y-2">
       <style>{BLOCK_CSS_MEDIA}</style>
-      {progress != null ? (
+      {recording ? (
+        <Recorder
+          key={recording}
+          source={recording}
+          onCancel={() => setRecording(null)}
+          onDone={(f) => {
+            setRecording(null);
+            void pick(f);
+          }}
+        />
+      ) : progress != null ? (
         <div className="rounded-[4px] border border-[var(--mk-rule)] bg-[var(--mk-paper)] px-4 py-5 text-[13px]">
           <p className="mb-2 font-semibold">Uploading {video ? "video" : "audio"}… {Math.round(progress * 100)}%</p>
           <div className="h-1.5 overflow-hidden rounded-full bg-[var(--mk-rule)]">
@@ -346,6 +387,30 @@ function MediaEdit({
           <span className="text-[12px]">or paste a link below</span>
           <input type="file" accept={video ? VIDEO_ACCEPT : AUDIO_ACCEPT} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
         </label>
+      )}
+      {!recording && progress == null && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`${tag} pr-0.5`}>Record</span>
+          {(video
+            ? ([
+                ["camera", "Camera", Camera],
+                ["screen", "Screen", MonitorUp],
+              ] as const)
+            : ([["mic", "Microphone", Mic]] as const)
+          ).map(([src, label, Icon]) =>
+            canRecord(src) ? (
+              <button key={src} type="button" onClick={() => setRecording(src)} className={`${btn.plain} px-2.5 py-1 text-[12.5px]`}>
+                <Icon className="h-3.5 w-3.5" /> {label}
+              </button>
+            ) : null,
+          )}
+          {video && block.url === "" && (
+            <button type="button" onClick={() => onChange({ ...block, type: "audio" })} className="text-[12px] text-[var(--mk-ink-2)] underline-offset-2 hover:underline">
+              Audio only instead
+            </button>
+          )}
+          {!canRecord(video ? "camera" : "mic") && <span className="text-[11.5px] text-[var(--mk-ink-2)]">Recording isn&apos;t available in this browser.</span>}
+        </div>
       )}
       <div className="flex flex-wrap gap-2">
         <input
