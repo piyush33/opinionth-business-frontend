@@ -4,10 +4,10 @@
 // with its cited cards, the draft card and edit views, the inline diff, the
 // conversation list, and handing a draft to the create page.
 import { useMemo, useState } from "react";
-import { Check, Clock, PenLine, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Check, Clock, PenLine, Sparkles, Trash2 } from "lucide-react";
 import { mdToHtml } from "@/lib/blocks";
 import { PHASES, getPhaseById } from "@/lib/phases";
-import { addDraftedCard, saveDraftedEdit, type AddDraft, type CmdConvergence, type CmdMsg, type EditDraft, type ThreadSummary } from "@/lib/ai/command";
+import { saveDraftedEdit, type AddDraft, type CmdConvergence, type CmdMsg, type EditDraft, type ThreadSummary } from "@/lib/ai/command";
 
 export const ago = (iso: string) => {
   const d = (Date.now() - new Date(iso).getTime()) / 60000;
@@ -88,7 +88,7 @@ export function AiMessage({ m, onOpenCard, onApplied, onOpenEditor }: { m: CmdMs
         dangerouslySetInnerHTML={{ __html: html }}
       />
       {m.convergence?.map((c) => <ConvergeList key={c.layerId} c={c} onOpenCard={onOpenCard} />)}
-      {m.draft?.kind === "add" && <AddDraftView draft={m.draft} applied={m.applied} onApplied={onApplied} onOpenCard={onOpenCard} onOpenEditor={onOpenEditor} />}
+      {m.draft?.kind === "add" && <AddDraftView draft={m.draft} applied={m.applied} onOpenCard={onOpenCard} onOpenEditor={onOpenEditor} />}
       {m.draft?.kind === "edit" && <EditDraftView draft={m.draft} applied={m.applied} onApplied={onApplied} onOpenCard={onOpenCard} />}
       {!!m.cards?.length && (
         <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -182,19 +182,15 @@ const lbl = "mb-1 block text-[10.5px] font-semibold uppercase tracking-[0.09em] 
 function AddDraftView({
   draft,
   applied,
-  onApplied,
   onOpenCard,
   onOpenEditor,
 }: {
   draft: AddDraft;
   applied?: CmdMsg["applied"];
-  onApplied: (cardId: number) => void;
   onOpenCard: (id: number, layer?: number | null) => void;
   onOpenEditor: (d: AddDraft) => void;
 }) {
   const [d, setD] = useState<AddDraft>(draft);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
   const set = <K extends keyof AddDraft>(k: K, v: AddDraft[K]) => setD((x) => ({ ...x, [k]: v }));
   const space = d.spaces.find((s) => s.layerId === d.layerId);
 
@@ -211,20 +207,6 @@ function AddDraftView({
         </button>
       </div>
     );
-
-  const add = async () => {
-    if (!d.layerId || !d.title.trim()) return;
-    setBusy(true);
-    setErr(null);
-    try {
-      const id = await addDraftedCard({ ...d, layerId: d.layerId });
-      onApplied(id);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't add the card.");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <div className="mt-3 rounded-[5px] border border-[var(--mk-ink)] bg-white p-3 shadow-[3px_3px_0_var(--mk-indigo)]">
@@ -265,26 +247,17 @@ function AddDraftView({
         <textarea className={`${field} min-h-[84px] resize-y leading-snug`} value={d.text} onChange={(e) => set("text", e.target.value)} />
       </label>
       {d.rationale && <p className="mt-2 text-[12px] leading-snug text-[var(--mk-ink-2)]">{d.rationale}</p>}
-      {err && <p className="mt-2 text-[12.5px] text-[var(--mk-amber,#b45309)]">{err}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={add}
-          disabled={busy || !d.layerId || !d.title.trim()}
-          className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-40"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {busy ? "Adding…" : space ? "Add to space" : "Pick a space"}
-        </button>
-        <button
-          type="button"
           onClick={() => onOpenEditor(d)}
-          className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold hover:bg-[var(--mk-indigo-soft)]"
+          disabled={!d.title.trim()}
+          className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--mk-ink)] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-40"
         >
           <PenLine className="h-3.5 w-3.5" />
           {d.layerId ? "Open in editor" : "Start a new space"}
         </button>
-        <span className="ml-auto text-[11.5px] text-[#8a8ea0]">Nothing is posted until you add it.</span>
+        <span className="ml-auto text-[11.5px] text-[#8a8ea0]">Nothing is posted until you publish it from the editor.</span>
       </div>
     </div>
   );

@@ -143,28 +143,6 @@ function me(): { username: string; image?: string } | null {
   }
 }
 
-/** Post a drafted card into its space, as the signed-in person. Returns the new card's id. */
-export async function addDraftedCard(d: AddDraft & { layerId: number }): Promise<number> {
-  const user = me();
-  if (!user) throw new Error("Please sign in again.");
-  const card = await call<{ id: number }>(`/user/${encodeURIComponent(user.username)}`, {
-    method: "POST",
-    body: JSON.stringify({
-      title: d.title.trim(),
-      description: d.description,
-      text: d.text,
-      layerId: d.layerId,
-      username: user.username,
-      picture: user.image,
-      visibility: "org",
-      phase: d.phase || null,
-      roleTypes: d.roleTypes,
-    }),
-  });
-  if (!card?.id) throw new Error("The card wasn't created.");
-  return card.id;
-}
-
 /** Save a drafted edit to one of the person's cards (the server checks they wrote it). */
 export async function saveDraftedEdit(d: EditDraft): Promise<void> {
   await call(`/item/${d.cardId}`, {
