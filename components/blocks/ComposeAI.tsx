@@ -141,7 +141,24 @@ export default function ComposeAI({
 
   const ctx = () => ({ layerId: layerId ?? undefined, category, topic, cards: [] });
 
-  const finish = (r: ComposeResult, base: Turn[], fallback: string) => {
+  // Card details: changed when the person asked, otherwise only filled in
+  // while empty and only when the doc itself changed. A chat turn never
+  // touches them, whatever the server sends.
+  const keepFields = (r: ComposeResult, ask: string): ComposeResult => {
+    const f = r.fields ?? {};
+    if (/\b(title|description|phase|roles?|role types?)\b/i.test(ask)) return r;
+    if (!r.blocks) return { ...r, fields: {} };
+    const d = getDoc();
+    const out: ComposeFields = {};
+    if (f.title && !d.title.trim()) out.title = f.title;
+    if (f.description && !d.description.trim()) out.description = f.description;
+    if (f.phase && !d.phase) out.phase = f.phase;
+    if (f.roleTypes?.length && !d.roleTypes.length) out.roleTypes = f.roleTypes;
+    return { ...r, fields: out };
+  };
+
+  const finish = (raw: ComposeResult, base: Turn[], fallback: string) => {
+    const r = keepFields(raw, base.at(-1)?.text ?? "");
     const changed = onResult(r);
     const filled = describeFields(r.fields);
     const parts = [
