@@ -45,7 +45,7 @@ export default function SharedArtifact({ initial }: { token: string; initial: Sh
                 .join(" · ")}
             </p>
             <div className="mt-6 text-[17px] leading-relaxed tracking-[-0.01em]">
-              <BlockView blocks={blocksOf(a)} />
+              <BlockView blocks={blocksOf(a)} linkRefs={false} />
             </div>
           </article>
           <p className="mt-6 text-center text-[13px] text-[var(--mk-ink-2)]">
