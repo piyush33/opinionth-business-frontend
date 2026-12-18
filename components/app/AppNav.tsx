@@ -58,18 +58,25 @@ export function Wordmark({ compact = false }: { compact?: boolean }) {
 }
 
 /**
- * A page's own search (it filters what the page shows as you type), with a
- * way out to everything: a row under the field while typing, and Enter
- * opens the command bar (search everything and ask AI) with the same words.
+ * The header search. Typing doesn't search or filter the page; the row under
+ * the field (or Enter) opens the command bar with the words, where results
+ * and Ask AI live.
  */
 function SearchField({ search, className = "", everything = true }: { search: NonNullable<Props["search"]>; className?: string; everything?: boolean }) {
   const [focused, setFocused] = useState(false);
-  const q = search.value.trim();
-  // The words move to the command bar (or AI chat), so clear the page's own
-  // filter: the feed underneath stays whole instead of "No posts found".
+  // On /search (everything off) the field is that page's own query.
+  const [local, setLocal] = useState("");
+  const text = everything ? local : search.value;
+  const setText = everything ? setLocal : search.onChange;
+  const q = text.trim();
+  // The page underneath stays whole: its own filter is never set from here.
+  useEffect(() => {
+    if (everything && search.value) search.onChange("");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const goEverywhere = () => {
+    if (!q) return;
     openCommandBar(q);
-    search.onChange("");
+    setText("");
   };
   return (
     <div className={`relative ${className}`}>
@@ -78,8 +85,8 @@ function SearchField({ search, className = "", everything = true }: { search: No
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mk-ink-2)]" />
         <input
           type="text"
-          value={search.value}
-          onChange={(e) => search.onChange(e.target.value)}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
           onFocus={() => setFocused(true)}
           // Let a click on the row below land before it disappears.
           onBlur={() => setTimeout(() => setFocused(false), 150)}
