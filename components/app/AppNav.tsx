@@ -13,6 +13,7 @@ import { LogoBitmap } from "@/components/marketing/Bitmap";
 import { MessagesApi } from "@/utils/api";
 import { MESSAGES_READ, currentOrgId } from "@/lib/session";
 import CommandBar, { openCommandBar } from "@/components/command/CommandBar";
+import AiChat from "@/components/command/AiChat";
 
 type Props = {
   active?: "home" | "explore" | "create" | "profile" | null;
@@ -168,7 +169,8 @@ export default function AppNav({ active = null, search, unreadCount = 0, onNotif
 
   return (
     <>
-      {globalSearch && <CommandBar layerId={commandSpace?.layerId ?? null} spaceName={commandSpace?.name ?? null} />}
+      {globalSearch && <CommandBar />}
+      <AiChat layerId={commandSpace?.layerId ?? null} spaceName={commandSpace?.name ?? null} />
       {/* Desktop */}
       <nav className="fixed left-0 right-0 top-0 z-40 hidden border-b border-[var(--mk-ink)] bg-[var(--mk-paper)]/95 backdrop-blur md:block" aria-label="Main">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4">
