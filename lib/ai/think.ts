@@ -95,4 +95,20 @@ export const convergeApi = {
     if (!token) throw new Error("Please sign in again.");
     return call(this.url(layerId, path), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, token);
   },
+  /** Timers still counting on open points, across the spaces you can see. */
+  async activeTimers(): Promise<ActiveTimer[]> {
+    const { token, orgId } = readAuth();
+    if (!token || orgId == null) return [];
+    return call(`/nest-api/orgs/${orgId}/homefeed/converge/timers`, undefined, token);
+  },
+};
+
+export type ActiveTimer = {
+  layerId: number;
+  space: string;
+  openCardId: number;
+  pointId: string;
+  phase: string;
+  question: string;
+  timer: { deadline: number | null; remaining: number | null; running: boolean; setBy: string };
 };
