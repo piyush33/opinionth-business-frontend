@@ -1783,7 +1783,7 @@ export default function EventPage() {
       {/* Add a card */}
       <button
         onClick={handleCreate}
-        className={`${btn.primary} fixed bottom-6 right-[var(--dock-x)] z-30 px-4 py-3 text-[14px]`}
+        className={`${btn.primary} fixed bottom-6 right-[var(--dock-x)] z-30 px-4 py-3 text-[14px] leading-5`}
         aria-label="Add a card to this space"
       >
         <Plus className="h-4 w-4" /> Add a card

@@ -138,7 +138,7 @@ export default function OpenSpacesDock() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="open-spaces"
-        className="mk-btn inline-flex items-center gap-2 rounded-[4px] bg-white px-3 py-3 text-[14px] font-semibold tracking-tight text-[var(--mk-ink)]"
+        className="mk-btn inline-flex items-center gap-2 rounded-[4px] bg-white px-3 py-3 text-[14px] leading-5 font-semibold tracking-tight text-[var(--mk-ink)]"
         title="Spaces you're in that haven't reached Artifact yet"
       >
         <Layers className="h-4 w-4 text-[var(--mk-indigo)]" />
