@@ -7,7 +7,7 @@
 // stays open, on the same conversation, as you move between pages.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowUp, Clock, Layers, Maximize2, Minimize2, PenLine, Plus, Sparkles, SquarePen, X } from "lucide-react";
 import AiWorking, { type AiStage } from "@/components/ai/AiWorking";
 import { AiMessage, History, ago, openEditor } from "@/components/command/ChatParts";
@@ -53,6 +53,7 @@ const writeSaved = (s: Saved) => {
 
 export default function AiChat({ layerId = null, spaceName = null }: { layerId?: number | null; spaceName?: string | null }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [wide, setWide] = useState(false);
@@ -214,6 +215,10 @@ export default function AiChat({ layerId = null, spaceName = null }: { layerId?:
   if (!mounted) return null;
 
   // ---- closed: the button ------------------------------------------------------
+
+  // The editor has its own Write with AI panel, so no floating button there
+  // (Cmd/Ctrl+K can still open the chat).
+  if (!open && pathname?.startsWith("/create")) return null;
 
   if (!open)
     return createPortal(
