@@ -18,7 +18,7 @@ export type ChartBlock = {
 };
 export type HtmlBlock = { id: string; type: "html"; html: string; height?: number; caption?: string };
 /** Video or audio: an uploaded file, a direct link, or a page we can embed (YouTube, Vimeo, Loom…). */
-export type MediaBlock = { id: string; type: "video" | "audio"; url: string; caption?: string };
+export type MediaBlock = { id: string; type: "video" | "audio"; url: string; caption?: string; /** A still shown while the video loads. */ poster?: string };
 export type Block = TextBlock | ImageBlock | ChartBlock | HtmlBlock | MediaBlock;
 export type BlockType = Block["type"];
 
@@ -183,8 +183,10 @@ export function mediaHtml(b: MediaBlock) {
     const box = audio ? `blk-embed blk-embed-audio${e.tall ? " blk-embed-tall" : ""}` : "blk-embed blk-embed-video";
     return `<div class="${box}"><iframe src="${esc(e.src)}" title="${label}" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
   }
+  // A poster shows at once while the video itself loads from storage.
+  const poster = b.poster && /^https:\/\//i.test(b.poster) ? ` poster="${esc(b.poster)}"` : "";
   return b.type === "video"
-    ? `<video class="blk-video" src="${esc(e.src)}" controls preload="metadata" playsinline></video>`
+    ? `<video class="blk-video" src="${esc(e.src)}"${poster} controls preload="metadata" playsinline></video>`
     : `<audio class="blk-audio" src="${esc(e.src)}" controls preload="metadata"></audio>`;
 }
 

@@ -26,7 +26,7 @@ import {
   mediaEmbed,
   mediaHtml,
 } from "@/lib/blocks";
-import { AUDIO_ACCEPT, VIDEO_ACCEPT, isMediaFile, mediaKind, uploadMedia } from "@/lib/mediaUpload";
+import { AUDIO_ACCEPT, VIDEO_ACCEPT, isMediaFile, mediaKind, posterOf, uploadMedia } from "@/lib/mediaUpload";
 import { UPLOAD_ORIGIN } from "@/lib/api";
 
 // The same picture pasted twice (say into the AI chat, then into the doc)
@@ -353,8 +353,15 @@ function MediaEdit({
     setFailed(null);
     setProgress(0);
     try {
+      // A still to show while the video loads (best effort, alongside the upload).
+      const poster =
+        latestBlock.current.type === "video"
+          ? posterOf(f)
+              .then((p) => (p ? uploadImage(p) : undefined))
+              .catch(() => undefined)
+          : Promise.resolve(undefined);
       const url = await uploadMedia(f, setProgress);
-      onChange({ ...latestBlock.current, url, caption: latestBlock.current.caption || f.name.replace(/\.[^.]+$/, "") });
+      onChange({ ...latestBlock.current, url, caption: latestBlock.current.caption || f.name.replace(/\.[^.]+$/, ""), poster: await poster });
       setLink(url);
     } catch (e) {
       setFailed(f);
@@ -434,7 +441,7 @@ function MediaEdit({
             const v = e.target.value.trim();
             setLink(v);
             setErr(null);
-            if (!v || mediaEmbed(v)) onChange({ ...block, url: v });
+            if (!v || mediaEmbed(v)) onChange({ ...block, url: v, poster: undefined });
           }}
           onBlur={() => link && !mediaEmbed(link) && setErr("Paste an https link.")}
           placeholder={video ? "or paste a YouTube, Vimeo, Loom, Drive or video file link" : "or paste a Spotify, SoundCloud or audio file link"}
