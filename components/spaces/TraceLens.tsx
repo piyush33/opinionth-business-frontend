@@ -4,13 +4,12 @@
 // card opens its page).
 //
 // - Rest on a card for a moment and its links light up across the space:
-//   threads run from it to the cards it cites (indigo) and from the cards
-//   that cite it (cyan); those cards are ringed and the rest fade back.
-// - A small pill on the card's lower edge counts its links. Click it (or tap
-//   it on a phone) for the list, and pick one to follow it: that's a step on
-//   the trace, exactly like following a link from the trace dock.
-// - Hovering a link in the list, or in the trace dock, picks out that one
-//   card and its thread.
+//   the cards it cites are ringed indigo, the cards citing it cyan, and the
+//   rest fade back.
+// - A small pill at the card's top right corner (on hover) counts its links.
+//   Click it (or tap it on a phone) for the list, and pick one to follow it:
+//   that's a step on the trace, exactly like following a link from the dock.
+// - Hovering a link in the list, or in the trace dock, picks out that card.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CornerDownRight, CornerUpLeft, Crosshair, Route } from "lucide-react";
@@ -43,7 +42,7 @@ export function linkMap(cards: Linkable[]): Links {
 
 const OPEN = "collabrr:trace-lens:open";
 
-/** The link count on a card's lower edge; click it for the card's links. */
+/** The link count at a card's top right corner; click it for the card's links. */
 export function TracePill({ id, to, from }: { id: number; to: number; from: number }) {
   if (!to && !from) return null;
   return (
@@ -56,7 +55,7 @@ export function TracePill({ id, to, from }: { id: number; to: number; from: numb
       }}
       title="See and follow this card's links"
       aria-label={`Links: ${to} out, ${from} in`}
-      className="mk-hard-sm absolute -bottom-[11px] right-3 z-[2] flex h-[22px] items-center gap-1.5 rounded-full bg-white px-2 text-[11px] font-semibold tabular-nums text-[var(--mk-ink)] opacity-0 transition-[opacity,transform] duration-150 group-hover:opacity-100 focus-visible:opacity-100 data-[open=1]:opacity-100 hover:-translate-y-px [@media(hover:none)]:opacity-100"
+      className="mk-hard-sm absolute -top-[11px] right-3 z-[2] flex h-[22px] items-center gap-1.5 rounded-full bg-white px-2 text-[11px] font-semibold tabular-nums text-[var(--mk-ink)] opacity-0 transition-[opacity,transform] duration-150 group-hover:opacity-100 focus-visible:opacity-100 data-[open=1]:opacity-100 hover:-translate-y-px [@media(hover:none)]:opacity-100"
     >
       <Route className="h-3 w-3 text-[var(--mk-indigo)]" aria-hidden />
       {to > 0 && (
@@ -75,66 +74,8 @@ export function TracePill({ id, to, from }: { id: number; to: number; from: numb
   );
 }
 
-type Pt = { x: number; y: number };
-type Thread = { id: number; kind: "to" | "from"; d: string; s: Pt; e: Pt };
-
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const cardEl = (id: number) => document.querySelector<HTMLElement>(`[data-trace-id="${id}"]`);
-
-/** A curve from rect a to rect b, leaving and arriving square to their edges. */
-function curve(a: DOMRect, b: DOMRect): { d: string; s: Pt; e: Pt } {
-  const ac = { x: a.left + a.width / 2, y: a.top + a.height / 2 };
-  const bc = { x: b.left + b.width / 2, y: b.top + b.height / 2 };
-  let s: Pt, e: Pt, n1: Pt, n2: Pt;
-  const gapX = Math.max(b.left - a.right, a.left - b.right);
-  // A column or more apart: arc over (or under) the cards between, not through them.
-  if (gapX > 60) {
-    const up = Math.min(a.top, b.top) > 150 || Math.max(a.bottom, b.bottom) > window.innerHeight - 150;
-    const edge = (r: DOMRect) => (up ? r.top : r.bottom);
-    const toward = bc.x > ac.x ? 1 : -1;
-    s = { x: clamp(ac.x + toward * a.width * 0.25, a.left + 18, a.right - 18), y: edge(a) + (up ? -5 : 5) };
-    e = { x: clamp(bc.x - toward * b.width * 0.25, b.left + 18, b.right - 18), y: edge(b) + (up ? -7 : 7) };
-    const lift = clamp(Math.abs(e.x - s.x) / 5, 40, 110) * (up ? -1 : 1);
-    const peak = up ? Math.min(s.y, e.y) : Math.max(s.y, e.y);
-    return { d: `M${s.x},${s.y} C${s.x},${peak + lift} ${e.x},${peak + lift} ${e.x},${e.y}`, s, e };
-  }
-  const sideBySide = b.left >= a.right - 4 || b.right <= a.left + 4;
-  const near = b.top - a.bottom < 48 && a.top - b.bottom < 48;
-  if (sideBySide) {
-    const right = bc.x > ac.x;
-    s = { x: right ? a.right : a.left, y: clamp(bc.y, a.top + 18, a.bottom - 18) };
-    e = { x: right ? b.left : b.right, y: clamp(ac.y, b.top + 18, b.bottom - 18) };
-    // Rows that overlap: run level across, through the middle of the overlap.
-    const top = Math.max(a.top, b.top) + 18;
-    const bottom = Math.min(a.bottom, b.bottom) - 18;
-    if (top <= bottom) s.y = e.y = (top + bottom) / 2;
-    n1 = { x: right ? 1 : -1, y: 0 };
-    n2 = { x: right ? -1 : 1, y: 0 };
-  } else if (near) {
-    // Stacked neighbours in one column: straight down the gap.
-    const down = bc.y > ac.y;
-    s = { x: ac.x, y: down ? a.bottom : a.top };
-    e = { x: bc.x, y: down ? b.top : b.bottom };
-    n1 = { x: 0, y: down ? 1 : -1 };
-    n2 = { x: 0, y: down ? -1 : 1 };
-  } else {
-    // Same column with cards between: bow out through the gutter beside them.
-    const side = a.right + 160 < window.innerWidth ? 1 : -1;
-    const edge = (r: DOMRect) => (side > 0 ? r.right : r.left);
-    s = { x: edge(a), y: clamp(bc.y, a.top + 18, a.bottom - 18) };
-    e = { x: edge(b), y: clamp(ac.y, b.top + 18, b.bottom - 18) };
-    n1 = { x: side, y: 0 };
-    n2 = { x: side, y: 0 };
-  }
-  // Stop short of the ring around the card.
-  e = { x: e.x + n2.x * 7, y: e.y + n2.y * 7 };
-  s = { x: s.x + n1.x * 5, y: s.y + n1.y * 5 };
-  const dist = Math.hypot(e.x - s.x, e.y - s.y);
-  const k = sideBySide || near ? clamp(dist / 2.6, 4, 140) : clamp(dist / 4, 48, 120);
-  const c1 = { x: s.x + n1.x * k, y: s.y + n1.y * k };
-  const c2 = { x: e.x + n2.x * k, y: e.y + n2.y * k };
-  return { d: `M${s.x},${s.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${e.x},${e.y}`, s, e };
-}
 
 export default function TraceLens({
   cards,
@@ -151,7 +92,6 @@ export default function TraceLens({
   const [focus, setFocus] = useState<number | null>(null);
   const [hot, setHot] = useState<number | null>(null);
   const [menu, setMenu] = useState<{ id: number; el: HTMLElement } | null>(null);
-  const [threads, setThreads] = useState<Thread[]>([]);
   const [menuPos, setMenuPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
   const [outside, setOutside] = useState<Map<number, LinkedCard | null>>(() => new Map());
   const local = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
@@ -172,7 +112,7 @@ export default function TraceLens({
       if (e.pointerType !== "mouse") return;
       const t = e.target as Element | null;
       if (!t?.closest) return;
-      // A link in the list or the dock: light its card's thread.
+      // A link in the list or the dock: pick out its card.
       const hotEl = t.closest<HTMLElement>("[data-trace-hot]");
       setHot(hotEl ? Number(hotEl.dataset.traceHot) : null);
       if (hotEl?.dataset.traceFrom) {
@@ -262,36 +202,23 @@ export default function TraceLens({
     };
   }, [hot]);
 
-  // Where the threads run (and the list sits), kept in step with scrolling.
-  const measure = useCallback(() => {
+  // Where the list sits, kept beside its pill while scrolling.
+  const place = useCallback(() => {
     const m = menuRef.current;
-    if (m) {
-      const r = m.el.getBoundingClientRect();
-      const w = Math.min(336, window.innerWidth - 24);
-      const left = clamp(r.right - w, 12, window.innerWidth - w - 12);
-      setMenuPos(window.innerHeight - r.bottom > 320 || r.top < 320 ? { left, top: r.bottom + 8 } : { left, bottom: window.innerHeight - r.top + 8 });
-    }
-    const id = m?.id ?? focus;
-    const a = id != null ? cardEl(id)?.getBoundingClientRect() : null;
-    if (id == null || !a) return setThreads([]);
-    const out: Thread[] = [];
-    const add = (other: number, kind: Thread["kind"]) => {
-      const b = cardEl(other)?.getBoundingClientRect();
-      if (!b) return;
-      out.push({ id: other, kind, ...(kind === "to" ? curve(a, b) : curve(b, a)) });
-    };
-    for (const t of links.to.get(id) ?? []) add(t, "to");
-    for (const f of links.from.get(id) ?? []) if (!(links.to.get(id) ?? []).includes(f)) add(f, "from");
-    setThreads(out);
-  }, [focus, links]);
+    if (!m) return;
+    const r = m.el.getBoundingClientRect();
+    const w = Math.min(336, window.innerWidth - 24);
+    const left = clamp(r.right - w, 12, window.innerWidth - w - 12);
+    setMenuPos(window.innerHeight - r.bottom > 320 || r.top < 320 ? { left, top: r.bottom + 8 } : { left, bottom: window.innerHeight - r.top + 8 });
+  }, []);
 
   useLayoutEffect(() => {
-    measure();
-    if (lit == null) return;
+    if (!menu) return;
+    place();
     let raf = 0;
     const on = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(measure);
+      raf = requestAnimationFrame(place);
     };
     window.addEventListener("scroll", on, true);
     window.addEventListener("resize", on);
@@ -300,7 +227,7 @@ export default function TraceLens({
       window.removeEventListener("scroll", on, true);
       window.removeEventListener("resize", on);
     };
-  }, [lit, menu, measure]);
+  }, [menu, place]);
 
   // Cards linked from other spaces aren't on the page: look them up for the list.
   useEffect(() => {
@@ -370,38 +297,6 @@ export default function TraceLens({
 
   return createPortal(
     <>
-      {threads.length > 0 && (
-        <svg className="mk-trace-threads pointer-events-none fixed inset-0 z-20 h-full w-full" aria-hidden key={lit ?? "none"}>
-          <defs>
-            {(["to", "from"] as const).map((k) => (
-              <marker key={k} id={`trace-arrow-${k}`} viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
-                <path d="M0,0.5 L7,4 L0,7.5 Z" fill={k === "to" ? "var(--mk-indigo)" : "var(--mk-cyan)"} />
-              </marker>
-            ))}
-          </defs>
-          {threads.map((t) => {
-            const color = t.kind === "to" ? "var(--mk-indigo)" : "var(--mk-cyan)";
-            const isHot = hot === t.id;
-            return (
-              <g key={`${t.kind}-${t.id}`} opacity={hot != null && !isHot ? 0.35 : 1}>
-                <path d={t.d} fill="none" stroke="white" strokeWidth={isHot ? 6 : 4.5} strokeLinecap="round" />
-                <path
-                  d={t.d}
-                  pathLength={1}
-                  className="mk-trace-line"
-                  fill="none"
-                  stroke={color}
-                  strokeWidth={isHot ? 2.75 : 1.75}
-                  strokeLinecap="round"
-                  markerEnd={`url(#trace-arrow-${t.kind})`}
-                />
-                <circle cx={t.s.x} cy={t.s.y} r={3} fill={color} className="mk-trace-dot" />
-              </g>
-            );
-          })}
-        </svg>
-      )}
-
       {menu && menuPos && (
         <div
           data-trace-lens

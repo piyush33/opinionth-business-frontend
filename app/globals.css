@@ -595,8 +595,7 @@ body {
 
 /* ───────────── Trace lens (components/spaces/TraceLens.tsx) ─────────────
    Resting on a card lights its links: linked cards are ringed (indigo for
-   the ones it cites, cyan for the ones citing it), the rest fade back, and
-   threads draw themselves between them. */
+   the ones it cites, cyan for the ones citing it) and the rest fade back. */
 [data-trace-id] { transition: opacity 0.2s ease, filter 0.2s ease; border-radius: 6px; }
 [data-trace="dim"] { opacity: 0.42; filter: saturate(0.5); }
 [data-trace="focus"] { outline: 2px solid var(--mk-ink); outline-offset: 3px; }
@@ -604,8 +603,3 @@ body {
 [data-trace="from"] { outline: 2px dashed var(--mk-cyan); outline-offset: 3px; }
 [data-trace="both"] { outline: 2px solid var(--mk-indigo); outline-offset: 3px; box-shadow: 0 0 0 7px var(--mk-cyan-soft); }
 [data-trace-hot="1"] { opacity: 1; filter: none; outline-width: 3px; }
-@media (prefers-reduced-motion: no-preference) {
-  .mk-trace-threads .mk-trace-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: mk-trace-draw 0.42s cubic-bezier(0.3, 0.7, 0.3, 1) forwards; }
-  .mk-trace-threads .mk-trace-dot { animation: mkStep 0.2s ease both; }
-}
-@keyframes mk-trace-draw { to { stroke-dashoffset: 0; } }
