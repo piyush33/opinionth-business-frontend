@@ -55,7 +55,7 @@ export function TracePill({ id, to, from }: { id: number; to: number; from: numb
       }}
       title="See and follow this card's links"
       aria-label={`Links: ${to} out, ${from} in`}
-      className="mk-hard-sm absolute -top-[11px] right-3 z-[2] flex h-[22px] items-center gap-1.5 rounded-full bg-white px-2 text-[11px] font-semibold tabular-nums text-[var(--mk-ink)] opacity-0 transition-[opacity,transform] duration-150 group-hover:opacity-100 focus-visible:opacity-100 data-[open=1]:opacity-100 hover:-translate-y-px [@media(hover:none)]:opacity-100"
+      className="mk-hard-sm absolute -top-[11px] right-3 z-[6] flex h-[22px] items-center gap-1.5 rounded-full bg-white px-2 text-[11px] font-semibold tabular-nums text-[var(--mk-ink)] opacity-0 transition-[opacity,transform] duration-150 group-hover:opacity-100 focus-visible:opacity-100 data-[open=1]:opacity-100 hover:-translate-y-px [@media(hover:none)]:opacity-100"
     >
       <Route className="h-3 w-3 text-[var(--mk-indigo)]" aria-hidden />
       {to > 0 && (
