@@ -149,9 +149,9 @@ export default function TraceLens({
     const m = menuRef.current;
     if (!m) return;
     const r = m.el.getBoundingClientRect();
-    const w = Math.min(336, window.innerWidth - 24);
+    const w = Math.min(384, window.innerWidth - 24);
     const left = clamp(r.right - w, 12, window.innerWidth - w - 12);
-    setMenuPos(window.innerHeight - r.bottom > 320 || r.top < 320 ? { left, top: r.bottom + 8 } : { left, bottom: window.innerHeight - r.top + 8 });
+    setMenuPos(window.innerHeight - r.bottom > 420 || r.top < window.innerHeight - r.bottom ? { left, top: r.bottom + 8 } : { left, bottom: window.innerHeight - r.top + 8 });
   }, []);
 
   useLayoutEffect(() => {
@@ -187,6 +187,19 @@ export default function TraceLens({
 
   const byId = (id: number): Linkable | null | undefined => local.get(id) ?? outside.get(id);
   const titleOf = (id: number) => byId(id)?.title?.trim() || `Card No. ${id}`;
+  /** What the card says: its description, else the start of its text, as plain words. */
+  const descOf = (id: number) => {
+    const c = byId(id);
+    const raw = c?.description?.trim() || c?.text?.trim() || "";
+    return raw
+      .replace(/<[^>]+>/g, " ")
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/[#*_`>~]+/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 600);
+  };
 
   const follow = (from: number, to: number) => {
     trace.visit({ id: from, title: byId(from)?.title ?? null }, { id: to, title: byId(to)?.title ?? null });
@@ -216,8 +229,9 @@ export default function TraceLens({
           <CornerUpLeft className="mt-[2px] h-3.5 w-3.5 shrink-0 text-[var(--mk-cyan-deep)]" aria-hidden />
         )}
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-1 font-medium text-[var(--mk-ink)]">{titleOf(id)}</span>
-          <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-[var(--mk-ink-2)]">
+          <span className="block font-medium leading-snug text-[var(--mk-ink)]">{titleOf(id)}</span>
+          {descOf(id) && <span className="mt-0.5 line-clamp-3 text-[11.5px] leading-snug text-[var(--mk-ink-2)]">{descOf(id)}</span>}
+          <span className="mt-1 flex min-w-0 items-center gap-1 text-[11px] text-[var(--mk-ink-2)]">
             <Roles c={c} small />
             <span className="min-w-0 truncate">
               No. {id}
@@ -243,25 +257,26 @@ export default function TraceLens({
           data-trace-lens
           role="dialog"
           aria-label={`Links of card No. ${menu.id}`}
-          className="mk-hard fixed z-40 w-[min(21rem,calc(100vw-1.5rem))] overflow-hidden rounded-[6px] bg-white"
+          className="mk-hard fixed z-40 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-[6px] bg-white"
           style={menuPos}
         >
-          <div className="flex items-start gap-2 border-b border-[var(--mk-ink)] px-2.5 py-2">
-            <Route className="mt-[2px] h-4 w-4 shrink-0 text-[var(--mk-indigo)]" aria-hidden />
-            <p className="min-w-0 flex-1 text-[12.5px] text-[var(--mk-ink-2)]">
-              <span className="font-semibold text-[var(--mk-ink)]">No. {menu.id}</span>
-              <span className="line-clamp-1">{titleOf(menu.id)}</span>
-            </p>
-            <button
-              type="button"
-              onClick={() => traceFrom(menu.id)}
-              className="flex shrink-0 items-center gap-1 rounded-[4px] border border-[var(--mk-rule)] px-1.5 py-[3px] text-[11.5px] font-medium text-[var(--mk-ink)] hover:border-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
-              title="Select this card and open the trace"
-            >
-              <Crosshair className="h-3 w-3" aria-hidden /> Trace from here
-            </button>
+          <div className="border-b border-[var(--mk-ink)] px-2.5 py-2">
+            <div className="flex items-center gap-2">
+              <Route className="h-4 w-4 shrink-0 text-[var(--mk-indigo)]" aria-hidden />
+              <span className="mr-auto text-[12px] font-semibold text-[var(--mk-ink)]">No. {menu.id}</span>
+              <button
+                type="button"
+                onClick={() => traceFrom(menu.id)}
+                className="flex shrink-0 items-center gap-1 rounded-[4px] border border-[var(--mk-rule)] px-1.5 py-[3px] text-[11.5px] font-medium text-[var(--mk-ink)] hover:border-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
+                title="Select this card and open the trace"
+              >
+                <Crosshair className="h-3 w-3" aria-hidden /> Trace from here
+              </button>
+            </div>
+            <p className="mt-1.5 text-[13px] font-semibold leading-snug text-[var(--mk-ink)]">{titleOf(menu.id)}</p>
+            {descOf(menu.id) && <p className="mt-0.5 line-clamp-4 text-[12px] leading-snug text-[var(--mk-ink-2)]">{descOf(menu.id)}</p>}
           </div>
-          <div className="max-h-[min(18rem,50vh)] space-y-3 overflow-y-auto overscroll-contain p-2.5">
+          <div className="max-h-[min(28rem,55vh)] space-y-3 overflow-y-auto overscroll-contain p-2.5">
             {to.length > 0 && (
               <div>
                 <p className={tag}>Links to · {to.length}</p>
