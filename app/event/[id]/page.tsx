@@ -1,6 +1,7 @@
 "use client";
 
 import TraceDock, { useTrace } from "@/components/spaces/TraceDock";
+import TraceLens, { TracePill, linkMap } from "@/components/spaces/TraceLens";
 import type React from "react";
 import AppNav from "@/components/app/AppNav";
 import { PixelLabel, btn } from "@/components/app/ui";
@@ -865,6 +866,8 @@ export default function EventPage() {
 
   // Following an @id link is a step on the trace (so you can go back).
   const trace = useTrace(resolvedLayerId ?? null);
+  // Who links to whom here, for the link pills and threads (TraceLens).
+  const links = useMemo(() => linkMap(homeFeed), [homeFeed]);
   const handleCardTagClick = (cardId: number) => {
     const here = homeFeed.find((c) => c.id === cardId);
     trace.visit(selectedCard ? { id: selectedCard.id, title: selectedCard.title ?? null } : null, { id: cardId, title: here?.title ?? null });
@@ -1730,6 +1733,7 @@ export default function EventPage() {
                           id={`card-${item.id}`}
                           key={item.id}
                           data-suggest-id={item.id}
+                          data-trace-id={item.id}
                           className="group relative scroll-mt-28"
                         >
                           <Card
@@ -1764,6 +1768,7 @@ export default function EventPage() {
                             phaseLabelOverride={isRoadmap ? PHASE_ID_TO_ROADMAP[item.phase ?? ""] : undefined}
                             showPersona
                           />
+                          <TracePill id={item.id} to={links.to.get(item.id)?.length ?? 0} from={links.from.get(item.id)?.length ?? 0} />
                         </div>
                       ))}
                     </MasonryGrid>
@@ -1795,6 +1800,8 @@ export default function EventPage() {
 
       {/* Trace: links both ways from the selected card, and the way taken */}
       <TraceDock current={selectedCard} cards={homeFeed} trace={trace} onGo={goToCard} />
+      {/* Rest on a card to see its links; its pill lists them to follow */}
+      <TraceLens cards={homeFeed} links={links} trace={trace} onGo={goToCard} />
 
       {/* Add a card */}
       <button
