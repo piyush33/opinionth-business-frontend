@@ -6,6 +6,7 @@ import {
   LinkIcon,
   Type,
   Lock,
+  Unlock,
   Plus,
   ChevronRight,
   ArrowLeft,
@@ -1269,9 +1270,9 @@ export default function CreatePage() {
                 <BlockEditor value={blocks} onChange={setBlocks} />
               </div>
 
-              {/* Attachments */}
+              {/* Links */}
               <div className="border-t border-[var(--mk-rule)] pt-5">
-                <span className={tag}>Attachments</span>
+                <span className={tag}>Links</span>
                 <label className="relative mt-1.5 block">
                   <span className="sr-only">Web address</span>
                   <LinkIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mk-ink-2)]" />
@@ -1310,23 +1311,44 @@ export default function CreatePage() {
                     </div>
                   )}
 
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    onClick={() => {
-                      // if the card is in an existing locked layer, you could prefill initialSelected here
-                      setLockModalOpen(true);
-                    }}
-                    aria-pressed={isLockSelected}
-                    className={`${btn.base} ${editing ? "hidden" : ""} px-3 py-2 text-[14px] ${
-                      isLockSelected
-                        ? "bg-[var(--mk-ink)] text-white"
-                        : "bg-white text-[var(--mk-ink)]"
-                    }`}
-                  >
-                    <Lock className="h-4 w-4" />
-                    {isLockSelected ? "Locked" : "Lock"}
-                  </button>
-                </div>
+                {!editing && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {selectedCard?.layer?.isLocked ? (
+                      // The space itself is locked: a card can't be more open than its space.
+                      <span className="inline-flex items-center gap-1.5 text-[13px] tracking-tight text-[var(--mk-ink-2)]">
+                        <Lock className="h-4 w-4 text-[var(--mk-amber)]" />
+                        This space is locked. Its admins can unlock it from the space&apos;s people panel.
+                      </span>
+                    ) : isLockSelected ? (
+                      <>
+                        <button
+                          onClick={() => setLockModalOpen(true)}
+                          aria-pressed
+                          title="Change who can see it"
+                          className={`${btn.base} bg-[var(--mk-ink)] px-3 py-2 text-[14px] text-white`}
+                        >
+                          <Lock className="h-4 w-4" />
+                          Locked{allowedMemberIds.length ? ` · ${allowedMemberIds.length} ${allowedMemberIds.length === 1 ? "person" : "people"}` : ""}
+                        </button>
+                        <button
+                          onClick={() => {
+                            setIsLockSelected(false);
+                            setAllowedMemberIds([]);
+                          }}
+                          className={`${btn.plain} px-3 py-2 text-[14px]`}
+                        >
+                          <Unlock className="h-4 w-4" />
+                          Unlock
+                        </button>
+                      </>
+                    ) : (
+                      <button onClick={() => setLockModalOpen(true)} className={`${btn.plain} px-3 py-2 text-[14px]`}>
+                        <Lock className="h-4 w-4" />
+                        Lock
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
