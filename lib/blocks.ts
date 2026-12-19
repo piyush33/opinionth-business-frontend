@@ -4,6 +4,8 @@
 // Everything user-written is escaped; HTML blocks only ever run inside a
 // sandboxed iframe with no access to the app.
 
+import { mediaUrl } from "@/lib/api";
+
 export type TextBlock = { id: string; type: "text"; md: string };
 export type ImageBlock = { id: string; type: "image"; url: string; caption?: string };
 export type ChartKind = "bar" | "line" | "pie";
@@ -159,7 +161,7 @@ export function mediaEmbed(raw: string): MediaEmbed | null {
   }
   if (host === "soundcloud.com")
     return { kind: "iframe", provider: "SoundCloud", src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(u.toString())}&visual=false` };
-  return { kind: "file", src: u.toString() };
+  return { kind: "file", src: mediaUrl(u.toString()) };
 }
 
 /** Whether a link plays as video or audio (a known player page, or a media file), for a card's attached link. */
@@ -184,7 +186,7 @@ export function mediaHtml(b: MediaBlock) {
     return `<div class="${box}"><iframe src="${esc(e.src)}" title="${label}" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
   }
   // A poster shows at once while the video itself loads from storage.
-  const poster = b.poster && /^https:\/\//i.test(b.poster) ? ` poster="${esc(b.poster)}"` : "";
+  const poster = b.poster && /^https:\/\//i.test(b.poster) ? ` poster="${esc(mediaUrl(b.poster))}"` : "";
   return b.type === "video"
     ? `<video class="blk-video" src="${esc(e.src)}"${poster} controls preload="metadata" playsinline></video>`
     : `<audio class="blk-audio" src="${esc(e.src)}" controls preload="metadata"></audio>`;
@@ -560,7 +562,7 @@ export function blocksHtml(blocks: Block[], opts: { refs?: RefMode; rich?: boole
         case "text":
           return `<div class="blk-text">${mdToHtml(b.md, refs)}</div>`;
         case "image":
-          return b.url ? `<figure class="blk-figure"><img src="${esc(b.url)}" alt="${esc(b.caption || "")}" loading="lazy">${capOf(b.caption)}</figure>` : "";
+          return b.url ? `<figure class="blk-figure"><img src="${esc(mediaUrl(b.url))}" alt="${esc(b.caption || "")}" loading="lazy">${capOf(b.caption)}</figure>` : "";
         case "chart":
           return `<figure class="blk-figure">${b.title ? `<div class="blk-chart-title">${esc(b.title)}</div>` : ""}${opts.rich ? chartTableHtml(b) : chartSvg(b)}${capOf(b.caption)}</figure>`;
         case "html":

@@ -19,6 +19,7 @@ import { BLOCK_CSS, chartSvg, docHeadings, mdToHtml, mediaHtml, type Block, type
 import { fetchLinkedCard, type LinkedCard } from "@/lib/feed";
 import { getPhaseById, getRoleTypeById } from "@/lib/phases";
 import ImageViewer from "@/components/blocks/ImageViewer";
+import { mediaUrl } from "@/lib/api";
 
 export default function BlockView({
   blocks,
@@ -214,7 +215,7 @@ export default function BlockView({
               <figure key={b.id} className="blk-figure">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={b.url}
+                  src={mediaUrl(b.url)}
                   alt={b.caption || ""}
                   loading="lazy"
                   className="blk-zoom"
@@ -266,7 +267,7 @@ export default function BlockView({
       })}
 
       {viewing != null && viewing >= 0 && (
-        <ImageViewer images={images.map((x) => ({ url: x.url, caption: x.caption }))} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} />
+        <ImageViewer images={images.map((x) => ({ url: mediaUrl(x.url), caption: x.caption }))} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} />
       )}
       {peek && <RefPeek {...peek} onEnter={keep} onLeave={hideSoon} onOpen={() => openCard(peek.id)} />}
     </div>
