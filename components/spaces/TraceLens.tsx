@@ -9,7 +9,7 @@
 // - Hovering a link in the list, or in the trace dock, rings that card.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CornerDownRight, CornerUpLeft, Crosshair, Route } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Crosshair, Route } from "lucide-react";
 import { tag } from "@/components/app/ui";
 import { getPhaseById } from "@/lib/phases";
 import { fetchLinkedCard, type LinkedCard } from "@/lib/feed";
@@ -50,21 +50,21 @@ export function TracePill({ id, to, from }: { id: number; to: number; from: numb
         e.stopPropagation();
         window.dispatchEvent(new CustomEvent(OPEN, { detail: { id, el: e.currentTarget } }));
       }}
-      title="See and follow this card's links"
-      aria-label={`Links: ${to} out, ${from} in`}
-      className="mk-trace-pill mk-hard-sm absolute -top-[11px] right-3 z-[6] flex h-[22px] items-center gap-1.5 rounded-full bg-white px-2 text-[11px] font-semibold tabular-nums text-[var(--mk-ink)]"
+      title={[to ? `Links to ${to} card${to === 1 ? "" : "s"}` : "", from ? `cited by ${from} card${from === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ") + ". Click to see and follow them."}
+      aria-label={`${to} link${to === 1 ? "" : "s"} out, ${from} in`}
+      className="mk-trace-pill mk-hard-sm absolute -top-[11px] right-3 z-[6] flex h-[22px] items-center rounded-full bg-white px-2 text-[11px] font-semibold tabular-nums text-[var(--mk-ink)]"
     >
-      <Route className="mk-trace-pill-icon h-3 w-3 text-[var(--mk-indigo)]" aria-hidden />
       {to > 0 && (
-        <span className="text-[var(--mk-indigo-deep)]">
-          {to}
-          <span aria-hidden>→</span>
+        <span className="flex items-center gap-0.5 text-[var(--mk-indigo-deep)]">
+          <ArrowUpRight className="mk-trace-pill-icon h-3 w-3" strokeWidth={2.5} aria-hidden />
+          {to} out
         </span>
       )}
+      {to > 0 && from > 0 && <span className="mx-1.5 h-3 w-px bg-[var(--mk-rule)]" aria-hidden />}
       {from > 0 && (
-        <span className="text-[var(--mk-cyan-deep)]">
-          <span aria-hidden>←</span>
-          {from}
+        <span className="flex items-center gap-0.5 text-[var(--mk-cyan-deep)]">
+          <ArrowDownLeft className={`${to > 0 ? "" : "mk-trace-pill-icon "}h-3 w-3`} strokeWidth={2.5} aria-hidden />
+          {from} in
         </span>
       )}
     </button>
@@ -224,9 +224,9 @@ export default function TraceLens({
         className="flex w-full items-start gap-1.5 rounded-[4px] border border-[var(--mk-rule)] px-2 py-1 text-left text-[12.5px] transition-colors hover:border-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
       >
         {kind === "to" ? (
-          <CornerDownRight className="mt-[2px] h-3.5 w-3.5 shrink-0 text-[var(--mk-indigo)]" aria-hidden />
+          <ArrowUpRight className="mt-[2px] h-3.5 w-3.5 shrink-0 text-[var(--mk-indigo)]" aria-hidden />
         ) : (
-          <CornerUpLeft className="mt-[2px] h-3.5 w-3.5 shrink-0 text-[var(--mk-cyan-deep)]" aria-hidden />
+          <ArrowDownLeft className="mt-[2px] h-3.5 w-3.5 shrink-0 text-[var(--mk-cyan-deep)]" aria-hidden />
         )}
         <span className="min-w-0 flex-1">
           <span className="block font-medium leading-snug text-[var(--mk-ink)]">{titleOf(id)}</span>
@@ -279,13 +279,13 @@ export default function TraceLens({
           <div className="max-h-[min(28rem,55vh)] space-y-3 overflow-y-auto overscroll-contain p-2.5">
             {to.length > 0 && (
               <div>
-                <p className={tag}>Links to · {to.length}</p>
+                <p className={tag}>Links to · {to.length} out</p>
                 <div className="mt-1.5 space-y-1">{to.map((id) => row(menu.id, id, "to"))}</div>
               </div>
             )}
             {from.length > 0 && (
               <div>
-                <p className={tag}>Cited by · {from.length}</p>
+                <p className={tag}>Cited by · {from.length} in</p>
                 <div className="mt-1.5 space-y-1">{from.map((id) => row(menu.id, id, "from"))}</div>
               </div>
             )}
