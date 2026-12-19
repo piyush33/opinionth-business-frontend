@@ -277,9 +277,8 @@ export default function TraceDock({
     return (
       <button
         key={`${kind}-${id}`}
-        // Hovering lights this link's thread across the space (TraceLens).
+        // Hovering rings this card in the space (TraceLens).
         data-trace-hot={id}
-        data-trace-from={current.id}
         onClick={() => follow(id)}
         className="flex w-full items-start gap-1.5 rounded-[4px] border border-[var(--mk-rule)] px-2 py-1 text-left text-[12.5px] transition-colors hover:border-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
         title={kind === "to" ? "Follow this link" : "Go back along this citation"}

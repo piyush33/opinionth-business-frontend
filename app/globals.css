@@ -594,12 +594,23 @@ body {
 .mk-noscrollbar::-webkit-scrollbar, .scrollbar-hide::-webkit-scrollbar { display: none; }
 
 /* ───────────── Trace lens (components/spaces/TraceLens.tsx) ─────────────
-   Resting on a card lights its links: linked cards are ringed (indigo for
-   the ones it cites, cyan for the ones citing it) and the rest fade back. */
-[data-trace-id] { transition: opacity 0.2s ease, filter 0.2s ease; border-radius: 6px; }
-[data-trace="dim"] { opacity: 0.42; filter: saturate(0.5); }
-[data-trace="focus"] { outline: 2px solid var(--mk-ink); outline-offset: 3px; }
-[data-trace="to"] { outline: 2px solid var(--mk-indigo); outline-offset: 3px; }
-[data-trace="from"] { outline: 2px dashed var(--mk-cyan); outline-offset: 3px; }
-[data-trace="both"] { outline: 2px solid var(--mk-indigo); outline-offset: 3px; box-shadow: 0 0 0 7px var(--mk-cyan-soft); }
-[data-trace-hot="1"] { opacity: 1; filter: none; outline-width: 3px; }
+   A card's link pill pops up at its top right corner on hover (always shown
+   on touch screens); hovering a link in its list rings that card. */
+.mk-trace-pill {
+  opacity: 0;
+  transform: translateY(6px) scale(0.6);
+  transform-origin: 80% 100%;
+  transition: opacity 0.16s ease, transform 0.32s cubic-bezier(0.3, 1.7, 0.5, 1), box-shadow 0.12s ease;
+}
+.group:hover > .mk-trace-pill,
+.mk-trace-pill:focus-visible,
+.mk-trace-pill[data-open="1"] { opacity: 1; transform: none; }
+.mk-trace-pill:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--mk-ink); }
+.mk-trace-pill:active { transform: translate(1px, 1px); box-shadow: 0 0 0 var(--mk-ink); }
+@media (hover: none) { .mk-trace-pill { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .group:hover > .mk-trace-pill .mk-trace-pill-icon { animation: mk-trace-nudge 0.6s 0.1s ease-in-out; }
+}
+@media (prefers-reduced-motion: reduce) { .mk-trace-pill { transition: opacity 0.16s ease; transform: none; } }
+@keyframes mk-trace-nudge { 0%, 100% { transform: none; } 30% { transform: rotate(-14deg) scale(1.15); } 60% { transform: rotate(8deg); } }
+[data-trace-hot="1"] { outline: 2px solid var(--mk-indigo); outline-offset: 3px; border-radius: 6px; }

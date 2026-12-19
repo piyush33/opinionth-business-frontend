@@ -3,13 +3,10 @@
 // Seeing and following a card's links without selecting it (a click on a
 // card opens its page).
 //
-// - Rest on a card for a moment and its links light up across the space:
-//   the cards it cites are ringed indigo, the cards citing it cyan, and the
-//   rest fade back.
 // - A small pill at the card's top right corner (on hover) counts its links.
 //   Click it (or tap it on a phone) for the list, and pick one to follow it:
 //   that's a step on the trace, exactly like following a link from the dock.
-// - Hovering a link in the list, or in the trace dock, picks out that card.
+// - Hovering a link in the list, or in the trace dock, rings that card.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CornerDownRight, CornerUpLeft, Crosshair, Route } from "lucide-react";
@@ -55,9 +52,9 @@ export function TracePill({ id, to, from }: { id: number; to: number; from: numb
       }}
       title="See and follow this card's links"
       aria-label={`Links: ${to} out, ${from} in`}
-      className="mk-hard-sm absolute -top-[11px] right-3 z-[6] flex h-[22px] items-center gap-1.5 rounded-full bg-white px-2 text-[11px] font-semibold tabular-nums text-[var(--mk-ink)] opacity-0 transition-[opacity,transform] duration-150 group-hover:opacity-100 focus-visible:opacity-100 data-[open=1]:opacity-100 hover:-translate-y-px [@media(hover:none)]:opacity-100"
+      className="mk-trace-pill mk-hard-sm absolute -top-[11px] right-3 z-[6] flex h-[22px] items-center gap-1.5 rounded-full bg-white px-2 text-[11px] font-semibold tabular-nums text-[var(--mk-ink)]"
     >
-      <Route className="h-3 w-3 text-[var(--mk-indigo)]" aria-hidden />
+      <Route className="mk-trace-pill-icon h-3 w-3 text-[var(--mk-indigo)]" aria-hidden />
       {to > 0 && (
         <span className="text-[var(--mk-indigo-deep)]">
           {to}
@@ -88,66 +85,25 @@ export default function TraceLens({
   trace: ReturnType<typeof useTrace>;
   onGo: (id: number) => void;
 }) {
-  // The card whose links are lit, the one link picked out, and the open list.
-  const [focus, setFocus] = useState<number | null>(null);
+  // The link picked out (hovered in the list or the dock), and the open list.
   const [hot, setHot] = useState<number | null>(null);
   const [menu, setMenu] = useState<{ id: number; el: HTMLElement } | null>(null);
   const [menuPos, setMenuPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
   const [outside, setOutside] = useState<Map<number, LinkedCard | null>>(() => new Map());
   const local = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
-  const lit = menu?.id ?? focus;
 
   const menuRef = useRef(menu);
   menuRef.current = menu;
-  const linksRef = useRef(links);
-  linksRef.current = links;
 
-  // Resting on a card (with a mouse) lights its links; moving off clears them.
+  // Hovering a link in the list or the dock rings its card.
   useEffect(() => {
-    let dwell: ReturnType<typeof setTimeout> | undefined;
-    let leave: ReturnType<typeof setTimeout> | undefined;
-    let over: number | null = null;
-    const has = (id: number) => linksRef.current.to.has(id) || linksRef.current.from.has(id);
     const onOver = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
       const t = e.target as Element | null;
-      if (!t?.closest) return;
-      // A link in the list or the dock: pick out its card.
-      const hotEl = t.closest<HTMLElement>("[data-trace-hot]");
+      const hotEl = t?.closest?.<HTMLElement>("[data-trace-hot]");
       setHot(hotEl ? Number(hotEl.dataset.traceHot) : null);
-      if (hotEl?.dataset.traceFrom) {
-        clearTimeout(leave);
-        clearTimeout(dwell);
-        over = Number(hotEl.dataset.traceFrom);
-        setFocus(over);
-        return;
-      }
-      if (t.closest("[data-trace-lens]")) {
-        clearTimeout(leave);
-        return;
-      }
-      const card = t.closest<HTMLElement>("[data-trace-id]");
-      const id = card ? Number(card.dataset.traceId) : null;
-      if (id === over) {
-        clearTimeout(leave);
-        return;
-      }
-      over = id;
-      clearTimeout(dwell);
-      clearTimeout(leave);
-      if (id != null && has(id)) {
-        // Already lit (moving between cards): switch at once; otherwise wait a beat.
-        dwell = setTimeout(() => setFocus(id), 260);
-      } else {
-        leave = setTimeout(() => setFocus(null), 140);
-      }
     };
     document.addEventListener("pointerover", onOver);
-    return () => {
-      document.removeEventListener("pointerover", onOver);
-      clearTimeout(dwell);
-      clearTimeout(leave);
-    };
+    return () => document.removeEventListener("pointerover", onOver);
   }, []);
 
   // The pill asks for the list.
@@ -177,20 +133,6 @@ export default function TraceLens({
       document.removeEventListener("pointerdown", onDown);
     };
   }, [menu]);
-
-  // Ring the linked cards and fade the rest.
-  useEffect(() => {
-    if (lit == null) return;
-    const to = new Set(links.to.get(lit) ?? []);
-    const from = new Set(links.from.get(lit) ?? []);
-    if (!to.size && !from.size) return;
-    const els = document.querySelectorAll<HTMLElement>("[data-trace-id]");
-    els.forEach((el) => {
-      const id = Number(el.dataset.traceId);
-      el.dataset.trace = id === lit ? "focus" : to.has(id) && from.has(id) ? "both" : to.has(id) ? "to" : from.has(id) ? "from" : "dim";
-    });
-    return () => els.forEach((el) => delete el.dataset.trace);
-  }, [lit, links]);
 
   useEffect(() => {
     if (hot == null) return;
@@ -249,7 +191,6 @@ export default function TraceLens({
   const follow = (from: number, to: number) => {
     trace.visit({ id: from, title: byId(from)?.title ?? null }, { id: to, title: byId(to)?.title ?? null });
     setMenu(null);
-    setFocus(null);
     onGo(to);
   };
   const traceFrom = (id: number) => {
