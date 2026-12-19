@@ -62,3 +62,44 @@ export async function uploadMedia(file: File, onProgress?: (fraction: number) =>
   onProgress?.(1);
   return ticket.url;
 }
+
+/**
+ * A still from a video file (about a second in), as a JPEG, to show while
+ * the video loads. Null when the browser can't read a frame.
+ */
+export function posterOf(file: Blob): Promise<File | null> {
+  return new Promise((resolve) => {
+    const v = document.createElement("video");
+    const url = URL.createObjectURL(file);
+    let settled = false;
+    const done = (f: File | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(t);
+      v.removeAttribute("src");
+      v.load();
+      URL.revokeObjectURL(url);
+      resolve(f);
+    };
+    const t = window.setTimeout(() => done(null), 10_000);
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = "auto";
+    v.onloadedmetadata = () => {
+      const d = Number.isFinite(v.duration) ? v.duration : 1;
+      v.currentTime = Math.min(1, d / 4);
+    };
+    v.onseeked = () => {
+      if (!v.videoWidth) return done(null);
+      const w = Math.min(960, v.videoWidth);
+      const h = Math.round((v.videoHeight / v.videoWidth) * w);
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      c.getContext("2d")?.drawImage(v, 0, 0, w, h);
+      c.toBlob((b) => done(b ? new File([b], "poster.jpg", { type: "image/jpeg" }) : null), "image/jpeg", 0.8);
+    };
+    v.onerror = () => done(null);
+    v.src = url;
+  });
+}

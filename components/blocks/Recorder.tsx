@@ -256,7 +256,7 @@ export default function Recorder({
       if (type.includes("webm")) blob = await fixWebmDuration(blob, ms, { logger: false }).catch(() => blob);
       const ext = type.includes("mp4") ? (video ? "mp4" : "m4a") : type.includes("ogg") ? "ogg" : video ? "webm" : "weba";
       const now = new Date();
-      const stamp = `${now.toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+      const stamp = `${now.toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true })}`;
       const file = new File([blob], `${source === "screen" ? "Screen recording" : video ? "Video" : "Audio"} ${stamp}.${ext}`, { type });
       if (live.current) live.current.srcObject = null;
       stopTracks();
