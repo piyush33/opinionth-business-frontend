@@ -34,7 +34,7 @@ import ImageViewer from "@/components/blocks/ImageViewer";
 import { isMediaLink, type MediaBlock } from "@/lib/blocks";
 import { ExportMenu, ShareControl } from "@/components/artifacts/ArtifactActions";
 import { isHybrid, type Block } from "@/lib/blocks";
-import { API_ORIGIN } from "@/lib/api";
+import { API_ORIGIN, mediaUrl } from "@/lib/api";
 import { loadStats, optimistic, setInteraction, type CardStats, type Kind } from "@/lib/interactions";
 
 // Types
@@ -760,7 +760,7 @@ export default function CardExpansionPage() {
                 <div className="relative min-w-0 flex-1 border-r border-[var(--mk-ink)] bg-[var(--mk-paper)]">
                   <div className="absolute inset-0">
                     <ZoomPanImage
-                      src={card.image!}
+                      src={mediaUrl(card.image!)}
                       alt={card.title}
                       // optional tweaks:
                       minScale={0.5}
@@ -893,7 +893,7 @@ export default function CardExpansionPage() {
               </button>
             )}
             {imageOpen && card.image && (
-              <ImageViewer images={[{ url: card.image, caption: card.title }]} index={0} onIndex={() => undefined} onClose={() => setImageOpen(false)} />
+              <ImageViewer images={[{ url: mediaUrl(card.image), caption: card.title }]} index={0} onIndex={() => undefined} onClose={() => setImageOpen(false)} />
             )}
 
             <div className="space-y-4 p-4">

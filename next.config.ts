@@ -3,9 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // The dev-only Next.js badge, out of the way of the AI chat button (bottom left).
   devIndicators: { position: "bottom-right" },
+  // No resizing (as before); a loader sends uploaded images through the media CDN.
   images: {
-    unoptimized: true,
-    formats: ["image/avif", "image/webp"],
+    loader: "custom",
+    loaderFile: "./lib/imageLoader.ts",
   },
 
   // One address for the site: send www.collabrr.io to collabrr.io, keeping
