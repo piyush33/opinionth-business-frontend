@@ -19,6 +19,9 @@ import { sessionKey } from "@/lib/session";
 export type TraceStep = { id: number; title: string | null };
 type Trail = { steps: TraceStep[]; at: number };
 
+/** Ask the dock to expand (the trace lens does, from "Trace from here"). */
+export const DOCK_OPEN = "collabrr:trace-dock:open";
+
 const PREFIX = "collabrr:trace:";
 const MAX_STEPS = 40;
 
@@ -40,11 +43,11 @@ type Linkable = {
 };
 
 /** A card's role types by name (Question, Experiment…), as the card shows them. */
-const rolesOf = (c?: Linkable | null) =>
+export const rolesOf = (c?: Linkable | null) =>
   (c?.roleTypes ?? []).map((id) => getRoleTypeById(id)?.name ?? id).filter(Boolean) as string[];
 
 /** Role chips, cyan as on a card. */
-function Roles({ c, small = false }: { c?: Linkable | null; small?: boolean }) {
+export function Roles({ c, small = false }: { c?: Linkable | null; small?: boolean }) {
   const roles = rolesOf(c);
   if (!roles.length) return null;
   return (
@@ -178,6 +181,11 @@ export default function TraceDock({
 }) {
   // Starts collapsed: just the bar, with Back and Forward.
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(DOCK_OPEN, onOpen);
+    return () => window.removeEventListener(DOCK_OPEN, onOpen);
+  }, []);
   // Cards linked from other spaces aren't on this page: look them up (only
   // what you can see; null when it's gone or out of reach).
   const [outside, setOutside] = useState<Map<number, LinkedCard | null>>(() => new Map());
@@ -269,6 +277,8 @@ export default function TraceDock({
     return (
       <button
         key={`${kind}-${id}`}
+        // Hovering rings this card in the space (TraceLens).
+        data-trace-hot={id}
         onClick={() => follow(id)}
         className="flex w-full items-start gap-1.5 rounded-[4px] border border-[var(--mk-rule)] px-2 py-1 text-left text-[12.5px] transition-colors hover:border-[var(--mk-ink)] hover:bg-[var(--mk-indigo-soft)]"
         title={kind === "to" ? "Follow this link" : "Go back along this citation"}
